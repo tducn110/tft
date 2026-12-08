@@ -28,9 +28,37 @@ jobs:
       - name: Rust cache
         uses: Swatinem/rust-cache@v2
 
-      - name: Test, build and smoke-test Windows packages
+      - name: Fetch OCR models
         shell: pwsh
-        run: ./scripts/build-windows.ps1
+        run: ./scripts/build-windows.ps1 -Stage models
+
+      - name: Install dependencies, test, and build frontend
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage frontend
+
+      - name: Run Rust core and OCR tests
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage core-test
+
+      - name: Run Tauri overlay library tests
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage overlay-test
+
+      - name: Build Tauri Windows binary
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage tauri-build
+
+      - name: Build NSIS Setup installer
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage package-setup
+
+      - name: Build Portable EXE and checksums
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage package-portable
+
+      - name: Smoke-test Windows packages
+        shell: pwsh
+        run: ./scripts/build-windows.ps1 -Stage smoke-test
 
       - name: Upload Windows Release Artifacts
         uses: actions/upload-artifact@v4

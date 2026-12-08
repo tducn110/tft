@@ -31,7 +31,7 @@ foreach ($m in $Models) {
     }
     Write-Host "Downloading $($m.Name)..."
     $Tmp = "$Target.tmp"
-    Invoke-WebRequest -Uri $m.Url -OutFile $Tmp -UseBasicParsing
+    Invoke-WebRequest -Uri $m.Url -OutFile $Tmp -UseBasicParsing -TimeoutSec 120
     $Actual = (Get-FileHash $Tmp -Algorithm SHA256).Hash
     if ($Actual -ne $m.Sha) {
         Remove-Item $Tmp -Force
