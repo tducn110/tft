@@ -23,6 +23,7 @@ Dự án tham khảo các mẫu triển khai từ GitHub:
   - Kinh tế & nhịp đẩy cấp/roll (mốc lợi tức 10–50 vàng, tỷ lệ roll tướng 1–5 vàng theo cấp).
   - Tự nhận diện **3 ô Lõi nâng cấp** qua OCR + chấm hạng (`S/A/B/C`) theo TFTAcademy và độ hợp bài đang ghim, hiển thị trực tiếp kèm icon và 2 dòng mô tả công dụng ngay dưới từng thẻ Lõi trong game; không hiển thị winrate/placement Lõi trong trận.
   - Đề xuất tối đa 3 bài trong **53 đội hình Meta Set 19**. Thứ tự ưu tiên dựa trên tộc/hệ đủ mốc ở cột trái và tướng đã nhận diện trên sân hoặc hàng chờ. Shop và Lõi bổ sung điểm khi các bài khớp đội hiện tại ngang nhau. Soi tướng để overlay đọc tên tướng mà phần quét ô chỉ nhận diện được vị trí và cấp sao. Ghim bài để xem bàn cờ avatar 7×4, điều kiện mở khóa tướng, nút copy **Team Code (`02...TFTSet19`)** và nhãn **MUA** trên cửa hàng.
+  - **So sánh hai đội hình**: chọn hai bài trong catalog và đối chiếu core chung/riêng, đồ trên tướng trùng nhau, số lượng tộc/hệ và mốc kích hoạt, tướng giữ máu đầu trận, lõi, điều kiện mở khóa và vị trí board mẫu. Phần này chỉ so sánh cấu trúc, không giả vờ dự đoán matchup hoặc xác suất thắng.
   - Tính mảnh đồ bằng lưới icon trực quan (chọn các mảnh trong túi để xem ngay đồ ghép được và đồ chuẩn bài ghim) + công thức ghép đồ tiếng Việt.
   - Tab **Tinh chỉnh** bật/tắt khung dây OCR/CV trực tiếp lên màn hình game, căn offset/scale, nút **Chụp & đọc thử**, nút **Lưu ảnh mẫu** PNG cục bộ để căn chỉnh thực tế + chế độ **Demo Mock** tích hợp sẵn.
 

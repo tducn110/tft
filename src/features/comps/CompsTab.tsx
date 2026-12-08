@@ -1,6 +1,7 @@
 import { Heart, Pin, Search } from "lucide-react";
 import AssetIcon, { TIER_BADGE } from "../../components/ui/AssetIcon";
 import PivotFinder from "../../PivotFinder";
+import CompareComps from "./CompareComps";
 import type {
   AugmentInfo,
   CatalogSummary,
@@ -86,6 +87,7 @@ export default function CompsTab({
   return (
     <div className="space-y-2.5">
       {catalog && <PivotFinder key={catalog.setNumber} catalog={catalog} onPin={onPin} />}
+      {catalog && <CompareComps key={catalog.setNumber} catalog={catalog} />}
 
       {pinnedComp && (
         <PinnedCompCard

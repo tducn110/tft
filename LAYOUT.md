@@ -32,7 +32,7 @@ tft/
 │   ├── windows/{SpatialHudApp,DockApp}.tsx    Full-client spatial HUD (3 Augments, 5 Shop, Ghost Hexes, wireframe) and Dock shell
 │   ├── components/ui/AssetIcon.tsx            Hook-free DataDragon icon tile with cost-colored monogram fallback
 │   ├── features/hud/LiveHudStrip.tsx          Top Pill, stats, economy, roll odds, board awareness, shop/augment strip
-│   ├── features/comps/{CompsTab,PinnedCompCard,catalogSelectors}.tsx/.ts  Icon comp browser, pinned showcase, selectors
+│   ├── features/comps/{CompsTab,CompareComps,PinnedCompCard,catalogSelectors,compare}.tsx/.ts  Icon comp browser, side-by-side composition comparison, pinned showcase, selectors
 │   ├── features/{items/ItemsTab,calibrate/CalibrateTab}.tsx  Visual component bag/recipes, calibration/wireframe/diagnostics
 │   └── {PivotFinder,BoardBuilder}.tsx         Manual pivot ranker and custom 7x4 portrait board editor
 ├── scripts/                                   Dataset v3 builder, ONNX model fetchers, Windows NSIS packager
@@ -48,6 +48,7 @@ tft/
 | `state_cache` | `src-tauri/src/state_cache.rs` | Drops stale in-flight poll frames via generation tickets | `tft-core` |
 | `tft-overlay-lib` | `src-tauri/src/lib.rs` | 900ms poll loop, 2-window visibility/geometry sync, tray/hotkeys, caches, 17 Tauri commands | `tft-core`, `tauri` |
 | `Spatial & Dock UI` | `src/windows/`, `src/features/` | Projects non-occluding Augment/Shop/Ghost-Hex overlays on `hud` and modular Hextech drawer on `overlay` | `react`, `@tauri-apps/api` |
+| `Composition comparison` | `src/features/comps/{CompareComps,compare}.tsx/.ts` | Compares two catalog comps by core/early roster, itemization, trait breakpoints, augments, unlock hints, and reference board indices; does not predict matchup outcomes | `CatalogSummary`, `MetaComp` |
 
 **Flows**
 - Poll: `lib.rs:spawn_polling_loop` → `win_overlay` + `RiotLiveApiClient::poll` → `scan_board_and_bench_cv` + `TftOcrEngine::scan_live_frame` → `build_board_state` → `StateCache::publish` → `sync_spatial_hud` + `emit("overlay:snapshot")` → `SpatialHudApp` & `DockApp`.
@@ -64,3 +65,5 @@ No database. Bundled `crates/tft-core/data/tft_vi_set19.json` (schema v3 with `i
 - **HUD/Board coords & non-occluding anchors**: Scales 13 OCR rects + 28 hexes + 9 bench slots and places spatial badges outside OCR/CV scan boxes → `crates/tft-core/src/coords.rs:NormalizedRect::adjusted`, `src/coords.ts:{augmentOverlayStyle,shopOverlayStyle,boardHexOverlayStyle}`
 - **Hybrid Board CV & OCR**: Detects framed allied HP bars + 1-3 star clusters, parses Trait Tracker & Inspect OCR, and evaluates positioning diffs → `crates/tft-core/src/board.rs:{detect_slot_unit,build_board_state,evaluate_board_positioning}`, `crates/tft-core/src/ocr.rs:TftOcrEngine::scan_live_frame`
 - **Advisors**: Economy tempo, pinned-comp shop buy flags, augment tier/synergy, comp suggestions ranked first by recognized roster and active traits → `crates/tft-core/src/advisor.rs:{advise_economy,annotate_shop,annotate_augments,suggest_comps}`; match details in `src/features/comps/CompsTab.tsx`; manual pivot ranker in `src/PivotFinder.tsx`.
+
+- **Composition comparison**: pure structural diff by champion API ID, normalized item/augment labels, unique-core trait counts and catalog breakpoints → `src/features/comps/compare.ts:compareCompositions`; selector and side-by-side UI → `src/features/comps/CompareComps.tsx`.
