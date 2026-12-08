@@ -1,0 +1,24 @@
+pub mod advisor;
+pub mod coords;
+pub mod data;
+pub mod live_api;
+pub mod mock_reader;
+pub mod ocr;
+pub mod persistence;
+pub mod types;
+
+pub use advisor::{
+    advise_economy, annotate_augments, annotate_shop, roll_odds_for_level, suggest_comps,
+};
+pub use coords::crop_region;
+pub use data::{TftCatalog, normalize_vi_text, sync_latest_dataset};
+pub use live_api::{
+    LiveApiPoll, LiveApiSnapshot, RiotLiveApiClient, game_time_to_stage_round, parse_allgamedata_json,
+};
+pub use mock_reader::MockReader;
+pub use persistence::save_json_atomic;
+pub use ocr::{
+    HudOcrResult, TftOcrEngine, build_augment_slots, build_shop_slots, parse_stage_text,
+    parse_uint_text,
+};
+pub use types::*;

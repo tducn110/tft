@@ -1,0 +1,67 @@
+# TFT Overlay VN (Rust + Tauri v2)
+
+Overlay **Rust + Tauri v2** dành cho **TFT Client Tiếng Việt** trên Windows: một cửa sổ HUD trong suốt + System Tray, OCR chạy local, không AI API và không đọc bộ nhớ/inject vào game. Chưa kiểm chứng cùng Riot Vanguard trên Windows; cách lấy dữ liệu này không bảo đảm ứng dụng được Riot chấp thuận.
+
+## Tham khảo mã nguồn mở (MIT)
+
+Dự án tham khảo các mẫu triển khai từ GitHub:
+- **Mattbusel/tft-synapse**: Cơ chế đọc Riot Live Client Data API (`127.0.0.1:2999`), Win32 `BitBlt`, `MockReader` test offline, và `EconomyAdvisor` / `ShopAdvisor`.
+- **HamieXD/tft-ai-coach**: Cấu hình Tauri v2 transparent click-through HUD (`F9` / `Ctrl+Shift+T`), capabilities và schema đồng bộ tier-list từ TFTAcademy.
+- **jfd02/TFT-OCR-BOT**: Bộ tọa độ HUD TFT chuẩn hóa (Stage, Gold, Level, 5 ô Shop) theo tỷ lệ 16:9.
+
+## Tính năng cốt lõi
+
+- **1 cửa sổ Overlay duy nhất + System Tray**: Trong suốt, `alwaysOnTop`, hỗ trợ xuyên chuột (`F9`) và ẩn/hiện (`Ctrl+Shift+T`). Trên Windows, overlay ưu tiên cửa sổ của tiến trình `TFTClient-Win64-Shipping.exe` và hỗ trợ tiêu đề trận của client LMHT cũ. Dùng chế độ **Borderless** hoặc **Windowed**.
+- **Thuần Local (Live Client API + PaddleOCR nhúng)**:
+  - Poll `https://127.0.0.1:2999/liveclientdata/allgamedata` (fallback `http://`).
+  - Chụp vùng cửa sổ TFT qua Win32 `BitBlt`, nhận diện chữ/số tiếng Việt bằng **PaddleOCR PP-OCRv5 (`oar-ocr` + `latin_pp-ocrv5_mobile_rec`)** nhúng trực tiếp vào binary qua `include_bytes!`, kèm cache hash từng vùng để bỏ qua frame không đổi.
+  - Polling nền sở hữu capture/OCR; lệnh UI đọc snapshot đã lưu. Frame đang xử lý bị loại khi người dùng đổi Live/Demo, bước Demo hoặc calibration. Khi TFT không ở foreground và overlay không được focus, bỏ capture để tránh đọc nhầm desktop.
+- **Gợi ý theo thời gian thực**:
+  - Kinh tế & nhịp đẩy cấp/roll (mốc lợi tức 10–50 vàng, tỷ lệ roll tướng 1–5 vàng theo cấp).
+  - Tự nhận diện **3 ô Lõi nâng cấp** qua OCR + chấm hạng (`S/A/B/C`) theo TFTAcademy và độ hợp bài đang ghim; không hiển thị winrate/placement Lõi trong trận.
+  - Đề xuất tự động Top 3 đội hình khớp Shop/Lõi + ghim bài từ **53 đội hình Meta Set 19** (`tft_vi_set19.json` tổng hợp từ Riot Data Dragon `vi_VN`, TFTAcademy và Tactics.tools), kèm bàn cờ 7×4, Tộc/Hệ kích hoạt, điều kiện mở khóa tướng, nút copy **Team Code (`02...TFTSet19`)** và nhãn **MUA** trên cửa hàng.
+  - Tính mảnh đồ đang có (chọn các mảnh trong túi để xem ngay đồ ghép được và đồ chuẩn bài ghim) + công thức ghép đồ tiếng Việt.
+  - Tab **Tinh chỉnh** căn offset/scale trực quan + nút **Chụp & đọc thử** kiểm tra kết quả OCR trực tiếp + chế độ **Demo Mock** tích hợp sẵn để kiểm thử không cần mở game.
+
+## Đóng gói 2 bản Windows qua GitHub Actions
+
+Workflow [.github/workflows/build-windows.yml](.github/workflows/build-windows.yml) build tự động trên `windows-latest` ra 2 file trong artifact `tft-overlay-vn-windows`:
+1. `TFT-Overlay-VN-Portable.exe`: Launcher NSIS chứa app, DLL DirectML/MSVC, model OCR và dữ liệu. Khi chạy, tự bung app/runtime vào `%LOCALAPPDATA%\tft-overlay-vn\portable\<payload-id>` rồi mở overlay, không cần quyền admin. Cần Windows x64 và WebView2 Runtime đã cài.
+2. `TFT-Overlay-VN-Setup.exe`: Bản **cài đặt ứng dụng Desktop Windows (NSIS)** kèm WebView2 bootstrapper.
+
+Hai gói được tạo bởi `scripts/build-windows.ps1`. Script kiểm tra DLL runtime, chạy OCR trên fixture nhúng bằng `--self-test` với binary release và launcher portable; trên GitHub Actions còn cài thử bộ Setup rồi chạy cùng self-test. `SHA256SUMS.txt` đi kèm để kiểm tra file tải xuống. Đây là kiểm tra khởi chạy/OCR, chưa chứng minh HUD, phím tắt và capture hoạt động trong game thật.
+
+Portable vẫn dùng WebView2 của Windows; bootstrapper trong Setup cần Internet nếu máy chưa có WebView2. Không gọi một binary chưa qua build/test Windows là bản phát hành đã kiểm chứng.
+
+## Kiểm thử local trên Linux / Windows
+
+```bash
+# Tải & kiểm tra SHA-256 3 file model PP-OCRv5 (chỉ cần chạy lần đầu nếu chưa có)
+./scripts/fetch-models.sh
+
+# Chạy toàn bộ unit test Rust (Live API parser, MockReader, Advisor, Fuzzy Match Tiếng Việt, PaddleOCR)
+cargo test -p tft-core
+
+# Build thử frontend React + TypeScript
+npm ci
+npm test
+npm run build
+```
+
+Để build trực tiếp trên máy Windows (đã cài Rust MSVC, Node.js, WebView2):
+
+```powershell
+./scripts/build-windows.ps1
+```
+
+## Giới hạn kiểm chứng và chính sách Riot
+
+- Fixture OCR là ảnh tổng hợp 1080p, chưa phải screenshot trận TFT VN thực tế. Kiểm tra React bằng server renderer xác minh nội dung và thứ tự hooks khi khởi tạo/ghim bài, không thay thế kiểm tra WebView2.
+- Thiếu số liệu thì hiển thị `--`, không mặc định 100 máu/cấp 1/0 vàng. Round dùng chữ OCR đọc được, không dùng lịch ước lượng từ game time để đưa khuyến nghị. Lõi tự quét theo round của frame hiện tại; vẫn có nút quét thủ công.
+- Tên trùng nhau như hai biến thể Akali hoặc một số Lõi không đủ để gán ID bằng OCR chữ; giữ tên thô và bỏ gợi ý dựa trên ID/hạng chưa xác định. Team Planner chỉ xuất mã khi tối đa 10 tướng khác nhau có mã hợp lệ.
+- `Sync Patch` giữ roster/metadata của set đang bundle, kiểm tra toàn bộ dữ liệu trước khi thay cache, và báo lỗi khi nguồn thiếu hoặc roster đổi. Khi thêm tướng/đổi set, cần tái tạo dataset bằng `scripts/build-tft-data.py`. Calibration và dataset được ghi qua file tạm rồi thay thế; lỗi lưu được báo về UI.
+- Sync kiểm tra bốn phản hồi Data Dragon có cùng phiên bản khai báo và hiển thị phiên bản đó trên overlay. Danh sách Lõi theo bài giữ đủ lựa chọn nguồn, gồm cả Lõi có hạng chưa có mô tả trong Data Dragon. Cache schema cũ được giữ trên đĩa và app tự dùng bundle mới. Thống kê đội hình chưa có bằng chứng về patch và đội hình nguồn sẽ không hiển thị.
+- Set 19 có 55 công thức từ 10 mảnh, gồm 16 ấn ghép được. Công thức lấy theo ID ở Tactics.tools và đối chiếu với TFTClimb. Cấp tối thiểu của 11 tướng lấy từ dữ liệu Set 19 của Tactics.tools và đối chiếu với Mobalytics. [Tactics.tools](https://tactics.tools/info/items) · [TFTClimb](https://www.tftclimb.com/en/cheatsheet/tft-emblems) · [Mobalytics](https://mobalytics.gg/tft/unlocks)
+- Bảng tỷ lệ cấp 1–11 đối chiếu [TFTAcademy Set 19](https://tftacademy.com/tools/tables/shop-odds) và [TFT Flow](https://tftflow.com/tables/set19/shop-odds-pool-size-xp-table) ngày 08/12/2026. Không tìm thấy tài liệu chính thức xác nhận đầy đủ bảng này. Đây là tỷ lệ theo bậc tham khảo; advisor dùng kinh tế cơ bản, chưa tính thay đổi do Lõi/mở khóa và không tính xác suất ra riêng từng tướng.
+- Chưa có bằng chứng Riot phê duyệt ứng dụng hoặc Vanguard không chặn nó. [Chính sách TFT của Riot](https://developer.riotgames.com/docs/tft#general-teamfight-tactics-policy) hạn chế gợi ý thay đổi theo trạng thái trận và chỉ dẫn hành động tức thời. Các tính năng gợi ý roll/level, đề xuất bài và nhãn MUA/NÊN CHỌN hiện tại cần được đối chiếu với Riot trước khi sử dụng/phân phối; không chỉ riêng cách capture hoặc việc ẩn winrate Lõi.
+- Overlay desktop cần game ở Borderless/Windowed. Tọa độ OCR, mã Team Planner và số liệu Live Client API chưa được kiểm chứng trên client TFT Windows thực tế.
