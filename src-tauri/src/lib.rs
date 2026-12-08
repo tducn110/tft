@@ -8,14 +8,15 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, State};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 use tft_core::{
-    AugmentChoiceState, ChampionInfo, DataSourceMode, HudCalibration, ItemInfo, LiveGameState,
-    MetaComp, MockReader, OverlaySnapshot, RiotLiveApiClient, LiveApiPoll, ShopSlotState,
-    TftCatalog, TftOcrEngine, TraitInfo, advise_economy, annotate_augments, annotate_shop,
-    build_augment_slots, build_shop_slots, roll_odds_for_level, suggest_comps,
-    sync_latest_dataset, save_json_atomic,
+    AugmentChoiceState, AugmentInfo, BoardState, ChampionInfo, DataSourceMode, HudCalibration,
+    ItemInfo, LiveApiPoll, LiveGameState, MetaComp, MockReader, OverlaySnapshot,
+    RiotLiveApiClient, ShopSlotState, TftCatalog, TftOcrEngine, TraitInfo, advise_economy,
+    annotate_augments, annotate_shop, build_augment_slots, build_board_state, build_shop_slots,
+    evaluate_board_positioning, roll_odds_for_level, save_json_atomic, scan_board_and_bench_cv,
+    suggest_comps, sync_latest_dataset,
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -27,6 +28,7 @@ pub struct CatalogSummary {
     pub total_comps: usize,
     pub champions: Vec<ChampionInfo>,
     pub traits: Vec<TraitInfo>,
+    pub augments: Vec<AugmentInfo>,
     pub comps: Vec<MetaComp>,
     pub items: Vec<ItemInfo>,
     pub component_items: Vec<ItemInfo>,
@@ -42,6 +44,10 @@ pub struct OcrDiagnostic {
     pub stage_text: String,
     pub gold_text: String,
     pub level_text: String,
+    pub trait_text: String,
+    pub inspect_text: String,
+    pub board_hex_count: usize,
+    pub bench_count: usize,
     pub shop_texts: Vec<String>,
     pub augment_texts: Vec<String>,
     pub message: String,
@@ -58,6 +64,7 @@ pub struct AppState {
     calibration: Mutex<HudCalibration>,
     click_through: AtomicBool,
     debug_boxes: AtomicBool,
+    board_guide: AtomicBool,
     reattach: AtomicBool,
     force_augment_scan: AtomicBool,
 }
@@ -89,6 +96,7 @@ impl AppState {
             calibration: Mutex::new(calibration),
             click_through: AtomicBool::new(false),
             debug_boxes: AtomicBool::new(false),
+            board_guide: AtomicBool::new(true),
             reattach: AtomicBool::new(false),
             force_augment_scan: AtomicBool::new(false),
         }
@@ -103,6 +111,7 @@ impl AppState {
             total_comps: cat.dataset.comps.len(),
             champions: cat.dataset.champions.clone(),
             traits: cat.dataset.traits.clone(),
+            augments: cat.dataset.augments.clone(),
             comps: cat.dataset.comps.clone(),
             items: cat
                 .dataset
@@ -153,6 +162,16 @@ impl AppState {
             &stage_label,
             pinned_comp.as_ref(),
         ); }
+        if actionable {
+            if let Some(ref comp) = pinned_comp {
+                game_state.board.positioning =
+                    Some(evaluate_board_positioning(&game_state.board, comp, &catalog));
+            } else {
+                game_state.board.positioning = None;
+            }
+        } else {
+            game_state.board.positioning = None;
+        }
         let suggested_comps = suggest_comps(&game_state, &catalog, 3);
         let economy = advise_economy(&game_state, pinned_comp.as_ref());
         let roll_odds = game_state.level.map(roll_odds_for_level);
@@ -171,6 +190,7 @@ impl AppState {
             calibration,
             click_through: self.click_through.load(Ordering::Relaxed),
             debug_boxes: self.debug_boxes.load(Ordering::Relaxed),
+            board_guide: self.board_guide.load(Ordering::Relaxed),
         }
     }
 
@@ -205,18 +225,25 @@ impl AppState {
                 raw_text: String::new(),
                 matched_champion: None,
                 matched_api_name: None,
+                icon_url: String::new(),
                 cost: None,
                 should_buy: false,
                 highlight_reason: None,
             })
             .collect();
 
+        let prev_state = self.state_cache.snapshot();
+        let mut board = BoardState::default();
         if let Some(rect) = win_rect {
             if let Ok(frame) = win_overlay::capture_client_rect(rect) {
+                let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&frame, &cal);
                 if let Some(Ok(engine)) = self.ocr_engine.get() {
                     let forced = self.force_augment_scan.swap(false, Ordering::Relaxed);
                     if let Ok(ocr_res) = engine.scan_live_frame(&frame, &cal, forced) {
-                        ocr_active = ocr_res.round.is_some() || ocr_res.gold.is_some() || ocr_res.level.is_some()
+                        ocr_active = ocr_res.round.is_some()
+                            || ocr_res.gold.is_some()
+                            || ocr_res.level.is_some()
+                            || !cv_hexes.is_empty()
                             || ocr_res.shop_texts.iter().any(|s| !s.trim().is_empty());
                         ocr_round = ocr_res.round;
                         ocr_gold = ocr_res.gold;
@@ -225,9 +252,26 @@ impl AppState {
                         let catalog = self.catalog.read().unwrap_or_else(|e| e.into_inner());
                         shop_slots = build_shop_slots(&ocr_res.shop_texts, &catalog);
                         augments = build_augment_slots(&ocr_res.augment_texts, &catalog);
+                        let same_round = ocr_round.is_some() && ocr_round == Some(prev_state.round);
+                        board = build_board_state(
+                            Some(&prev_state.board),
+                            same_round,
+                            cv_hexes,
+                            cv_bench,
+                            &ocr_res.trait_text,
+                            &ocr_res.inspect_text,
+                            &catalog,
+                        );
+                        ocr_active = ocr_active
+                            || !board.bench_slots.is_empty()
+                            || !board.observed_traits.is_empty()
+                            || board.inspected_unit.is_some();
                     } else if forced {
                         self.force_augment_scan.store(true, Ordering::Relaxed);
                     }
+                } else {
+                    board.occupied_hexes = cv_hexes;
+                    board.bench_slots = cv_bench;
                 }
             }
         }
@@ -253,6 +297,7 @@ impl AppState {
             level,
             shop: shop_slots,
             augments,
+            board,
             ocr_latency_ms,
         }
     }
@@ -275,6 +320,73 @@ fn load_calibration() -> Option<HudCalibration> {
     let cal: HudCalibration = serde_json::from_str(&raw).ok()?;
     cal.validate().ok()?;
     Some(cal)
+}
+
+fn configure_spatial_hud(app: &AppHandle) {
+    if let Some(hud) = app.get_webview_window("hud") {
+        let _ = hud.set_ignore_cursor_events(true);
+        #[cfg(target_os = "windows")]
+        if let Ok(hwnd) = hud.hwnd() {
+            win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
+        }
+    }
+}
+
+fn sync_spatial_hud(
+    app: &AppHandle,
+    snap: &OverlaySnapshot,
+    win_rect: Option<win_overlay::TftWindowRect>,
+) {
+    let Some(hud) = app.get_webview_window("hud") else {
+        return;
+    };
+    let dock_visible = app
+        .get_webview_window("overlay")
+        .and_then(|w| w.is_visible().ok())
+        .unwrap_or(true);
+    let has_items = snap.debug_boxes
+        || !snap.state.augments.is_empty()
+        || snap.state.shop.iter().any(|s| s.should_buy)
+        || (snap.board_guide && snap.pinned_comp.is_some());
+    let foreground_ok = win_rect.is_some_and(win_overlay::is_tft_or_self_foreground);
+
+    if !win_overlay::should_show_spatial_hud(
+        snap.state.source,
+        dock_visible,
+        foreground_ok,
+        has_items,
+    ) {
+        if hud.is_visible().unwrap_or(false) {
+            let _ = hud.hide();
+        }
+        return;
+    }
+
+    if let Some((x, y, w, h)) = win_rect.and_then(|r| r.hud_bounds()) {
+        let _ = hud.set_position(PhysicalPosition::new(x, y));
+        let _ = hud.set_size(PhysicalSize::new(w, h));
+    } else if snap.state.source == DataSourceMode::Mock {
+        if let Ok(Some(mon)) = hud.primary_monitor() {
+            let _ = hud.set_position(*mon.position());
+            let _ = hud.set_size(*mon.size());
+        }
+    }
+
+    let _ = hud.set_ignore_cursor_events(true);
+    #[cfg(target_os = "windows")]
+    if let Ok(hwnd) = hud.hwnd() {
+        win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
+    }
+    if !hud.is_visible().unwrap_or(false) {
+        let _ = hud.show();
+    }
+}
+
+fn publish_snapshot(app: &AppHandle, state: &AppState) -> OverlaySnapshot {
+    let snap = state.build_snapshot();
+    sync_spatial_hud(app, &snap, win_overlay::find_tft_client_rect());
+    let _ = app.emit("overlay:snapshot", &snap);
+    snap
 }
 
 #[tauri::command]
@@ -301,9 +413,7 @@ fn pin_comp(app: AppHandle, state: State<'_, AppState>, slug: Option<String>) ->
         }
     }
     *state.pinned_slug.lock().unwrap_or_else(|e| e.into_inner()) = slug;
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
-    Ok(snap)
+    Ok(publish_snapshot(&app, &state))
 }
 
 #[tauri::command]
@@ -313,26 +423,20 @@ fn set_source_mode(
     mode: DataSourceMode,
 ) -> OverlaySnapshot {
     state.set_mode(mode);
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
-    snap
+    publish_snapshot(&app, &state)
 }
 
 #[tauri::command]
 fn step_mock_scenario(app: AppHandle, state: State<'_, AppState>) -> OverlaySnapshot {
     state.state_cache.reset(state.mock_reader.step());
     state.force_augment_scan.store(false, Ordering::Relaxed);
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
-    snap
+    publish_snapshot(&app, &state)
 }
 
 #[tauri::command]
 fn scan_augments_now(app: AppHandle, state: State<'_, AppState>) -> OverlaySnapshot {
     state.force_augment_scan.store(true, Ordering::Relaxed);
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
-    snap
+    publish_snapshot(&app, &state)
 }
 
 #[tauri::command]
@@ -349,6 +453,9 @@ fn hide_overlay(app: AppHandle) {
     if let Some(win) = app.get_webview_window("overlay") {
         let _ = win.hide();
     }
+    if let Some(hud) = app.get_webview_window("hud") {
+        let _ = hud.hide();
+    }
 }
 
 #[tauri::command]
@@ -358,9 +465,9 @@ fn set_overlay_collapsed(app: AppHandle, collapsed: bool) -> Result<(), String> 
     let scale = win.scale_factor().unwrap_or(1.0);
     let cur_w = win
         .inner_size()
-        .map(|s| (s.width as f64 / scale).max(320.0))
-        .unwrap_or(380.0);
-    let target_h = if collapsed { 232.0 } else { 480.0 };
+        .map(|s| (s.width as f64 / scale).max(340.0))
+        .unwrap_or(400.0);
+    let target_h = if collapsed { 56.0 } else { 540.0 };
     win.set_size(LogicalSize::new(cur_w, target_h))
         .map_err(|e| e.to_string())
 }
@@ -368,8 +475,14 @@ fn set_overlay_collapsed(app: AppHandle, collapsed: bool) -> Result<(), String> 
 #[tauri::command]
 fn set_debug_boxes(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> bool {
     state.debug_boxes.store(enabled, Ordering::Relaxed);
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
+    let _ = publish_snapshot(&app, &state);
+    enabled
+}
+
+#[tauri::command]
+fn set_board_guide(app: AppHandle, state: State<'_, AppState>, enabled: bool) -> bool {
+    state.board_guide.store(enabled, Ordering::Relaxed);
+    let _ = publish_snapshot(&app, &state);
     enabled
 }
 
@@ -384,9 +497,7 @@ fn update_calibration(
         *current = cal;
         state.state_cache.invalidate();
     }
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
-    Ok(snap)
+    Ok(publish_snapshot(&app, &state))
 }
 
 #[tauri::command]
@@ -395,26 +506,65 @@ fn reset_calibration(app: AppHandle, state: State<'_, AppState>) -> Result<Overl
 }
 
 #[tauri::command]
+async fn save_diagnostic_capture() -> Result<String, String> {
+    tokio::task::spawn_blocking(|| {
+        let rect = win_overlay::find_tft_client_rect().ok_or_else(|| {
+            "Chưa thấy cửa sổ TFT ở chế độ Borderless/Windowed để chụp mẫu".to_string()
+        })?;
+        let frame = win_overlay::capture_client_rect(rect).map_err(|e| e.to_string())?;
+        let dir = data_dir().join("captures");
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let ts = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let path = dir.join(format!("tft_sample_{}x{}_{}.png", rect.width, rect.height, ts));
+        frame.save(&path).map_err(|e| e.to_string())?;
+        Ok(path.display().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn diagnose_ocr(app: AppHandle) -> Result<OcrDiagnostic, String> {
     tokio::task::spawn_blocking(move || diagnose_ocr_state(&app.state::<AppState>()))
         .await.map_err(|e| e.to_string())
 }
 
+fn empty_ocr_diagnostic(
+    window_found: bool,
+    window_size: Option<(u32, u32)>,
+    engine_ready: bool,
+    message: String,
+) -> OcrDiagnostic {
+    OcrDiagnostic {
+        window_found,
+        window_size,
+        engine_ready,
+        latency_ms: 0,
+        stage_text: String::new(),
+        gold_text: String::new(),
+        level_text: String::new(),
+        trait_text: String::new(),
+        inspect_text: String::new(),
+        board_hex_count: 0,
+        bench_count: 0,
+        shop_texts: vec![],
+        augment_texts: vec![],
+        message,
+    }
+}
+
 fn diagnose_ocr_state(state: &AppState) -> OcrDiagnostic {
     let engine_ready = matches!(state.ocr_engine.get(), Some(Ok(_)));
     let Some(rect) = win_overlay::find_tft_client_rect() else {
-        return OcrDiagnostic {
-            window_found: false,
-            window_size: None,
+        return empty_ocr_diagnostic(
+            false,
+            None,
             engine_ready,
-            latency_ms: 0,
-            stage_text: String::new(),
-            gold_text: String::new(),
-            level_text: String::new(),
-            shop_texts: vec![],
-            augment_texts: vec![],
-            message: "Chưa thấy cửa sổ trận TFT. Hãy mở trận TFT ở chế độ Borderless hoặc Windowed.".to_string(),
-        };
+            "Chưa thấy cửa sổ trận TFT. Hãy mở trận TFT ở chế độ Borderless hoặc Windowed.".to_string(),
+        );
     };
 
     let cal = state
@@ -425,20 +575,15 @@ fn diagnose_ocr_state(state: &AppState) -> OcrDiagnostic {
     let frame = match win_overlay::capture_client_rect(rect) {
         Ok(f) => f,
         Err(e) => {
-            return OcrDiagnostic {
-                window_found: true,
-                window_size: Some((rect.width, rect.height)),
+            return empty_ocr_diagnostic(
+                true,
+                Some((rect.width, rect.height)),
                 engine_ready,
-                latency_ms: 0,
-                stage_text: String::new(),
-                gold_text: String::new(),
-                level_text: String::new(),
-                shop_texts: vec![],
-                augment_texts: vec![],
-                message: format!("Lỗi BitBlt capture: {e}"),
-            };
+                format!("Lỗi BitBlt capture: {e}"),
+            );
         }
     };
+    let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&frame, &cal);
 
     match state.ocr_engine.get() {
         Some(Ok(engine)) => match engine.scan_frame(&frame, &cal) {
@@ -450,47 +595,33 @@ fn diagnose_ocr_state(state: &AppState) -> OcrDiagnostic {
                 stage_text: res.stage_text,
                 gold_text: res.gold_text,
                 level_text: res.level_text,
+                trait_text: res.trait_text,
+                inspect_text: res.inspect_text,
+                board_hex_count: cv_hexes.len(),
+                bench_count: cv_bench.len(),
                 shop_texts: res.shop_texts.to_vec(),
                 augment_texts: res.augment_texts.to_vec(),
-                message: "Chụp & chạy PaddleOCR thành công".to_string(),
+                message: "Chụp & chạy PaddleOCR + quét Bàn cờ thành công".to_string(),
             },
-            Err(e) => OcrDiagnostic {
-                window_found: true,
-                window_size: Some((rect.width, rect.height)),
-                engine_ready: true,
-                latency_ms: 0,
-                stage_text: String::new(),
-                gold_text: String::new(),
-                level_text: String::new(),
-                shop_texts: vec![],
-                augment_texts: vec![],
-                message: format!("Lỗi chạy OCR: {e}"),
-            },
+            Err(e) => empty_ocr_diagnostic(
+                true,
+                Some((rect.width, rect.height)),
+                true,
+                format!("Lỗi chạy OCR: {e}"),
+            ),
         },
-        Some(Err(err)) => OcrDiagnostic {
-            window_found: true,
-            window_size: Some((rect.width, rect.height)),
-            engine_ready: false,
-            latency_ms: 0,
-            stage_text: String::new(),
-            gold_text: String::new(),
-            level_text: String::new(),
-            shop_texts: vec![],
-            augment_texts: vec![],
-            message: format!("Lỗi khởi tạo PaddleOCR: {err}"),
-        },
-        None => OcrDiagnostic {
-            window_found: true,
-            window_size: Some((rect.width, rect.height)),
-            engine_ready: false,
-            latency_ms: 0,
-            stage_text: String::new(),
-            gold_text: String::new(),
-            level_text: String::new(),
-            shop_texts: vec![],
-            augment_texts: vec![],
-            message: "PaddleOCR đang nạp model ONNX...".to_string(),
-        },
+        Some(Err(err)) => empty_ocr_diagnostic(
+            true,
+            Some((rect.width, rect.height)),
+            false,
+            format!("Lỗi khởi tạo PaddleOCR: {err}"),
+        ),
+        None => empty_ocr_diagnostic(
+            true,
+            Some((rect.width, rect.height)),
+            false,
+            "PaddleOCR đang nạp model ONNX...".to_string(),
+        ),
     }
 }
 
@@ -511,7 +642,7 @@ async fn sync_dataset(app: AppHandle) -> Result<CatalogSummary, String> {
             if pinned.as_deref().is_some_and(|slug| updated.find_comp(slug).is_none()) { *pinned = None; }
             *catalog = updated;
         }
-        let _ = app.emit("overlay:snapshot", state.build_snapshot());
+        let _ = publish_snapshot(&app, &state);
         Ok(state.catalog_summary())
     }).await.map_err(|e| e.to_string())?
 }
@@ -524,8 +655,7 @@ fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
         .set_ignore_cursor_events(enabled)
         .map_err(|e| e.to_string())?;
     state.click_through.store(enabled, Ordering::Relaxed);
-    let snap = state.build_snapshot();
-    let _ = app.emit("overlay:snapshot", &snap);
+    let _ = publish_snapshot(app, state);
     Ok(enabled)
 }
 
@@ -533,8 +663,13 @@ fn toggle_overlay_visibility(app: &AppHandle) {
     if let Some(win) = app.get_webview_window("overlay") {
         if win.is_visible().unwrap_or(true) {
             let _ = win.hide();
+            if let Some(hud) = app.get_webview_window("hud") {
+                let _ = hud.hide();
+            }
         } else {
             let _ = win.show();
+            let state = app.state::<AppState>();
+            sync_spatial_hud(app, &state.build_snapshot(), win_overlay::find_tft_client_rect());
         }
     }
 }
@@ -564,15 +699,16 @@ fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
                         DataSourceMode::Mock => DataSourceMode::Live,
                     };
                     state.set_mode(mode);
-                    let snap = state.build_snapshot();
-                    let _ = app.emit("overlay:snapshot", &snap);
+                    let _ = publish_snapshot(app, &state);
                 }
                 "reset_pos" => {
                     if let Some(win) = app.get_webview_window("overlay") {
                         state.reattach.store(true, Ordering::Relaxed);
-                        let pos = win_overlay::find_tft_client_rect().and_then(|r| r.overlay_position(None, None)).unwrap_or((16, 60));
+                        let rect = win_overlay::find_tft_client_rect();
+                        let pos = rect.and_then(|r| r.overlay_position(None, None)).unwrap_or((16, 60));
                         let _ = win.set_position(PhysicalPosition::new(pos.0, pos.1));
                         let _ = win.show();
+                        sync_spatial_hud(app, &state.build_snapshot(), rect);
                     }
                 }
                 "quit" => app.exit(0),
@@ -643,8 +779,9 @@ fn spawn_polling_loop(app: AppHandle) {
             };
             if state.state_cache.ticket().0 != generation { continue; }
             if state.reattach.swap(false, Ordering::Relaxed) { origin = None; }
+            let win_rect = win_overlay::find_tft_client_rect();
             if snap.state.window_attached {
-                if let Some(rect) = win_overlay::find_tft_client_rect() {
+                if let Some(rect) = win_rect {
                     if let Some(win) = app.get_webview_window("overlay") {
                         if origin != Some((rect.left, rect.top)) {
                             let current = win.outer_position().ok().map(|p| (p.x, p.y));
@@ -661,6 +798,7 @@ fn spawn_polling_loop(app: AppHandle) {
             }
 
             if state.state_cache.ticket().0 == generation {
+                sync_spatial_hud(&app, &snap, win_rect);
                 let _ = app.emit("overlay:snapshot", &snap);
             }
         }
@@ -675,6 +813,7 @@ pub fn run() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(app_state)
         .setup(|app| {
+            configure_spatial_hud(app.handle());
             setup_tray_and_shortcuts(app.handle())?;
             spawn_polling_loop(app.handle().clone());
             Ok(())
@@ -682,6 +821,11 @@ pub fn run() {
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 let _ = window.hide();
+                if window.label() == "overlay" {
+                    if let Some(hud) = window.app_handle().get_webview_window("hud") {
+                        let _ = hud.hide();
+                    }
+                }
                 api.prevent_close();
             }
         })
@@ -697,8 +841,10 @@ pub fn run() {
             hide_overlay,
             set_overlay_collapsed,
             set_debug_boxes,
+            set_board_guide,
             update_calibration,
             reset_calibration,
+            save_diagnostic_capture,
             diagnose_ocr,
             sync_dataset,
         ])

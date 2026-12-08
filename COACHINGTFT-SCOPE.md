@@ -12,7 +12,7 @@ Phạm vi đã chốt là tool Windows cá nhân. Web, Android, tài khoản d�
 | Tier list tướng, đồ và Lõi, tra kỹ năng, tộc/hệ, mở khóa | Có danh mục và một số nội dung trong bài ghim. Chưa có màn tra cứu đầy đủ và tier riêng cho từng nhóm. |
 | Gợi ý xoay bài theo đồ, Lõi và tướng đầu trận | Có luồng nhập tay từ tướng, đồ đã ghép và Lõi. Kết quả ghi rõ từng điểm khớp và cho ghim bài. Công thức từ mảnh đồ nằm trong tab Ghép đồ. |
 | Tự dựng và lưu bàn cờ | Có tab dựng bàn 7×4, đổi vị trí, chỉnh cấp sao và trang bị, lưu nhiều bàn theo set và xuất Team Code. Cần thử clipboard, lưu lại sau khi đóng app và nhập mã trên Windows. |
-| Overlay Windows, nội dung tham khảo trong trận và tùy chọn từng phần | Có HUD, ghim bài, OCR Lõi, phím tắt và cài đặt ẩn/hiện từng phần lưu trên máy. Cần kiểm tra capture/client mới, click-through và hành vi với Vanguard trên Windows. |
+| Overlay Windows, nội dung tham khảo trong trận và tùy chọn từng phần | Có kiến trúc 2 cửa sổ (Spatial HUD neo trực tiếp 3 Lõi, 5 ô Shop, Ghost Hex bàn cờ + thanh Hextech Dock/Drawer có icon DataDragon), Hybrid CV+OCR đọc 28 ô bàn cờ/9 ô hàng chờ/cột Tộc Hệ/khung Soi tướng, phím tắt và cài đặt ẩn/hiện lưu trên máy. Cần kiểm chứng tọa độ DPI thực tế, click-through và hành vi với Vanguard trên Windows. |
 | Ghi hình theo yêu cầu, quản lý video local, tùy chọn micro | Chưa có. |
 | Phân tích trận cục bộ, phân tích trực tuyến và chat AI theo yêu cầu | Chưa có. Chế độ trực tuyến cần xác định dịch vụ, nơi xử lý và consent. Phân tích sau trận cần dữ liệu trận hoặc bản ghi. |
 | Web guides, nội dung học và cộng đồng | Chưa có web app riêng hoặc quy trình biên tập. |

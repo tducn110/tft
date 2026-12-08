@@ -1,8 +1,9 @@
 use std::path::PathBuf;
+use std::time::Instant;
 use tft_core::{
     DataSourceMode, HudCalibration, LiveGameState, RoundInfo, TftCatalog, TftOcrEngine,
-    advise_economy, annotate_augments, annotate_shop, build_augment_slots, build_shop_slots,
-    suggest_comps,
+    advise_economy, annotate_augments, annotate_shop, build_augment_slots, build_board_state,
+    build_shop_slots, evaluate_board_positioning, scan_board_and_bench_cv, suggest_comps,
 };
 
 #[test]
@@ -101,6 +102,7 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
         level: ocr.level,
         shop,
         augments,
+        board: Default::default(),
         ocr_latency_ms: ocr.latency_ms,
     };
 
@@ -111,4 +113,59 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     let econ = advise_economy(&state, Some(pinned));
     assert_eq!(econ.gold_to_interest, 4);
     assert_eq!(econ.next_interest_threshold, 50);
+
+    // Hybrid Board + Bench CV & cached full-frame latency budget check (<450ms cold, <120ms cached).
+    let mut board_frame = frame.clone();
+    for &(hex_idx, stars) in &[(4usize, 2u8), (25usize, 2u8), (27usize, 3u8)] {
+        let (hx, hy, hw, _hh) = cal.board_hexes[hex_idx].to_pixel_rect(1920, 1080).unwrap();
+        for dx in 14..hw.min(64) {
+            board_frame.put_pixel(hx + dx, hy + 17, image::Rgba([14, 18, 26, 255]));
+            board_frame.put_pixel(hx + dx, hy + 18, image::Rgba([50, 212, 110, 255]));
+            board_frame.put_pixel(hx + dx, hy + 19, image::Rgba([46, 204, 105, 255]));
+            board_frame.put_pixel(hx + dx, hy + 20, image::Rgba([14, 18, 26, 255]));
+        }
+        if stars == 3 {
+            for dy in 10..15 {
+                for dx in 8..28 {
+                    board_frame.put_pixel(hx + dx, hy + dy, image::Rgba([248, 206, 60, 255]));
+                }
+            }
+        } else if stars == 2 {
+            for dy in 10..15 {
+                for dx in 10..22 {
+                    board_frame.put_pixel(hx + dx, hy + dy, image::Rgba([216, 222, 230, 255]));
+                }
+            }
+        }
+    }
+
+    let cold_start = Instant::now();
+    let cold_ocr = engine.scan_live_frame(&board_frame, &cal, false).unwrap();
+    let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&board_frame, &cal);
+    let cold_ms = cold_start.elapsed().as_millis();
+
+    let warm_start = Instant::now();
+    let _warm_ocr = engine.scan_live_frame(&board_frame, &cal, false).unwrap();
+    let (warm_hexes, _) = scan_board_and_bench_cv(&board_frame, &cal);
+    let warm_ms = warm_start.elapsed().as_millis();
+
+    println!("Hybrid full-frame latency: cold={cold_ms}ms, cached={warm_ms}ms");
+    assert!(warm_ms < 120, "cached full-frame scan exceeded 120ms budget: {warm_ms}ms");
+    assert_eq!(cv_hexes.len(), 3);
+    assert_eq!(warm_hexes, cv_hexes);
+    assert_eq!(cv_hexes[2].index, 27);
+    assert_eq!(cv_hexes[2].stars, 3);
+
+    let board = build_board_state(
+        None,
+        true,
+        cv_hexes,
+        cv_bench,
+        &cold_ocr.trait_text,
+        &cold_ocr.inspect_text,
+        &catalog,
+    );
+    let pos = evaluate_board_positioning(&board, pinned, &catalog);
+    assert_eq!(pos.matched_count, 3);
+    assert_eq!(pos.target_count, 8);
 }

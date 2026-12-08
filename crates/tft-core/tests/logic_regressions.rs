@@ -122,8 +122,50 @@ fn duplicate_shop_cards_do_not_inflate_comp_scores() {
     state.hp = Some(0);
     assert!(suggest_comps(&state, &cat, 3).is_empty());
     state.hp = Some(80);
-    state.shop.clear(); state.augments.clear();
+    state.shop.clear(); state.augments.clear(); state.board = Default::default();
     assert!(suggest_comps(&state, &cat, 3).is_empty());
+}
+
+#[test]
+fn comp_suggestions_prioritize_known_roster_and_active_traits_over_shop() {
+    let mut cat = TftCatalog::load_bundled().unwrap();
+    let roster_comp = "set-19-ahri-alune";
+    let shop_comp = "set-19-vayne-graves";
+    cat.dataset.comps.retain(|c| c.slug == roster_comp || c.slug == shop_comp);
+    let mut state = MockReader::new().current();
+    state.augments.clear();
+    state.shop = build_shop_slots(
+        &["Ahri", "Gnar", "Vayne", "Taric", "Graves"].map(str::to_string),
+        &cat,
+    );
+    let field = vec![OccupiedSlot { index: 4, stars: 2 }];
+    let bench = vec![OccupiedSlot { index: 0, stars: 1 }];
+    let inspected_field = build_board_state(
+        None, false, field.clone(), bench.clone(), "1/2 Biên Đạo", "Leona", &cat,
+    );
+    state.board = build_board_state(
+        Some(&inspected_field), true, field.clone(), bench, "1/2 Biên Đạo", "Ahri", &cat,
+    );
+
+    let top = suggest_comps(&state, &cat, 1).remove(0);
+    assert_eq!(top.slug, roster_comp);
+    assert_eq!(top.matched_owned_units, ["Leona", "Ahri"]);
+    assert!(top.matched_shop_units.is_empty(), "owned Ahri is only counted once");
+    assert!(top.matched_traits.is_empty(), "1/2 is below the activation breakpoint");
+
+    state.board = build_board_state(
+        Some(&state.board), true, field.clone(), vec![], "1/2 Biên Đạo", "", &cat,
+    );
+    assert!(state.board.known_units.is_empty(), "the bench changed within the round");
+    assert_eq!(suggest_comps(&state, &cat, 1)[0].slug, shop_comp);
+
+    state.board = build_board_state(
+        Some(&state.board), true, field, vec![], "2/3 Biên Đạo", "", &cat,
+    );
+    let top = suggest_comps(&state, &cat, 1).remove(0);
+    assert_eq!(top.slug, roster_comp);
+    assert_eq!(top.matched_traits, ["Biên Đạo"]);
+    assert_eq!(top.matched_shop_units, ["Ahri"]);
 }
 
 #[test]

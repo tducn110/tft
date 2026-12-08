@@ -1,5 +1,5 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "patch": "16.23.1",
   "setNumber": 19,
   "locale": "vi_VN",
@@ -14,7 +14,8 @@
       ],
       "teamCode": "3e9",
       "plannerOrder": 49,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_19_Ahri.png"
     },
     {
       "id": "DA_AkaliKDA19",
@@ -25,7 +26,8 @@
       ],
       "teamCode": "3ec",
       "plannerOrder": 71,
-      "unlockHint": "Đạt 12 tổng cấp sao K/DA (khi chưa mở khóa Akali True Damage)"
+      "unlockHint": "Đạt 12 tổng cấp sao K/DA (khi chưa mở khóa Akali True Damage)",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_AkaliKDA19.png"
     },
     {
       "id": "DA_Akali_TrueDamage19",
@@ -37,7 +39,8 @@
       ],
       "teamCode": "3ea",
       "plannerOrder": 72,
-      "unlockHint": "Tích 320 True Damage Bling (khi chưa mở khóa Akali K/DA)"
+      "unlockHint": "Tích 320 True Damage Bling (khi chưa mở khóa Akali K/DA)",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Akali_TrueDamage19.png"
     },
     {
       "id": "DA_Alistar19",
@@ -48,7 +51,8 @@
       ],
       "teamCode": "3ed",
       "plannerOrder": 50,
-      "unlockHint": "Cấp 7 trở lên · Lắp Giáp Lưới cho tướng vai trò Caster hoặc Marksman"
+      "unlockHint": "Cấp 7 trở lên · Lắp Giáp Lưới cho tướng vai trò Caster hoặc Marksman",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Alistar19.png"
     },
     {
       "id": "DA_Alune19",
@@ -61,7 +65,8 @@
       ],
       "teamCode": "3ee",
       "plannerOrder": 51,
-      "unlockHint": "Cấp 7 trở lên · 4 tướng Heartsteel hoặc Phi Thường khác nhau"
+      "unlockHint": "Cấp 7 trở lên · 4 tướng Heartsteel hoặc Phi Thường khác nhau",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Alune19.png"
     },
     {
       "id": "DA_Amumu19",
@@ -72,7 +77,8 @@
       ],
       "teamCode": "3ef",
       "plannerOrder": 33,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Amumu19.png"
     },
     {
       "id": "DA_Annie19",
@@ -85,7 +91,8 @@
       ],
       "teamCode": "3f0",
       "plannerOrder": 15,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Annie19.png"
     },
     {
       "id": "DA_Aphelios19",
@@ -96,7 +103,8 @@
       ],
       "teamCode": "3f1",
       "plannerOrder": 73,
-      "unlockHint": "Alune hoặc Yone 2★"
+      "unlockHint": "Alune hoặc Yone 2★",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Aphelios19.png"
     },
     {
       "id": "DA_Ashe19",
@@ -108,7 +116,8 @@
       ],
       "teamCode": "3f2",
       "plannerOrder": 16,
-      "unlockHint": "1 tướng Beach Pop cầm 2 trang bị"
+      "unlockHint": "1 tướng Beach Pop cầm 2 trang bị",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Ashe19.png"
     },
     {
       "id": "DA_Aurora19",
@@ -120,7 +129,8 @@
       ],
       "teamCode": "3f3",
       "plannerOrder": 52,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Aurora19.png"
     },
     {
       "id": "DA_Bard19",
@@ -132,7 +142,8 @@
       ],
       "teamCode": "3f4",
       "plannerOrder": 34,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Bard19.png"
     },
     {
       "id": "DA_BaronNashor19",
@@ -143,7 +154,8 @@
       ],
       "teamCode": "3f5",
       "plannerOrder": 74,
-      "unlockHint": "Đủ 5 thành viên nhóm Baron / Malzahar mạnh nhất gây 60.000 sát thương"
+      "unlockHint": "Đủ 5 thành viên nhóm Baron / Malzahar mạnh nhất gây 60.000 sát thương",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_BaronNashor19.png"
     },
     {
       "id": "DA_Braum19",
@@ -155,7 +167,8 @@
       ],
       "teamCode": "3f6",
       "plannerOrder": 35,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Braum19.png"
     },
     {
       "id": "DA_Briar19",
@@ -167,7 +180,8 @@
       ],
       "teamCode": "3f7",
       "plannerOrder": 36,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Briar19.png"
     },
     {
       "id": "DA_Camille19",
@@ -179,7 +193,8 @@
       ],
       "teamCode": "3f8",
       "plannerOrder": 17,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Camille19.png"
     },
     {
       "id": "DA_DrMundo19",
@@ -191,7 +206,8 @@
       ],
       "teamCode": "3fb",
       "plannerOrder": 75,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_DrMundo19.png"
     },
     {
       "id": "DA_Draven19",
@@ -203,7 +219,8 @@
       ],
       "teamCode": "3fa",
       "plannerOrder": 37,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Draven19.png"
     },
     {
       "id": "DA_Ekko19",
@@ -216,7 +233,8 @@
       ],
       "teamCode": "3fc",
       "plannerOrder": 38,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Ekko19.png"
     },
     {
       "id": "DA_Elise19",
@@ -228,7 +246,8 @@
       ],
       "teamCode": "3fd",
       "plannerOrder": 0,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Elise19.png"
     },
     {
       "id": "DA_Evelynn19",
@@ -240,7 +259,8 @@
       ],
       "teamCode": "3fe",
       "plannerOrder": 39,
-      "unlockHint": "3 tướng K/DA hoặc Ngoại Đạo khác nhau"
+      "unlockHint": "3 tướng K/DA hoặc Ngoại Đạo khác nhau",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Evelynn19.png"
     },
     {
       "id": "DA_Ezreal19",
@@ -252,7 +272,8 @@
       ],
       "teamCode": "3ff",
       "plannerOrder": 18,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Ezreal19.png"
     },
     {
       "id": "DA_Galio19",
@@ -264,7 +285,8 @@
       ],
       "teamCode": "400",
       "plannerOrder": 40,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Galio19.png"
     },
     {
       "id": "DA_Garen19",
@@ -276,7 +298,8 @@
       ],
       "teamCode": "401",
       "plannerOrder": 53,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Garen19.png"
     },
     {
       "id": "DA_Gnar19",
@@ -288,7 +311,8 @@
       ],
       "teamCode": "402",
       "plannerOrder": 1,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Gnar19.png"
     },
     {
       "id": "DA_Gragas19",
@@ -300,7 +324,8 @@
       ],
       "teamCode": "403",
       "plannerOrder": 19,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Gragas19.png"
     },
     {
       "id": "DA_Graves19",
@@ -312,7 +337,8 @@
       ],
       "teamCode": "449",
       "plannerOrder": 54,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Graves19.png"
     },
     {
       "id": "DA_Gwen19",
@@ -324,7 +350,8 @@
       ],
       "teamCode": "404",
       "plannerOrder": 76,
-      "unlockHint": "Fan Ionic Spark cổ vũ 250 lần"
+      "unlockHint": "Fan Ionic Spark cổ vũ 250 lần",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Gwen19.png"
     },
     {
       "id": "DA_Illaoi19",
@@ -336,7 +363,8 @@
       ],
       "teamCode": "405",
       "plannerOrder": 20,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Illaoi19.png"
     },
     {
       "id": "DA_Janna19",
@@ -349,7 +377,8 @@
       ],
       "teamCode": "406",
       "plannerOrder": 77,
-      "unlockHint": "Nhận 25 vàng lợi tức khi ra sân Xayah"
+      "unlockHint": "Nhận 25 vàng lợi tức khi ra sân Xayah",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Janna19.png"
     },
     {
       "id": "DA_Jax19",
@@ -362,7 +391,8 @@
       ],
       "teamCode": "407",
       "plannerOrder": 21,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Jax19.png"
     },
     {
       "id": "DA_Jhin19",
@@ -374,7 +404,8 @@
       ],
       "teamCode": "408",
       "plannerOrder": 55,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Jhin19.png"
     },
     {
       "id": "DA_Jinx19",
@@ -386,7 +417,8 @@
       ],
       "teamCode": "409",
       "plannerOrder": 56,
-      "unlockHint": "Cấp 7 trở lên · 3 trang bị trên 1 tướng Ionic Spark hoặc Hitmaker"
+      "unlockHint": "Cấp 7 trở lên · 3 trang bị trên 1 tướng Ionic Spark hoặc Hitmaker",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Jinx19.png"
     },
     {
       "id": "DA_KSante19",
@@ -398,7 +430,8 @@
       ],
       "teamCode": "411",
       "plannerOrder": 41,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_KSante19.png"
     },
     {
       "id": "DA_Kaisa19",
@@ -410,7 +443,8 @@
       ],
       "teamCode": "40a",
       "plannerOrder": 42,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Kaisa19.png"
     },
     {
       "id": "DA_Karthus19",
@@ -422,7 +456,8 @@
       ],
       "teamCode": "40b",
       "plannerOrder": 22,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Karthus19.png"
     },
     {
       "id": "DA_Katarina19",
@@ -434,7 +469,8 @@
       ],
       "teamCode": "40c",
       "plannerOrder": 2,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Katarina19.png"
     },
     {
       "id": "DA_Kayle19",
@@ -446,7 +482,8 @@
       ],
       "teamCode": "40d",
       "plannerOrder": 57,
-      "unlockHint": "Cấp 7 trở lên · 4 tướng Pentakill hoặc Tốc Kích khác nhau"
+      "unlockHint": "Cấp 7 trở lên · 4 tướng Pentakill hoặc Tốc Kích khác nhau",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Kayle19.png"
     },
     {
       "id": "DA_Kayn19",
@@ -458,7 +495,8 @@
       ],
       "teamCode": "40e",
       "plannerOrder": 3,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Kayn19.png"
     },
     {
       "id": "DA_Kennen19",
@@ -470,7 +508,8 @@
       ],
       "teamCode": "40f",
       "plannerOrder": 4,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Kennen19.png"
     },
     {
       "id": "DA_Kobuko19",
@@ -482,7 +521,8 @@
       ],
       "teamCode": "410",
       "plannerOrder": 5,
-      "unlockHint": "Ziggs 2★ cầm 1 trang bị"
+      "unlockHint": "Ziggs 2★ cầm 1 trang bị",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Kobuko19.png"
     },
     {
       "id": "DA_LeeSin19",
@@ -493,7 +533,8 @@
       ],
       "teamCode": "44f",
       "plannerOrder": 78,
-      "unlockHint": "Gây 40 sát thương lên người chơi khi ra sân Xayah"
+      "unlockHint": "Gây 40 sát thương lên người chơi khi ra sân Xayah",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_LeeSin19.png"
     },
     {
       "id": "DA_Leona19",
@@ -506,7 +547,8 @@
       ],
       "teamCode": "412",
       "plannerOrder": 58,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Leona19.png"
     },
     {
       "id": "DA_Lillia19",
@@ -518,7 +560,8 @@
       ],
       "teamCode": "413",
       "plannerOrder": 6,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Lillia19.png"
     },
     {
       "id": "DA_Locke19",
@@ -530,7 +573,8 @@
       ],
       "teamCode": "414",
       "plannerOrder": 59,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Locke19.png"
     },
     {
       "id": "DA_Lucian19",
@@ -543,7 +587,8 @@
       ],
       "teamCode": "415",
       "plannerOrder": 23,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Lucian19.png"
     },
     {
       "id": "DA_Lulu19",
@@ -555,7 +600,8 @@
       ],
       "teamCode": "416",
       "plannerOrder": 24,
-      "unlockHint": "Tướng Hyperpop tung chiêu 10 lần khi kích hoạt hệ"
+      "unlockHint": "Tướng Hyperpop tung chiêu 10 lần khi kích hoạt hệ",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Lulu19.png"
     },
     {
       "id": "DA_Lux19",
@@ -567,7 +613,8 @@
       ],
       "teamCode": "417",
       "plannerOrder": 25,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Lux19.png"
     },
     {
       "id": "DA_Malzahar19",
@@ -579,7 +626,8 @@
       ],
       "teamCode": "418",
       "plannerOrder": 43,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Malzahar19.png"
     },
     {
       "id": "DA_Mel19",
@@ -591,7 +639,8 @@
       ],
       "teamCode": "419",
       "plannerOrder": 60,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Mel19.png"
     },
     {
       "id": "DA_MissFortune19",
@@ -603,7 +652,8 @@
       ],
       "teamCode": "41a",
       "plannerOrder": 79,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_MissFortune19.png"
     },
     {
       "id": "DA_Mordekaiser19",
@@ -614,7 +664,8 @@
       ],
       "teamCode": "44b",
       "plannerOrder": 80,
-      "unlockHint": "Đạt 9 tổng cấp sao Pentakill"
+      "unlockHint": "Đạt 9 tổng cấp sao Pentakill",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Mordekaiser19.png"
     },
     {
       "id": "DA_Nasus19",
@@ -626,7 +677,8 @@
       ],
       "teamCode": "44a",
       "plannerOrder": 26,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Nasus19.png"
     },
     {
       "id": "DA_Neeko19",
@@ -639,7 +691,8 @@
       ],
       "teamCode": "41c",
       "plannerOrder": 7,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Neeko19.png"
     },
     {
       "id": "DA_Nidalee19",
@@ -651,7 +704,8 @@
       ],
       "teamCode": "41d",
       "plannerOrder": 81,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Nidalee19.png"
     },
     {
       "id": "DA_Nunu19",
@@ -663,7 +717,8 @@
       ],
       "teamCode": "41e",
       "plannerOrder": 82,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Nunu19.png"
     },
     {
       "id": "DA_Olaf19",
@@ -676,7 +731,8 @@
       ],
       "teamCode": "447",
       "plannerOrder": 8,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Olaf19.png"
     },
     {
       "id": "DA_Pyke19",
@@ -688,7 +744,8 @@
       ],
       "teamCode": "420",
       "plannerOrder": 83,
-      "unlockHint": "Cấp 7 trở lên · Có từ 85 vàng trở lên cuối giao tranh"
+      "unlockHint": "Cấp 7 trở lên · Có từ 85 vàng trở lên cuối giao tranh",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Pyke19.png"
     },
     {
       "id": "DA_Qiyana19",
@@ -700,7 +757,8 @@
       ],
       "teamCode": "421",
       "plannerOrder": 27,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Qiyana19.png"
     },
     {
       "id": "DA_Rakan19",
@@ -712,7 +770,8 @@
       ],
       "teamCode": "448",
       "plannerOrder": 84,
-      "unlockHint": "Thắng 4 giao tranh liên tiếp ở Cấp 8+ / Thua 3 trận liên tiếp ở Cấp 8+"
+      "unlockHint": "Thắng 4 giao tranh liên tiếp ở Cấp 8+ / Thua 3 trận liên tiếp ở Cấp 8+",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Rakan19.png"
     },
     {
       "id": "DA_Rell19",
@@ -724,7 +783,8 @@
       ],
       "teamCode": "422",
       "plannerOrder": 85,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Rell19.png"
     },
     {
       "id": "DA_RenataGlasc19",
@@ -736,7 +796,8 @@
       ],
       "teamCode": "423",
       "plannerOrder": 28,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_RenataGlasc19.png"
     },
     {
       "id": "DA_Renekton19",
@@ -748,7 +809,8 @@
       ],
       "teamCode": "424",
       "plannerOrder": 29,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Renekton19.png"
     },
     {
       "id": "DA_Samira19",
@@ -761,7 +823,8 @@
       ],
       "teamCode": "425",
       "plannerOrder": 30,
-      "unlockHint": "2 trang bị trên tướng Cổ Điển, Ngoại Đạo hoặc Xạ Thuật Sư"
+      "unlockHint": "2 trang bị trên tướng Cổ Điển, Ngoại Đạo hoặc Xạ Thuật Sư",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Samira19.png"
     },
     {
       "id": "DA_Senna19",
@@ -773,7 +836,8 @@
       ],
       "teamCode": "426",
       "plannerOrder": 44,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Senna19.png"
     },
     {
       "id": "DA_Seraphine19_Indie",
@@ -784,7 +848,8 @@
       ],
       "teamCode": "427",
       "plannerOrder": 31,
-      "unlockHint": "Roll 4 lần trước vòng đi chợ Stage 2"
+      "unlockHint": "Roll 4 lần trước vòng đi chợ Stage 2",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Seraphine19_Indie.png"
     },
     {
       "id": "DA_Sett19",
@@ -796,7 +861,8 @@
       ],
       "teamCode": "428",
       "plannerOrder": 9,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Sett19.png"
     },
     {
       "id": "DA_Shyvana19",
@@ -808,7 +874,8 @@
       ],
       "teamCode": "429",
       "plannerOrder": 61,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Shyvana19.png"
     },
     {
       "id": "DA_Smeech19",
@@ -820,7 +887,8 @@
       ],
       "teamCode": "42a",
       "plannerOrder": 86,
-      "unlockHint": "Cấp 9 trở lên · Kích hoạt từ 9 tộc/hệ không độc nhất trở lên"
+      "unlockHint": "Cấp 9 trở lên · Kích hoạt từ 9 tộc/hệ không độc nhất trở lên",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Smeech19.png"
     },
     {
       "id": "DA_Sona19",
@@ -832,7 +900,8 @@
       ],
       "teamCode": "42c",
       "plannerOrder": 87,
-      "unlockHint": "Cấp 10 trở lên · Tướng Collab được truyền cảm hứng 20 lần trong giao tranh"
+      "unlockHint": "Cấp 10 trở lên · Tướng Collab được truyền cảm hứng 20 lần trong giao tranh",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Sona19.png"
     },
     {
       "id": "DA_Swain19",
@@ -845,7 +914,8 @@
       ],
       "teamCode": "42d",
       "plannerOrder": 45,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Swain19.png"
     },
     {
       "id": "DA_Syndra19",
@@ -857,7 +927,8 @@
       ],
       "teamCode": "42e",
       "plannerOrder": 46,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Syndra19.png"
     },
     {
       "id": "DA_Taliyah19",
@@ -869,7 +940,8 @@
       ],
       "teamCode": "42f",
       "plannerOrder": 88,
-      "unlockHint": "Có tướng ở mỗi bậc giá bắt đầu trong ô Beach Pop"
+      "unlockHint": "Có tướng ở mỗi bậc giá bắt đầu trong ô Beach Pop",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Taliyah19.png"
     },
     {
       "id": "DA_Taric19",
@@ -881,7 +953,8 @@
       ],
       "teamCode": "430",
       "plannerOrder": 10,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Taric19.png"
     },
     {
       "id": "DA_Teemo19",
@@ -893,7 +966,8 @@
       ],
       "teamCode": "431",
       "plannerOrder": 89,
-      "unlockHint": "Thu thập 900 điểm Hype của Hyperpop"
+      "unlockHint": "Thu thập 900 điểm Hype của Hyperpop",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Teemo19.png"
     },
     {
       "id": "DA_Thresh19",
@@ -905,7 +979,8 @@
       ],
       "teamCode": "432",
       "plannerOrder": 62,
-      "unlockHint": "Kẻ địch chịu Mê Hoặc bởi Cổ Điển đủ 275 giây"
+      "unlockHint": "Kẻ địch chịu Mê Hoặc bởi Cổ Điển đủ 275 giây",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Thresh19.png"
     },
     {
       "id": "DA_Tibbers19",
@@ -917,7 +992,8 @@
       ],
       "teamCode": "433",
       "plannerOrder": 47,
-      "unlockHint": "Annie 2★ cầm 1 trang bị"
+      "unlockHint": "Annie 2★ cầm 1 trang bị",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Tibbers19.png"
     },
     {
       "id": "DA_Tristana19",
@@ -929,7 +1005,8 @@
       ],
       "teamCode": "434",
       "plannerOrder": 32,
-      "unlockHint": "Hạ gục 5 tướng khi kích hoạt Hyperpop"
+      "unlockHint": "Hạ gục 5 tướng khi kích hoạt Hyperpop",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Tristana19.png"
     },
     {
       "id": "DA_TwistedFate19",
@@ -941,7 +1018,8 @@
       ],
       "teamCode": "435",
       "plannerOrder": 90,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_TwistedFate19.png"
     },
     {
       "id": "DA_Varus19",
@@ -953,7 +1031,8 @@
       ],
       "teamCode": "436",
       "plannerOrder": 11,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Varus19.png"
     },
     {
       "id": "DA_Vayne19",
@@ -965,7 +1044,8 @@
       ],
       "teamCode": "437",
       "plannerOrder": 63,
-      "unlockHint": "Cấp 7 trở lên · Đạt 5 tổng cấp sao Rock hoặc Xạ Thuật Sư"
+      "unlockHint": "Cấp 7 trở lên · Đạt 5 tổng cấp sao Rock hoặc Xạ Thuật Sư",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Vayne19.png"
     },
     {
       "id": "DA_Vi19",
@@ -977,7 +1057,8 @@
       ],
       "teamCode": "438",
       "plannerOrder": 91,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Vi19.png"
     },
     {
       "id": "DA_Viego19",
@@ -990,7 +1071,8 @@
       ],
       "teamCode": "439",
       "plannerOrder": 48,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Viego19.png"
     },
     {
       "id": "DA_Vladimir19",
@@ -1002,7 +1084,8 @@
       ],
       "teamCode": "43a",
       "plannerOrder": 92,
-      "unlockHint": "Cấp 8 trở lên · Chỉ đặt duy nhất 1 tướng ở 2 hàng trên"
+      "unlockHint": "Cấp 8 trở lên · Chỉ đặt duy nhất 1 tướng ở 2 hàng trên",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Vladimir19.png"
     },
     {
       "id": "DA_Wukong19",
@@ -1013,7 +1096,8 @@
       ],
       "teamCode": "43b",
       "plannerOrder": 64,
-      "unlockHint": "Đồng minh gây 25.000 sát thương khi ra sân Xayah"
+      "unlockHint": "Đồng minh gây 25.000 sát thương khi ra sân Xayah",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Wukong19.png"
     },
     {
       "id": "DA_Xayah19",
@@ -1025,7 +1109,8 @@
       ],
       "teamCode": "43c",
       "plannerOrder": 65,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Xayah19.png"
     },
     {
       "id": "DA_Yasuo19",
@@ -1037,7 +1122,8 @@
       ],
       "teamCode": "43d",
       "plannerOrder": 66,
-      "unlockHint": "Cấp 7 trở lên · Đạt 6 tổng cấp sao True Damage hoặc Đồ Tể"
+      "unlockHint": "Cấp 7 trở lên · Đạt 6 tổng cấp sao True Damage hoặc Đồ Tể",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Yasuo19.png"
     },
     {
       "id": "DA_Yone19",
@@ -1049,7 +1135,8 @@
       ],
       "teamCode": "43e",
       "plannerOrder": 67,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Yone19.png"
     },
     {
       "id": "DA_Yorick19",
@@ -1061,7 +1148,8 @@
       ],
       "teamCode": "43f",
       "plannerOrder": 68,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Yorick19.png"
     },
     {
       "id": "DA_Yunara19",
@@ -1073,7 +1161,8 @@
       ],
       "teamCode": "440",
       "plannerOrder": 12,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Yunara19.png"
     },
     {
       "id": "DA_Yuumi19",
@@ -1085,7 +1174,8 @@
       ],
       "teamCode": "441",
       "plannerOrder": 69,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Yuumi19.png"
     },
     {
       "id": "DA_Zac19",
@@ -1097,7 +1187,8 @@
       ],
       "teamCode": "442",
       "plannerOrder": 70,
-      "unlockHint": "Cấp 7 trở lên · 5 tướng Beach Pop hoặc Dũng Sĩ khác nhau"
+      "unlockHint": "Cấp 7 trở lên · 5 tướng Beach Pop hoặc Dũng Sĩ khác nhau",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Zac19.png"
     },
     {
       "id": "DA_Zeri19",
@@ -1109,7 +1200,8 @@
       ],
       "teamCode": "443",
       "plannerOrder": 93,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Zeri19.png"
     },
     {
       "id": "DA_Ziggs19",
@@ -1122,7 +1214,8 @@
       ],
       "teamCode": "444",
       "plannerOrder": 13,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Ziggs19.png"
     },
     {
       "id": "DA_Zoe19",
@@ -1134,7 +1227,8 @@
       ],
       "teamCode": "445",
       "plannerOrder": 14,
-      "unlockHint": ""
+      "unlockHint": "",
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-champion/DA_Zoe19.png"
     }
   ],
   "items": [
@@ -1149,7 +1243,8 @@
       "recipeNames": [
         "Nước Mắt Nữ Thần",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_AdaptiveHelm.png"
     },
     {
       "id": "DA_Arcanist19_Emblem",
@@ -1162,7 +1257,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Arcanist19_Emblem.png"
     },
     {
       "id": "DA_ArchangelsStaff",
@@ -1175,7 +1271,8 @@
       "recipeNames": [
         "Gậy Quá Khổ",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_ArchangelsStaff.png"
     },
     {
       "id": "DA_Bloodthirster",
@@ -1188,7 +1285,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Bloodthirster.png"
     },
     {
       "id": "DA_BlueBuff",
@@ -1201,7 +1299,8 @@
       "recipeNames": [
         "Nước Mắt Nữ Thần",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_BlueBuff.png"
     },
     {
       "id": "DA_Bodyguard19_Emblem",
@@ -1214,7 +1313,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Bodyguard19_Emblem.png"
     },
     {
       "id": "DA_BrambleVest",
@@ -1227,77 +1327,88 @@
       "recipeNames": [
         "Giáp Lưới",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_BrambleVest.png"
     },
     {
       "id": "DA_Component_BFSword",
       "name": "Kiếm B.F.",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_BFSword.png"
     },
     {
       "id": "DA_Component_ChainVest",
       "name": "Giáp Lưới",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_ChainVest.png"
     },
     {
       "id": "DA_Component_FryingPan",
       "name": "Chảo Vàng",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_FryingPan.png"
     },
     {
       "id": "DA_Component_GiantsBelt",
       "name": "Đai Khổng Lồ",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_GiantsBelt.png"
     },
     {
       "id": "DA_Component_NeedlesslyLargeRod",
       "name": "Gậy Quá Khổ",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_NeedlesslyLargeRod.png"
     },
     {
       "id": "DA_Component_NegatronCloak",
       "name": "Áo Choàng Bạc",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_NegatronCloak.png"
     },
     {
       "id": "DA_Component_RecurveBow",
       "name": "Cung Gỗ",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_RecurveBow.png"
     },
     {
       "id": "DA_Component_SparringGloves",
       "name": "Găng Đấu Tập",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_SparringGloves.png"
     },
     {
       "id": "DA_Component_Spatula",
       "name": "Xẻng Vàng",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_Spatula.png"
     },
     {
       "id": "DA_Component_TearOfTheGoddess",
       "name": "Nước Mắt Nữ Thần",
       "isComponent": true,
       "recipe": [],
-      "recipeNames": []
+      "recipeNames": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Component_TearOfTheGoddess.png"
     },
     {
       "id": "DA_Crownguard",
@@ -1310,7 +1421,8 @@
       "recipeNames": [
         "Gậy Quá Khổ",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Crownguard.png"
     },
     {
       "id": "DA_Deathblade",
@@ -1323,7 +1435,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Kiếm B.F."
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Deathblade.png"
     },
     {
       "id": "DA_DemonVision19_Emblem",
@@ -1336,7 +1449,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_DemonVision19_Emblem.png"
     },
     {
       "id": "DA_DragonsClaw",
@@ -1349,7 +1463,8 @@
       "recipeNames": [
         "Áo Choàng Bạc",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_DragonsClaw.png"
     },
     {
       "id": "DA_EdgeOfNight",
@@ -1362,7 +1477,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_EdgeOfNight.png"
     },
     {
       "id": "DA_Evenshroud",
@@ -1375,7 +1491,8 @@
       "recipeNames": [
         "Áo Choàng Bạc",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Evenshroud.png"
     },
     {
       "id": "DA_Frontman19_Emblem",
@@ -1388,7 +1505,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Frontman19_Emblem.png"
     },
     {
       "id": "DA_GargoyleStoneplate",
@@ -1401,7 +1519,8 @@
       "recipeNames": [
         "Giáp Lưới",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_GargoyleStoneplate.png"
     },
     {
       "id": "DA_GiantSlayer",
@@ -1414,7 +1533,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Kiếm B.F."
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_GiantSlayer.png"
     },
     {
       "id": "DA_GuinsoosRageblade",
@@ -1427,7 +1547,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_GuinsoosRageblade.png"
     },
     {
       "id": "DA_HandOfJustice",
@@ -1440,7 +1561,8 @@
       "recipeNames": [
         "Nước Mắt Nữ Thần",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_HandOfJustice.png"
     },
     {
       "id": "DA_Heartsteel19_Emblem",
@@ -1453,7 +1575,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Heartsteel19_Emblem.png"
     },
     {
       "id": "DA_HextechGunblade",
@@ -1466,7 +1589,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_HextechGunblade.png"
     },
     {
       "id": "DA_Hitmaker19_Emblem",
@@ -1479,7 +1603,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Kiếm B.F."
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Hitmaker19_Emblem.png"
     },
     {
       "id": "DA_IllBeats19_Emblem",
@@ -1492,7 +1617,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_IllBeats19_Emblem.png"
     },
     {
       "id": "DA_InfinityEdge",
@@ -1505,7 +1631,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_InfinityEdge.png"
     },
     {
       "id": "DA_IonicSpark",
@@ -1518,7 +1645,8 @@
       "recipeNames": [
         "Gậy Quá Khổ",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_IonicSpark.png"
     },
     {
       "id": "DA_IonicSpark19_Emblem",
@@ -1531,7 +1659,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_IonicSpark19_Emblem.png"
     },
     {
       "id": "DA_JeweledGauntlet",
@@ -1544,7 +1673,8 @@
       "recipeNames": [
         "Găng Đấu Tập",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_JeweledGauntlet.png"
     },
     {
       "id": "DA_KDA19_Emblem",
@@ -1557,7 +1687,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_KDA19_Emblem.png"
     },
     {
       "id": "DA_KrakensFury",
@@ -1570,7 +1701,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_KrakensFury.png"
     },
     {
       "id": "DA_LastWhisper",
@@ -1583,7 +1715,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_LastWhisper.png"
     },
     {
       "id": "DA_Morellonomicon",
@@ -1596,7 +1729,8 @@
       "recipeNames": [
         "Đai Khổng Lồ",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Morellonomicon.png"
     },
     {
       "id": "DA_Mosher19_Emblem",
@@ -1609,7 +1743,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Áo Choàng Bạc"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Mosher19_Emblem.png"
     },
     {
       "id": "DA_NashorsTooth",
@@ -1622,7 +1757,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_NashorsTooth.png"
     },
     {
       "id": "DA_Oceansong19_Emblem",
@@ -1635,7 +1771,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Oceansong19_Emblem.png"
     },
     {
       "id": "DA_Pentakill19_Emblem",
@@ -1648,7 +1785,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Kiếm B.F."
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Pentakill19_Emblem.png"
     },
     {
       "id": "DA_ProtectorsVow",
@@ -1661,7 +1799,8 @@
       "recipeNames": [
         "Giáp Lưới",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_ProtectorsVow.png"
     },
     {
       "id": "DA_Quicksilver",
@@ -1674,7 +1813,8 @@
       "recipeNames": [
         "Áo Choàng Bạc",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Quicksilver.png"
     },
     {
       "id": "DA_RabadonsDeathcap",
@@ -1687,7 +1827,8 @@
       "recipeNames": [
         "Gậy Quá Khổ",
         "Gậy Quá Khổ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_RabadonsDeathcap.png"
     },
     {
       "id": "DA_RedBuff",
@@ -1700,7 +1841,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Cung Gỗ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_RedBuff.png"
     },
     {
       "id": "DA_Renegade19_Emblem",
@@ -1713,7 +1855,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Renegade19_Emblem.png"
     },
     {
       "id": "DA_SpearOfShojin",
@@ -1726,7 +1869,8 @@
       "recipeNames": [
         "Nước Mắt Nữ Thần",
         "Kiếm B.F."
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_SpearOfShojin.png"
     },
     {
       "id": "DA_SpiritVisage",
@@ -1739,7 +1883,8 @@
       "recipeNames": [
         "Đai Khổng Lồ",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_SpiritVisage.png"
     },
     {
       "id": "DA_SteadfastHeart",
@@ -1752,7 +1897,8 @@
       "recipeNames": [
         "Giáp Lưới",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_SteadfastHeart.png"
     },
     {
       "id": "DA_SteraksGage",
@@ -1765,7 +1911,8 @@
       "recipeNames": [
         "Kiếm B.F.",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_SteraksGage.png"
     },
     {
       "id": "DA_StrikersFlail",
@@ -1778,7 +1925,8 @@
       "recipeNames": [
         "Đai Khổng Lồ",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_StrikersFlail.png"
     },
     {
       "id": "DA_SunfireCape",
@@ -1791,7 +1939,8 @@
       "recipeNames": [
         "Giáp Lưới",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_SunfireCape.png"
     },
     {
       "id": "DA_Swiftstriker19_Emblem",
@@ -1804,7 +1953,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Cung Gỗ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Swiftstriker19_Emblem.png"
     },
     {
       "id": "DA_TacticiansCape",
@@ -1817,7 +1967,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Chảo Vàng"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_TacticiansCape.png"
     },
     {
       "id": "DA_TacticiansCrown",
@@ -1830,7 +1981,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Xẻng Vàng"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_TacticiansCrown.png"
     },
     {
       "id": "DA_TacticiansShield",
@@ -1843,7 +1995,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Chảo Vàng"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_TacticiansShield.png"
     },
     {
       "id": "DA_ThiefsGloves",
@@ -1856,7 +2009,8 @@
       "recipeNames": [
         "Găng Đấu Tập",
         "Găng Đấu Tập"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_ThiefsGloves.png"
     },
     {
       "id": "DA_TitansResolve",
@@ -1869,7 +2023,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Giáp Lưới"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_TitansResolve.png"
     },
     {
       "id": "DA_Virtuosos19_Emblem",
@@ -1882,7 +2037,8 @@
       "recipeNames": [
         "Xẻng Vàng",
         "Cung Gỗ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_Virtuosos19_Emblem.png"
     },
     {
       "id": "DA_VoidStaff",
@@ -1895,7 +2051,8 @@
       "recipeNames": [
         "Cung Gỗ",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_VoidStaff.png"
     },
     {
       "id": "DA_WarmogsArmor",
@@ -1908,7 +2065,8 @@
       "recipeNames": [
         "Đai Khổng Lồ",
         "Đai Khổng Lồ"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/DA_WarmogsArmor.png"
     },
     {
       "id": "TFT_Emblem_CHANGEME",
@@ -1921,7 +2079,8 @@
       "recipeNames": [
         "Chảo Vàng",
         "Nước Mắt Nữ Thần"
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-item/TFT_Emblem_CHANGEME.png"
     }
   ],
   "traits": [
@@ -1930,21 +2089,24 @@
       "name": "Freestyle",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Akali_TrueDamage19_UniqueTrait.png"
     },
     {
       "id": "DA_Alistar19_UniqueTrait",
       "name": "Đồng Quê",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Alistar19_UniqueTrait.png"
     },
     {
       "id": "DA_Amumu19_UniqueTrait",
       "name": "Emo",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Amumu19_UniqueTrait.png"
     },
     {
       "id": "DA_Arcanist19",
@@ -1953,14 +2115,16 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Arcanist19.png"
     },
     {
       "id": "DA_BaronNashor19_UniqueTrait",
       "name": "Quái Vật Solo",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_BaronNashor19_UniqueTrait.png"
     },
     {
       "id": "DA_Bodyguard19",
@@ -1969,7 +2133,8 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Bodyguard19.png"
     },
     {
       "id": "DA_Choreographer19",
@@ -1979,7 +2144,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Choreographer19.png"
     },
     {
       "id": "DA_Collab19",
@@ -1987,7 +2153,8 @@
       "breakpoints": [
         3,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Collab19.png"
     },
     {
       "id": "DA_DemonVision19",
@@ -1997,21 +2164,24 @@
         4,
         5,
         7
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_DemonVision19.png"
     },
     {
       "id": "DA_DrMundo19_UniqueTrait",
       "name": "Hãng Đĩa",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_DrMundo19_UniqueTrait.png"
     },
     {
       "id": "DA_EDM19",
       "name": "EDM",
       "breakpoints": [
         2
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_EDM19.png"
     },
     {
       "id": "DA_Encore19",
@@ -2019,7 +2189,8 @@
       "breakpoints": [
         2,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Encore19.png"
     },
     {
       "id": "DA_Frontman19",
@@ -2028,14 +2199,16 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Frontman19.png"
     },
     {
       "id": "DA_Garen19_UniqueTrait",
       "name": "Synthwave",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Garen19_UniqueTrait.png"
     },
     {
       "id": "DA_GlitterBomb19",
@@ -2045,14 +2218,16 @@
         3,
         4,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_GlitterBomb19.png"
     },
     {
       "id": "DA_Gwen19_UniqueTrait",
       "name": "Du Dương",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Gwen19_UniqueTrait.png"
     },
     {
       "id": "DA_Heartsteel19",
@@ -2062,7 +2237,8 @@
         3,
         5,
         7
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Heartsteel19.png"
     },
     {
       "id": "DA_Heavenscale19",
@@ -2071,7 +2247,8 @@
         2,
         3,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Heavenscale19.png"
     },
     {
       "id": "DA_Hitmaker19",
@@ -2079,7 +2256,8 @@
       "breakpoints": [
         2,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Hitmaker19.png"
     },
     {
       "id": "DA_Illbeats19",
@@ -2088,7 +2266,8 @@
         2,
         3,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Illbeats19.png"
     },
     {
       "id": "DA_IonicSpark19",
@@ -2098,14 +2277,16 @@
         5,
         7,
         10
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_IonicSpark19.png"
     },
     {
       "id": "DA_Janna19_UniqueTrait",
       "name": "Ân Phong",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Janna19_UniqueTrait.png"
     },
     {
       "id": "DA_Jazz19",
@@ -2114,7 +2295,8 @@
         2,
         3,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Jazz19.png"
     },
     {
       "id": "DA_Juggernaut19",
@@ -2123,7 +2305,8 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Juggernaut19.png"
     },
     {
       "id": "DA_KDA19",
@@ -2136,14 +2319,16 @@
         13,
         15,
         21
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_KDA19.png"
     },
     {
       "id": "DA_Malzahar19_UniqueTrait",
       "name": "Nhạc Sĩ",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Malzahar19_UniqueTrait.png"
     },
     {
       "id": "DA_Manager19",
@@ -2152,14 +2337,16 @@
         2,
         3,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Manager19.png"
     },
     {
       "id": "DA_MissFortune19_UniqueTrait",
       "name": "8-Bit",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_MissFortune19_UniqueTrait.png"
     },
     {
       "id": "DA_Mosher19",
@@ -2168,26 +2355,30 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Mosher19.png"
     },
     {
       "id": "DA_MysticInstrument19",
       "name": "Nhạc Cụ",
-      "breakpoints": []
+      "breakpoints": [],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_MysticInstrument19.png"
     },
     {
       "id": "DA_Nidalee19_UniqueTrait",
       "name": "Mariachi",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Nidalee19_UniqueTrait.png"
     },
     {
       "id": "DA_Nunu19_UniqueTrait",
       "name": "Disco",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Nunu19_UniqueTrait.png"
     },
     {
       "id": "DA_OceanSong19",
@@ -2196,7 +2387,8 @@
         3,
         5,
         7
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_OceanSong19.png"
     },
     {
       "id": "DA_Pentakill19",
@@ -2205,7 +2397,8 @@
         3,
         5,
         7
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Pentakill19.png"
     },
     {
       "id": "DA_Prodigy19",
@@ -2215,21 +2408,24 @@
         3,
         4,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Prodigy19.png"
     },
     {
       "id": "DA_Rakan19_UniqueTrait",
       "name": "Boy Band",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Rakan19_UniqueTrait.png"
     },
     {
       "id": "DA_Rell19_UniqueTrait",
       "name": "Phối Nhịp",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Rell19_UniqueTrait.png"
     },
     {
       "id": "DA_Renegade19",
@@ -2239,7 +2435,8 @@
         3,
         4,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Renegade19.png"
     },
     {
       "id": "DA_RnB19",
@@ -2247,35 +2444,40 @@
       "breakpoints": [
         1,
         2
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_RnB19.png"
     },
     {
       "id": "DA_Seraphine19_IndieTrait",
       "name": "Indie",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Seraphine19_IndieTrait.png"
     },
     {
       "id": "DA_Seraphine19_RisingStarTrait",
       "name": "Tân Binh",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Seraphine19_RisingStarTrait.png"
     },
     {
       "id": "DA_Seraphine19_SuperstarTrait",
       "name": "Siêu Sao",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Seraphine19_SuperstarTrait.png"
     },
     {
       "id": "DA_Sona19_UniqueTrait",
       "name": "Nhà Sản Xuất",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Sona19_UniqueTrait.png"
     },
     {
       "id": "DA_Swiftstriker19",
@@ -2285,14 +2487,16 @@
         3,
         4,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Swiftstriker19.png"
     },
     {
       "id": "DA_Teemo19_UniqueTrait",
       "name": "Khuấy Động",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Teemo19_UniqueTrait.png"
     },
     {
       "id": "DA_Trickshot19",
@@ -2301,7 +2505,8 @@
         2,
         3,
         4
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Trickshot19.png"
     },
     {
       "id": "DA_TrueDamage19",
@@ -2309,14 +2514,16 @@
       "breakpoints": [
         3,
         5
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_TrueDamage19.png"
     },
     {
       "id": "DA_TwistedFate19_UniqueTrait",
       "name": "Tango",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_TwistedFate19_UniqueTrait.png"
     },
     {
       "id": "DA_Virtuosos19",
@@ -2325,14 +2532,16 @@
         2,
         4,
         6
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Virtuosos19.png"
     },
     {
       "id": "DA_Zeri19_UniqueTrait",
       "name": "Goth",
       "breakpoints": [
         1
-      ]
+      ],
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-trait/DA_Zeri19_UniqueTrait.png"
     }
   ],
   "augments": [
@@ -2345,7 +2554,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_18_FOURcing.png"
     },
     {
       "id": "DA_18_WeightTheWorth",
@@ -2356,7 +2566,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_18_WeightTheWorth.png"
     },
     {
       "id": "DA_19_AimHigh",
@@ -2367,7 +2578,8 @@
       "stageTiers": {
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_AimHigh.png"
     },
     {
       "id": "DA_19_ArcanistCirclet",
@@ -2379,7 +2591,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_ArcanistCirclet.png"
     },
     {
       "id": "DA_19_ArcanistCrown",
@@ -2390,7 +2603,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_ArcanistCrown.png"
     },
     {
       "id": "DA_19_ChoreographerCirclet",
@@ -2402,7 +2616,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_ChoreographerCirclet.png"
     },
     {
       "id": "DA_19_ChoreographerCrown",
@@ -2413,7 +2628,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_ChoreographerCrown.png"
     },
     {
       "id": "DA_19_DemonVisionCirclet",
@@ -2425,7 +2641,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_DemonVisionCirclet.png"
     },
     {
       "id": "DA_19_DemonVisionCrown",
@@ -2436,7 +2653,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_DemonVisionCrown.png"
     },
     {
       "id": "DA_19_HeartsteelCirclet",
@@ -2448,7 +2666,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HeartsteelCirclet.png"
     },
     {
       "id": "DA_19_HeartsteelCrown",
@@ -2459,7 +2678,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HeartsteelCrown.png"
     },
     {
       "id": "DA_19_HeartsteelPrismaticTour",
@@ -2470,7 +2690,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HeartsteelPrismaticTour.png"
     },
     {
       "id": "DA_19_HeartsteelPrismaticTourPlus",
@@ -2482,7 +2703,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HeartsteelPrismaticTourPlus.png"
     },
     {
       "id": "DA_19_HitmakerCirclet",
@@ -2494,7 +2716,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HitmakerCirclet.png"
     },
     {
       "id": "DA_19_HitmakerCrown",
@@ -2505,7 +2728,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_HitmakerCrown.png"
     },
     {
       "id": "DA_19_IllBeatsCirclet",
@@ -2517,7 +2741,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IllBeatsCirclet.png"
     },
     {
       "id": "DA_19_IllBeatsCrown",
@@ -2528,7 +2753,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IllBeatsCrown.png"
     },
     {
       "id": "DA_19_IonicSparkCirclet",
@@ -2540,7 +2766,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IonicSparkCirclet.png"
     },
     {
       "id": "DA_19_IonicSparkCrown",
@@ -2551,7 +2778,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IonicSparkCrown.png"
     },
     {
       "id": "DA_19_IonicSparkPrismaticTour",
@@ -2562,7 +2790,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IonicSparkPrismaticTour.png"
     },
     {
       "id": "DA_19_IonicSparkPrismaticTourPlus",
@@ -2574,7 +2803,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_IonicSparkPrismaticTourPlus.png"
     },
     {
       "id": "DA_19_JazzCirclet",
@@ -2586,7 +2816,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_JazzCirclet.png"
     },
     {
       "id": "DA_19_JazzCrown",
@@ -2597,7 +2828,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_JazzCrown.png"
     },
     {
       "id": "DA_19_KDACirclet",
@@ -2609,7 +2841,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_KDACirclet.png"
     },
     {
       "id": "DA_19_KDACrown",
@@ -2620,7 +2853,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_KDACrown.png"
     },
     {
       "id": "DA_19_KDAPrismaticTour",
@@ -2631,7 +2865,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_KDAPrismaticTour.png"
     },
     {
       "id": "DA_19_KDAPrismaticTourPlus",
@@ -2642,7 +2877,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_KDAPrismaticTourPlus.png"
     },
     {
       "id": "DA_19_MosherCirclet",
@@ -2654,7 +2890,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_MosherCirclet.png"
     },
     {
       "id": "DA_19_MosherCrown",
@@ -2665,7 +2902,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_MosherCrown.png"
     },
     {
       "id": "DA_19_OceanSongCirclet",
@@ -2677,7 +2915,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_OceanSongCirclet.png"
     },
     {
       "id": "DA_19_OceanSongCrown",
@@ -2688,7 +2927,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_OceanSongCrown.png"
     },
     {
       "id": "DA_19_PentakillCirclet",
@@ -2700,7 +2940,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_PentakillCirclet.png"
     },
     {
       "id": "DA_19_PentakillCrown",
@@ -2711,7 +2952,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_PentakillCrown.png"
     },
     {
       "id": "DA_19_PentakillPrismaticTour",
@@ -2722,7 +2964,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_PentakillPrismaticTour.png"
     },
     {
       "id": "DA_19_PentakillPrismaticTourPlus",
@@ -2734,7 +2977,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_PentakillPrismaticTourPlus.png"
     },
     {
       "id": "DA_19_PyramidScheme",
@@ -2745,7 +2989,8 @@
       "stageTiers": {
         "4-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_PyramidScheme.png"
     },
     {
       "id": "DA_19_RareCollection",
@@ -2757,7 +3002,8 @@
         "3-2": "C",
         "All": "C",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_RareCollection.png"
     },
     {
       "id": "DA_19_RenegadeCirclet",
@@ -2769,7 +3015,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_RenegadeCirclet.png"
     },
     {
       "id": "DA_19_RenegadeCrown",
@@ -2780,7 +3027,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_RenegadeCrown.png"
     },
     {
       "id": "DA_19_SwiftstrikerCirclet",
@@ -2792,7 +3040,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_SwiftstrikerCirclet.png"
     },
     {
       "id": "DA_19_SwiftstrikerCrown",
@@ -2803,7 +3052,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_SwiftstrikerCrown.png"
     },
     {
       "id": "DA_19_TrueDamageCirclet",
@@ -2815,7 +3065,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_TrueDamageCirclet.png"
     },
     {
       "id": "DA_19_TrueDamageCrown",
@@ -2826,7 +3077,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_TrueDamageCrown.png"
     },
     {
       "id": "DA_19_TrueDamagePrismaticTour",
@@ -2837,7 +3089,8 @@
       "stageTiers": {
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_TrueDamagePrismaticTour.png"
     },
     {
       "id": "DA_19_VirtuososCirclet",
@@ -2849,7 +3102,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_VirtuososCirclet.png"
     },
     {
       "id": "DA_19_VirtuososCrown",
@@ -2860,7 +3114,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_19_VirtuososCrown.png"
     },
     {
       "id": "DA_AdvancedLoan",
@@ -2871,7 +3126,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_AdvancedLoan.png"
     },
     {
       "id": "DA_AdvancedLoanPlus",
@@ -2882,7 +3138,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_AdvancedLoanPlus.png"
     },
     {
       "id": "DA_AllThatShimmers",
@@ -2893,7 +3150,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_AllThatShimmers.png"
     },
     {
       "id": "DA_AllThatShimmers+",
@@ -2904,7 +3162,8 @@
       "stageTiers": {
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_AllThatShimmers+.png"
     },
     {
       "id": "DA_Annie19_HeroAugment",
@@ -2915,7 +3174,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Annie19_HeroAugment.png"
     },
     {
       "id": "DA_ArcaneViktory",
@@ -2927,7 +3187,8 @@
         "3-2": "A",
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ArcaneViktory.png"
     },
     {
       "id": "DA_ArmedAndGenerous",
@@ -2940,7 +3201,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ArmedAndGenerous.png"
     },
     {
       "id": "DA_ArmorStand",
@@ -2952,7 +3214,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ArmorStand.png"
     },
     {
       "id": "DA_Ascension",
@@ -2964,7 +3227,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Ascension.png"
     },
     {
       "id": "DA_Augment19_Heartsteel_BigSolo",
@@ -2977,7 +3241,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Heartsteel_BigSolo.png"
     },
     {
       "id": "DA_Augment19_Heartsteel_SmallSquad",
@@ -2990,7 +3255,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Heartsteel_SmallSquad.png"
     },
     {
       "id": "DA_Augment19_Manager_ManagementTrack",
@@ -3001,7 +3267,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Manager_ManagementTrack.png"
     },
     {
       "id": "DA_Augment19_Manager_ManagementTrackPlus",
@@ -3012,7 +3279,8 @@
       "stageTiers": {
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Manager_ManagementTrackPlus.png"
     },
     {
       "id": "DA_Augment19_Manager_StakeholderMeeting",
@@ -3023,7 +3291,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Manager_StakeholderMeeting.png"
     },
     {
       "id": "DA_Augment19_Manager_StakeholderMeetingLate",
@@ -3034,7 +3303,8 @@
       "stageTiers": {
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Augment19_Manager_StakeholderMeetingLate.png"
     },
     {
       "id": "DA_AugmentedPower",
@@ -3045,7 +3315,8 @@
       "stageTiers": {
         "3-2": "S",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_AugmentedPower.png"
     },
     {
       "id": "DA_BacklineBlueprint",
@@ -3056,7 +3327,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BacklineBlueprint.png"
     },
     {
       "id": "DA_BackupBows",
@@ -3067,7 +3339,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BackupBows.png"
     },
     {
       "id": "DA_BandOfThieves",
@@ -3080,7 +3353,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BandOfThieves.png"
     },
     {
       "id": "DA_BandOfThievesII",
@@ -3091,7 +3365,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BandOfThievesII.png"
     },
     {
       "id": "DA_BandOfThievesIIPlus",
@@ -3102,7 +3377,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BandOfThievesIIPlus.png"
     },
     {
       "id": "DA_BandOfThievesIIPlusPlus",
@@ -3113,7 +3389,8 @@
       "stageTiers": {
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BandOfThievesIIPlusPlus.png"
     },
     {
       "id": "DA_BaronsLair",
@@ -3125,7 +3402,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BaronsLair.png"
     },
     {
       "id": "DA_BattleOfTheBands",
@@ -3137,7 +3415,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BattleOfTheBands.png"
     },
     {
       "id": "DA_BeltOverflow",
@@ -3149,7 +3428,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BeltOverflow.png"
     },
     {
       "id": "DA_BeltSmith1",
@@ -3160,7 +3440,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BeltSmith1.png"
     },
     {
       "id": "DA_BeltSmith2",
@@ -3171,7 +3452,8 @@
       "stageTiers": {
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BeltSmith2.png"
     },
     {
       "id": "DA_BigGrabBag",
@@ -3183,7 +3465,8 @@
         "3-2": "S",
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BigGrabBag.png"
     },
     {
       "id": "DA_BirthdayPresent",
@@ -3194,7 +3477,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BirthdayPresent.png"
     },
     {
       "id": "DA_BirthdayReunion",
@@ -3205,7 +3489,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BirthdayReunion.png"
     },
     {
       "id": "DA_BodyguardTraining",
@@ -3216,7 +3501,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BodyguardTraining.png"
     },
     {
       "id": "DA_BonusGift",
@@ -3227,7 +3513,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BonusGift.png"
     },
     {
       "id": "DA_BonusGiftPlus",
@@ -3238,7 +3525,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BonusGiftPlus.png"
     },
     {
       "id": "DA_BoosterBox",
@@ -3249,7 +3537,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BoosterBox.png"
     },
     {
       "id": "DA_BoosterPack",
@@ -3260,7 +3549,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BoosterPack.png"
     },
     {
       "id": "DA_BoosterPackPlus",
@@ -3271,7 +3561,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BoosterPackPlus.png"
     },
     {
       "id": "DA_BoosterPackPlusPlus",
@@ -3282,7 +3573,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BoosterPackPlusPlus.png"
     },
     {
       "id": "DA_BoxingLessons",
@@ -3294,7 +3586,8 @@
         "4-2": "S",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BoxingLessons.png"
     },
     {
       "id": "DA_BranchingOut",
@@ -3305,7 +3598,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BranchingOut.png"
     },
     {
       "id": "DA_BranchingOutPlus",
@@ -3316,7 +3610,8 @@
       "stageTiers": {
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BranchingOutPlus.png"
     },
     {
       "id": "DA_BuildABud",
@@ -3327,7 +3622,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BuildABud.png"
     },
     {
       "id": "DA_BundleOShrooms",
@@ -3335,7 +3631,8 @@
       "description": "Nhận 11 nấm, mỗi cây cho 1 lượt đổi, 2 XP hoặc 3 Máu Linh Thú.\r\n\r\n<rules>Nấm có một tỉ lệ nhỏ trở nên KHỔNG LỒ và cho gấp đôi chiến lợi phẩm.</>",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BundleOShrooms.png"
     },
     {
       "id": "DA_BuriedTreasuresIII",
@@ -3346,7 +3643,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_BuriedTreasuresIII.png"
     },
     {
       "id": "DA_CalculatedLoss",
@@ -3357,7 +3655,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CalculatedLoss.png"
     },
     {
       "id": "DA_CallToChaos",
@@ -3368,7 +3667,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CallToChaos.png"
     },
     {
       "id": "DA_CalledShot",
@@ -3379,7 +3679,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CalledShot.png"
     },
     {
       "id": "DA_CapitalGainsI",
@@ -3390,7 +3691,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CapitalGainsI.png"
     },
     {
       "id": "DA_CapitalGainsII",
@@ -3401,7 +3703,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CapitalGainsII.png"
     },
     {
       "id": "DA_CaretakersAlly",
@@ -3412,7 +3715,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CaretakersAlly.png"
     },
     {
       "id": "DA_CaretakersFavor",
@@ -3423,7 +3727,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CaretakersFavor.png"
     },
     {
       "id": "DA_CarveAPath",
@@ -3434,7 +3739,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CarveAPath.png"
     },
     {
       "id": "DA_CasterApprentice",
@@ -3445,7 +3751,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CasterApprentice.png"
     },
     {
       "id": "DA_CelestialBlessingI",
@@ -3457,7 +3764,8 @@
         "4-2": "B",
         "3-2": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CelestialBlessingI.png"
     },
     {
       "id": "DA_CelestialBlessingII",
@@ -3469,7 +3777,8 @@
         "3-2": "B",
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CelestialBlessingII.png"
     },
     {
       "id": "DA_CelestialBlessingIII",
@@ -3481,7 +3790,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CelestialBlessingIII.png"
     },
     {
       "id": "DA_ChaliceOfPowerAugment",
@@ -3493,7 +3803,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ChaliceOfPowerAugment.png"
     },
     {
       "id": "DA_ChampDelivery",
@@ -3504,7 +3815,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ChampDelivery.png"
     },
     {
       "id": "DA_ChampDeliveryPlus",
@@ -3515,7 +3827,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ChampDeliveryPlus.png"
     },
     {
       "id": "DA_ChampDeliveryPlusPlus",
@@ -3526,7 +3839,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ChampDeliveryPlusPlus.png"
     },
     {
       "id": "DA_ChampionAirdrop",
@@ -3537,7 +3851,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ChampionAirdrop.png"
     },
     {
       "id": "DA_CheatCode",
@@ -3548,7 +3863,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CheatCode.png"
     },
     {
       "id": "DA_CheatCodeGold",
@@ -3559,7 +3875,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CheatCodeGold.png"
     },
     {
       "id": "DA_CheatCodePrismatic",
@@ -3570,7 +3887,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CheatCodePrismatic.png"
     },
     {
       "id": "DA_Choreographer19_DanceParty",
@@ -3581,7 +3899,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Choreographer19_DanceParty.png"
     },
     {
       "id": "DA_Classical19_CombatAugment",
@@ -3594,7 +3913,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Classical19_CombatAugment.png"
     },
     {
       "id": "DA_ClearMind",
@@ -3605,7 +3925,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ClearMind.png"
     },
     {
       "id": "DA_Cloning",
@@ -3616,7 +3937,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Cloning.png"
     },
     {
       "id": "DA_ClutteredMind",
@@ -3627,7 +3949,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ClutteredMind.png"
     },
     {
       "id": "DA_CognitiveOverload",
@@ -3638,7 +3961,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CognitiveOverload.png"
     },
     {
       "id": "DA_ComebackStory",
@@ -3649,7 +3973,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ComebackStory.png"
     },
     {
       "id": "DA_CommerceCore",
@@ -3660,7 +3985,8 @@
       "stageTiers": {
         "4-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CommerceCore.png"
     },
     {
       "id": "DA_ComponentQuest",
@@ -3671,7 +3997,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ComponentQuest.png"
     },
     {
       "id": "DA_ConstructACompanion",
@@ -3682,7 +4009,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ConstructACompanion.png"
     },
     {
       "id": "DA_CookingPot",
@@ -3693,7 +4021,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CookingPot.png"
     },
     {
       "id": "DA_Corrosion",
@@ -3705,7 +4034,8 @@
         "4-2": "A",
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Corrosion.png"
     },
     {
       "id": "DA_CraftedCrafting",
@@ -3716,7 +4046,8 @@
       "stageTiers": {
         "2-1": "C",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CraftedCrafting.png"
     },
     {
       "id": "DA_CritQuintessence",
@@ -3727,7 +4058,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CritQuintessence.png"
     },
     {
       "id": "DA_CryMeARiver",
@@ -3739,7 +4071,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CryMeARiver.png"
     },
     {
       "id": "DA_CursedCrown",
@@ -3751,7 +4084,8 @@
         "3-2": "B",
         "All": "A",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CursedCrown.png"
     },
     {
       "id": "DA_CyberneticImplants_Gold",
@@ -3763,7 +4097,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CyberneticImplants_Gold.png"
     },
     {
       "id": "DA_CyberneticUplink_Gold",
@@ -3775,7 +4110,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_CyberneticUplink_Gold.png"
     },
     {
       "id": "DA_DangerousDuet",
@@ -3783,7 +4119,8 @@
       "description": "Đồng minh bắt đầu giao tranh tách biệt theo cặp nhận 3% Chống Chịu và 5% Khuếch Đại Sát Thương.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DangerousDuet.png"
     },
     {
       "id": "DA_DangerousDuetII",
@@ -3791,7 +4128,8 @@
       "description": "Đồng minh bắt đầu giao tranh tách biệt theo cặp nhận 5% Chống Chịu và 8% Khuếch Đại Sát Thương.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DangerousDuetII.png"
     },
     {
       "id": "DA_DangerousDuetIII",
@@ -3799,7 +4137,8 @@
       "description": "Đồng minh bắt đầu giao tranh tách biệt theo cặp nhận 8% Chống Chịu và 14% Khuếch Đại Sát Thương.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DangerousDuetIII.png"
     },
     {
       "id": "DA_DeadlierBlades",
@@ -3810,7 +4149,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DeadlierBlades.png"
     },
     {
       "id": "DA_DeadlierCaps",
@@ -3821,7 +4161,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DeadlierCaps.png"
     },
     {
       "id": "DA_DemonVision19_Deathbringer",
@@ -3832,7 +4173,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DemonVision19_Deathbringer.png"
     },
     {
       "id": "DA_DemonVision19_RockAllNite",
@@ -3845,7 +4187,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DemonVision19_RockAllNite.png"
     },
     {
       "id": "DA_DoubleTrouble",
@@ -3857,7 +4200,8 @@
         "3-2": "B",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DoubleTrouble.png"
     },
     {
       "id": "DA_Dummify",
@@ -3868,7 +4212,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Dummify.png"
     },
     {
       "id": "DA_DuoQueue",
@@ -3879,7 +4224,8 @@
       "stageTiers": {
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DuoQueue.png"
     },
     {
       "id": "DA_DuplicatorDeal",
@@ -3890,7 +4236,8 @@
       "stageTiers": {
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_DuplicatorDeal.png"
     },
     {
       "id": "DA_EarlyLearnings",
@@ -3901,7 +4248,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_EarlyLearnings.png"
     },
     {
       "id": "DA_ElectrochargeI",
@@ -3914,7 +4262,8 @@
         "3-2": "A",
         "2-1": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ElectrochargeI.png"
     },
     {
       "id": "DA_ElectrochargeII",
@@ -3927,7 +4276,8 @@
         "2-1": "B",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ElectrochargeII.png"
     },
     {
       "id": "DA_Elise19_HeroAugment",
@@ -3938,7 +4288,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Elise19_HeroAugment.png"
     },
     {
       "id": "DA_EpicRolldown",
@@ -3949,7 +4300,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_EpicRolldown.png"
     },
     {
       "id": "DA_Epoch",
@@ -3960,7 +4312,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Epoch.png"
     },
     {
       "id": "DA_EpochPlus",
@@ -3971,7 +4324,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_EpochPlus.png"
     },
     {
       "id": "DA_ExclusiveCustomization",
@@ -3983,7 +4337,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ExclusiveCustomization.png"
     },
     {
       "id": "DA_ExpectedUnexpectedness",
@@ -3994,7 +4349,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ExpectedUnexpectedness.png"
     },
     {
       "id": "DA_Expedition",
@@ -4005,7 +4361,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Expedition.png"
     },
     {
       "id": "DA_ExtraBuckles",
@@ -4016,7 +4373,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ExtraBuckles.png"
     },
     {
       "id": "DA_FeelingLucky",
@@ -4027,7 +4385,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FeelingLucky.png"
     },
     {
       "id": "DA_FighterApprentice",
@@ -4038,7 +4397,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FighterApprentice.png"
     },
     {
       "id": "DA_FighterFlight",
@@ -4050,7 +4410,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FighterFlight.png"
     },
     {
       "id": "DA_FighterFlightII",
@@ -4062,7 +4423,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FighterFlightII.png"
     },
     {
       "id": "DA_FindYourCenter",
@@ -4074,7 +4436,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FindYourCenter.png"
     },
     {
       "id": "DA_Flexible",
@@ -4085,7 +4448,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Flexible.png"
     },
     {
       "id": "DA_FlowingTears",
@@ -4096,7 +4460,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FlowingTears.png"
     },
     {
       "id": "DA_FocusedFire",
@@ -4108,7 +4473,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FocusedFire.png"
     },
     {
       "id": "DA_ForgeAFriend",
@@ -4119,7 +4485,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ForgeAFriend.png"
     },
     {
       "id": "DA_ForgedInStrength",
@@ -4130,7 +4497,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ForgedInStrength.png"
     },
     {
       "id": "DA_FourFourTime",
@@ -4141,7 +4509,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FourFourTime.png"
     },
     {
       "id": "DA_FrontlineFoundation",
@@ -4152,7 +4521,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FrontlineFoundation.png"
     },
     {
       "id": "DA_FutureFocused",
@@ -4163,7 +4533,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_FutureFocused.png"
     },
     {
       "id": "DA_GainGold",
@@ -4174,7 +4545,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GainGold.png"
     },
     {
       "id": "DA_GiantAndMighty",
@@ -4186,7 +4558,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GiantAndMighty.png"
     },
     {
       "id": "DA_GildedSteel",
@@ -4197,7 +4570,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GildedSteel.png"
     },
     {
       "id": "DA_GlassCannon_Gold",
@@ -4209,7 +4583,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GlassCannon_Gold.png"
     },
     {
       "id": "DA_GlassCannon_Silver",
@@ -4221,7 +4596,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GlassCannon_Silver.png"
     },
     {
       "id": "DA_Glitterbomb19_RerollExe",
@@ -4232,7 +4608,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Glitterbomb19_RerollExe.png"
     },
     {
       "id": "DA_GoldDestiny",
@@ -4243,7 +4620,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldDestiny.png"
     },
     {
       "id": "DA_GoldDestinyPlus",
@@ -4254,7 +4632,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldDestinyPlus.png"
     },
     {
       "id": "DA_GoldenEgg",
@@ -4265,7 +4644,8 @@
       "stageTiers": {
         "4-2": "C",
         "All": "C"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldenEgg.png"
     },
     {
       "id": "DA_GoldenGamble",
@@ -4276,7 +4656,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldenGamble.png"
     },
     {
       "id": "DA_GoldenGamblePlus",
@@ -4287,7 +4668,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldenGamblePlus.png"
     },
     {
       "id": "DA_GoldenGamblePlusPlus",
@@ -4298,7 +4680,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoldenGamblePlusPlus.png"
     },
     {
       "id": "DA_GoodFOURtune",
@@ -4309,7 +4692,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoodFOURtune.png"
     },
     {
       "id": "DA_GoodForSomethingI",
@@ -4320,7 +4704,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GoodForSomethingI.png"
     },
     {
       "id": "DA_GroupHugI",
@@ -4332,7 +4717,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GroupHugI.png"
     },
     {
       "id": "DA_GroupHugII",
@@ -4344,7 +4730,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_GroupHugII.png"
     },
     {
       "id": "DA_HardBargain",
@@ -4355,7 +4742,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HardBargain.png"
     },
     {
       "id": "DA_HealingOrbsI",
@@ -4367,7 +4755,8 @@
         "4-2": "B",
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HealingOrbsI.png"
     },
     {
       "id": "DA_HealingOrbsII",
@@ -4379,7 +4768,8 @@
         "3-2": "B",
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HealingOrbsII.png"
     },
     {
       "id": "DA_HeartOfSteel",
@@ -4390,7 +4780,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HeartOfSteel.png"
     },
     {
       "id": "DA_Heavenscale19_TheImmortalJourney",
@@ -4401,7 +4792,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Heavenscale19_TheImmortalJourney.png"
     },
     {
       "id": "DA_HedgeFund",
@@ -4412,7 +4804,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HedgeFund.png"
     },
     {
       "id": "DA_HeroicGrabBag",
@@ -4423,7 +4816,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HeroicGrabBag.png"
     },
     {
       "id": "DA_HeroicGrabBagPlus",
@@ -4434,7 +4828,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HeroicGrabBagPlus.png"
     },
     {
       "id": "DA_HeroicGrabBagPlusPlus",
@@ -4445,7 +4840,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HeroicGrabBagPlusPlus.png"
     },
     {
       "id": "DA_HoldTheLine",
@@ -4457,7 +4853,8 @@
         "3-2": "A",
         "4-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_HoldTheLine.png"
     },
     {
       "id": "DA_Hustler",
@@ -4468,7 +4865,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Hustler.png"
     },
     {
       "id": "DA_InfinityProtection",
@@ -4479,7 +4877,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_InfinityProtection.png"
     },
     {
       "id": "DA_InvestedPlus",
@@ -4490,7 +4889,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_InvestedPlus.png"
     },
     {
       "id": "DA_InvestedPlusPlus",
@@ -4501,7 +4901,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_InvestedPlusPlus.png"
     },
     {
       "id": "DA_InvestmentStrategy",
@@ -4512,7 +4913,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_InvestmentStrategy.png"
     },
     {
       "id": "DA_InvestmentStrategyI",
@@ -4523,7 +4925,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_InvestmentStrategyI.png"
     },
     {
       "id": "DA_IonicSpark19_ForeverBurningBrighter",
@@ -4534,7 +4937,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_IonicSpark19_ForeverBurningBrighter.png"
     },
     {
       "id": "DA_IonicSpark19_LightUpTheSky",
@@ -4547,7 +4951,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_IonicSpark19_LightUpTheSky.png"
     },
     {
       "id": "DA_IonicSpark19_OurHeartsAligned",
@@ -4559,7 +4964,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_IonicSpark19_OurHeartsAligned.png"
     },
     {
       "id": "DA_IronAssets",
@@ -4570,7 +4976,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_IronAssets.png"
     },
     {
       "id": "DA_ItemGrabBag",
@@ -4583,7 +4990,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ItemGrabBag.png"
     },
     {
       "id": "DA_ItsMeBaby",
@@ -4595,7 +5003,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ItsMeBaby.png"
     },
     {
       "id": "DA_Jazz19_DigOnThis",
@@ -4607,7 +5016,8 @@
         "3-2": "C",
         "2-1": "B",
         "All": "C"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Jazz19_DigOnThis.png"
     },
     {
       "id": "DA_JeweledLotus_I",
@@ -4619,7 +5029,8 @@
         "3-2": "S",
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_JeweledLotus_I.png"
     },
     {
       "id": "DA_JeweledLotus_II",
@@ -4631,7 +5042,8 @@
         "3-2": "S",
         "4-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_JeweledLotus_II.png"
     },
     {
       "id": "DA_KDA19_RunningWild",
@@ -4643,7 +5055,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_KDA19_RunningWild.png"
     },
     {
       "id": "DA_KDA19_StarPower",
@@ -4654,7 +5067,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_KDA19_StarPower.png"
     },
     {
       "id": "DA_Kennen19_HeroAugment",
@@ -4665,7 +5079,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Kennen19_HeroAugment.png"
     },
     {
       "id": "DA_KickStart",
@@ -4676,7 +5091,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_KickStart.png"
     },
     {
       "id": "DA_Kingslayer",
@@ -4688,7 +5104,8 @@
         "3-2": "B",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Kingslayer.png"
     },
     {
       "id": "DA_KnowledgeDownload",
@@ -4696,7 +5113,8 @@
       "description": "Nhận 20 XP.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_KnowledgeDownload.png"
     },
     {
       "id": "DA_LateGameScaling",
@@ -4707,7 +5125,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LateGameScaling.png"
     },
     {
       "id": "DA_LateGameSpecialist",
@@ -4718,7 +5137,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LateGameSpecialist.png"
     },
     {
       "id": "DA_LatentForge",
@@ -4729,7 +5149,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LatentForge.png"
     },
     {
       "id": "DA_LegionOfThrees",
@@ -4740,7 +5161,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LegionOfThrees.png"
     },
     {
       "id": "DA_LevelUp",
@@ -4751,7 +5173,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LevelUp.png"
     },
     {
       "id": "DA_Lillia19_HeroAugment",
@@ -4762,7 +5185,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Lillia19_HeroAugment.png"
     },
     {
       "id": "DA_LivingForge",
@@ -4773,7 +5197,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LivingForge.png"
     },
     {
       "id": "DA_LuckyGloves",
@@ -4784,7 +5209,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LuckyGloves.png"
     },
     {
       "id": "DA_LuckyGlovesPlus",
@@ -4796,7 +5222,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LuckyGlovesPlus.png"
     },
     {
       "id": "DA_LuxurySubscription",
@@ -4807,7 +5234,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_LuxurySubscription.png"
     },
     {
       "id": "DA_MadScience",
@@ -4819,7 +5247,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MadScience.png"
     },
     {
       "id": "DA_MagicRoll",
@@ -4830,7 +5259,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MagicRoll.png"
     },
     {
       "id": "DA_MakeshiftArmorI",
@@ -4841,7 +5271,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MakeshiftArmorI.png"
     },
     {
       "id": "DA_MakeshiftArmorII",
@@ -4852,7 +5283,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MakeshiftArmorII.png"
     },
     {
       "id": "DA_MarksmanApprentice",
@@ -4863,7 +5295,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MarksmanApprentice.png"
     },
     {
       "id": "DA_MaxBuild",
@@ -4874,7 +5307,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MaxBuild.png"
     },
     {
       "id": "DA_Min_Max",
@@ -4885,7 +5319,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Min_Max.png"
     },
     {
       "id": "DA_MissedConnections",
@@ -4897,7 +5332,8 @@
         "4-2": "A",
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MissedConnections.png"
     },
     {
       "id": "DA_MoneyHungryPlus",
@@ -4908,7 +5344,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MoneyHungryPlus.png"
     },
     {
       "id": "DA_MoneyHungry_NotBroken",
@@ -4919,7 +5356,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MoneyHungry_NotBroken.png"
     },
     {
       "id": "DA_MoneyMonsoon",
@@ -4930,7 +5368,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_MoneyMonsoon.png"
     },
     {
       "id": "DA_NestingAnvils",
@@ -4941,7 +5380,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_NestingAnvils.png"
     },
     {
       "id": "DA_NestingAnvilsPlus",
@@ -4952,7 +5392,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_NestingAnvilsPlus.png"
     },
     {
       "id": "DA_NoScoutNoPivot",
@@ -4963,7 +5404,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_NoScoutNoPivot.png"
     },
     {
       "id": "DA_Oceansong19_EconAugment",
@@ -4974,7 +5416,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Oceansong19_EconAugment.png"
     },
     {
       "id": "DA_Olaf19_HeroAugment",
@@ -4985,7 +5428,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Olaf19_HeroAugment.png"
     },
     {
       "id": "DA_Omelas",
@@ -4998,7 +5442,8 @@
         "2-1": "B",
         "All": "B",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Omelas.png"
     },
     {
       "id": "DA_OneBuffTwoBuff",
@@ -5010,7 +5455,8 @@
         "3-2": "S",
         "4-2": "S",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_OneBuffTwoBuff.png"
     },
     {
       "id": "DA_OneTwoFive",
@@ -5021,7 +5467,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_OneTwoFive.png"
     },
     {
       "id": "DA_OneTwosThree",
@@ -5032,7 +5479,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_OneTwosThree.png"
     },
     {
       "id": "DA_PandorasBench",
@@ -5044,7 +5492,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasBench.png"
     },
     {
       "id": "DA_PandorasBox",
@@ -5055,7 +5504,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasBox.png"
     },
     {
       "id": "DA_PandorasItemsI",
@@ -5068,7 +5518,8 @@
         "3-2": "A",
         "2-1": "S",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasItemsI.png"
     },
     {
       "id": "DA_PandorasItemsIII",
@@ -5080,7 +5531,8 @@
         "3-2": "A",
         "All": "A",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasItemsIII.png"
     },
     {
       "id": "DA_PandorasItemsIIMinus",
@@ -5091,7 +5543,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasItemsIIMinus.png"
     },
     {
       "id": "DA_PandorasItemsIIPlus",
@@ -5102,7 +5555,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasItemsIIPlus.png"
     },
     {
       "id": "DA_PandorasItemsIIPlusPlus",
@@ -5113,7 +5567,8 @@
       "stageTiers": {
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PandorasItemsIIPlusPlus.png"
     },
     {
       "id": "DA_PartialAscension",
@@ -5125,7 +5580,8 @@
         "4-2": "S",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PartialAscension.png"
     },
     {
       "id": "DA_PatienceIsAVirtue",
@@ -5136,7 +5592,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PatienceIsAVirtue.png"
     },
     {
       "id": "DA_PatientStudy",
@@ -5147,7 +5604,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PatientStudy.png"
     },
     {
       "id": "DA_Pentakill19_GatheringStorm",
@@ -5158,7 +5616,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Pentakill19_GatheringStorm.png"
     },
     {
       "id": "DA_Pilfer",
@@ -5169,7 +5628,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Pilfer.png"
     },
     {
       "id": "DA_Pinata",
@@ -5181,7 +5641,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Pinata.png"
     },
     {
       "id": "DA_PlotArmor",
@@ -5193,7 +5654,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PlotArmor.png"
     },
     {
       "id": "DA_PortableForge",
@@ -5206,7 +5668,8 @@
         "2-1": "S",
         "All": "S",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PortableForge.png"
     },
     {
       "id": "DA_PrismaticDestiny",
@@ -5217,7 +5680,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PrismaticDestiny.png"
     },
     {
       "id": "DA_PrismaticDestinyPlus",
@@ -5228,7 +5692,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PrismaticDestinyPlus.png"
     },
     {
       "id": "DA_PrismaticTicket",
@@ -5240,7 +5705,8 @@
         "3-2": "A",
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PrismaticTicket.png"
     },
     {
       "id": "DA_PromisedProtection",
@@ -5252,7 +5718,8 @@
         "3-2": "S",
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_PromisedProtection.png"
     },
     {
       "id": "DA_QuickStreaks",
@@ -5263,7 +5730,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_QuickStreaks.png"
     },
     {
       "id": "DA_RadiantRascal",
@@ -5275,7 +5743,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_RadiantRascal.png"
     },
     {
       "id": "DA_RadiantRelic",
@@ -5288,7 +5757,8 @@
         "4-2": "S",
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_RadiantRelic.png"
     },
     {
       "id": "DA_RanduinsOmenAugment",
@@ -5300,7 +5770,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_RanduinsOmenAugment.png"
     },
     {
       "id": "DA_Recombobulator",
@@ -5311,7 +5782,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Recombobulator.png"
     },
     {
       "id": "DA_Renegade19_HighRolling",
@@ -5323,7 +5795,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Renegade19_HighRolling.png"
     },
     {
       "id": "DA_Renekton19_HeroAugment",
@@ -5334,7 +5807,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Renekton19_HeroAugment.png"
     },
     {
       "id": "DA_Replication",
@@ -5346,7 +5820,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Replication.png"
     },
     {
       "id": "DA_ReunionShowI",
@@ -5357,7 +5832,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ReunionShowI.png"
     },
     {
       "id": "DA_ReunionShowII",
@@ -5368,7 +5844,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ReunionShowII.png"
     },
     {
       "id": "DA_RollingForDays",
@@ -5380,7 +5857,8 @@
         "4-2": "S",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_RollingForDays.png"
     },
     {
       "id": "DA_Royalties",
@@ -5391,7 +5869,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Royalties.png"
     },
     {
       "id": "DA_SalvageBin",
@@ -5402,7 +5881,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SalvageBin.png"
     },
     {
       "id": "DA_SalvageBinPlus",
@@ -5414,7 +5894,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SalvageBinPlus.png"
     },
     {
       "id": "DA_SeraphimsStaff",
@@ -5426,7 +5907,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SeraphimsStaff.png"
     },
     {
       "id": "DA_Sett19_HeroAugment",
@@ -5437,7 +5919,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Sett19_HeroAugment.png"
     },
     {
       "id": "DA_ShimmerscaleEssence",
@@ -5448,7 +5931,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ShimmerscaleEssence.png"
     },
     {
       "id": "DA_ShoppingSpree",
@@ -5459,7 +5943,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ShoppingSpree.png"
     },
     {
       "id": "DA_SilverDestiny",
@@ -5470,7 +5955,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SilverDestiny.png"
     },
     {
       "id": "DA_SilverDestinyPlus",
@@ -5481,7 +5967,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SilverDestinyPlus.png"
     },
     {
       "id": "DA_SilverDestinyPlusPlus",
@@ -5492,7 +5979,8 @@
       "stageTiers": {
         "4-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SilverDestinyPlusPlus.png"
     },
     {
       "id": "DA_SilverSpoon",
@@ -5503,7 +5991,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SilverSpoon.png"
     },
     {
       "id": "DA_Slammin",
@@ -5514,7 +6003,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Slammin.png"
     },
     {
       "id": "DA_SlamminPlus",
@@ -5525,7 +6015,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SlamminPlus.png"
     },
     {
       "id": "DA_SliceOfLife",
@@ -5536,7 +6027,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SliceOfLife.png"
     },
     {
       "id": "DA_SlightlyMagicRoll",
@@ -5547,7 +6039,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SlightlyMagicRoll.png"
     },
     {
       "id": "DA_SmallGrabBag",
@@ -5559,7 +6052,8 @@
         "4-2": "S",
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SmallGrabBag.png"
     },
     {
       "id": "DA_SoloLeveling",
@@ -5570,7 +6064,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SoloLeveling.png"
     },
     {
       "id": "DA_SoloPlate",
@@ -5582,7 +6077,8 @@
         "3-2": "S",
         "2-1": "S",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SoloPlate.png"
     },
     {
       "id": "DA_SoulAwakening",
@@ -5594,7 +6090,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SoulAwakening.png"
     },
     {
       "id": "DA_SpeedyDoubleKill",
@@ -5605,7 +6102,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SpeedyDoubleKill.png"
     },
     {
       "id": "DA_SpiritOfRedemption",
@@ -5617,7 +6115,8 @@
         "3-2": "A",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SpiritOfRedemption.png"
     },
     {
       "id": "DA_SpreadingRoots",
@@ -5628,7 +6127,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SpreadingRoots.png"
     },
     {
       "id": "DA_SpreadingRootsPlus",
@@ -5639,7 +6139,8 @@
       "stageTiers": {
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SpreadingRootsPlus.png"
     },
     {
       "id": "DA_StaffSmith1",
@@ -5650,7 +6151,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_StaffSmith1.png"
     },
     {
       "id": "DA_Staffsmith",
@@ -5661,7 +6163,8 @@
       "stageTiers": {
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Staffsmith.png"
     },
     {
       "id": "DA_StarOfTheShow",
@@ -5672,7 +6175,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_StarOfTheShow.png"
     },
     {
       "id": "DA_StatsOnStats",
@@ -5683,7 +6187,8 @@
       "stageTiers": {
         "2-1": "C",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_StatsOnStats.png"
     },
     {
       "id": "DA_StatsOnStatsII",
@@ -5694,7 +6199,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_StatsOnStatsII.png"
     },
     {
       "id": "DA_Steamroll",
@@ -5702,7 +6208,8 @@
       "description": "Sau khi thắng giao tranh người chơi, nhận một lượt đổi Cửa Hàng miễn phí.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Steamroll.png"
     },
     {
       "id": "DA_SubmitToThePit",
@@ -5714,7 +6221,8 @@
         "3-2": "B",
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SubmitToThePit.png"
     },
     {
       "id": "DA_SweetTreats",
@@ -5726,7 +6234,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SweetTreats.png"
     },
     {
       "id": "DA_Swiftstriker19_DeathByAThousandCuts",
@@ -5737,7 +6246,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Swiftstriker19_DeathByAThousandCuts.png"
     },
     {
       "id": "DA_SwordOverflow",
@@ -5749,7 +6259,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SwordOverflow.png"
     },
     {
       "id": "DA_SwordSmith1",
@@ -5760,7 +6271,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_SwordSmith1.png"
     },
     {
       "id": "DA_Swordsmith",
@@ -5771,7 +6283,8 @@
       "stageTiers": {
         "All": "S",
         "4-2": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Swordsmith.png"
     },
     {
       "id": "DA_TacticiansKitchen",
@@ -5782,7 +6295,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TacticiansKitchen.png"
     },
     {
       "id": "DA_TankApprentice",
@@ -5793,7 +6307,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TankApprentice.png"
     },
     {
       "id": "DA_TeamBuilding",
@@ -5805,7 +6320,8 @@
         "3-2": "S",
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TeamBuilding.png"
     },
     {
       "id": "DA_ThatsThatEspresso",
@@ -5818,7 +6334,8 @@
         "2-1": "A",
         "All": "B",
         "4-2": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ThatsThatEspresso.png"
     },
     {
       "id": "DA_TheDrop",
@@ -5830,7 +6347,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheDrop.png"
     },
     {
       "id": "DA_TheDropGold",
@@ -5842,7 +6360,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheDropGold.png"
     },
     {
       "id": "DA_TheGoldenDragon",
@@ -5853,7 +6372,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheGoldenDragon.png"
     },
     {
       "id": "DA_TheTower",
@@ -5866,7 +6386,8 @@
         "3-2": "B",
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheTower.png"
     },
     {
       "id": "DA_TheTraitTree",
@@ -5877,7 +6398,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheTraitTree.png"
     },
     {
       "id": "DA_TheTraitTreePlus",
@@ -5888,7 +6410,8 @@
       "stageTiers": {
         "3-2": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TheTraitTreePlus.png"
     },
     {
       "id": "DA_ThreeFourTime",
@@ -5899,7 +6422,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ThreeFourTime.png"
     },
     {
       "id": "DA_ThreeStepsAhead",
@@ -5910,7 +6434,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ThreeStepsAhead.png"
     },
     {
       "id": "DA_TimeSkip",
@@ -5921,7 +6446,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TimeSkip.png"
     },
     {
       "id": "DA_TonsOfStatsI",
@@ -5933,7 +6459,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TonsOfStatsI.png"
     },
     {
       "id": "DA_TonsOfStatsII",
@@ -5945,7 +6472,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TonsOfStatsII.png"
     },
     {
       "id": "DA_TradeSector",
@@ -5956,7 +6484,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TradeSector.png"
     },
     {
       "id": "DA_TradeSectorPlus",
@@ -5967,7 +6496,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TradeSectorPlus.png"
     },
     {
       "id": "DA_TraitLadder",
@@ -5978,7 +6508,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TraitLadder.png"
     },
     {
       "id": "DA_TrueDamage19_PainIntoPassion",
@@ -5989,7 +6520,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TrueDamage19_PainIntoPassion.png"
     },
     {
       "id": "DA_TwinGuardians",
@@ -6001,7 +6533,8 @@
         "4-2": "S",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_TwinGuardians.png"
     },
     {
       "id": "DA_URF",
@@ -6014,7 +6547,8 @@
         "2-1": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_URF.png"
     },
     {
       "id": "DA_UpwardMobility",
@@ -6025,7 +6559,8 @@
       "stageTiers": {
         "All": "A",
         "2-1": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_UpwardMobility.png"
     },
     {
       "id": "DA_UrfsGrabBag",
@@ -6037,7 +6572,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_UrfsGrabBag.png"
     },
     {
       "id": "DA_VIPAccess",
@@ -6045,7 +6581,8 @@
       "description": "Nhận 1 Nâng Cấp Vàng ngẫu nhiên, nhưng mất 5 vàng.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VIPAccess.png"
     },
     {
       "id": "DA_VIPAccessII",
@@ -6053,7 +6590,8 @@
       "description": "Nhận 1 Nâng Cấp Kim Cương ngẫu nhiên, nhưng mất 8 vàng.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VIPAccessII.png"
     },
     {
       "id": "DA_VIPAccessIIPlus",
@@ -6061,7 +6599,8 @@
       "description": "Nhận 1 Nâng Cấp Kim Cương ngẫu nhiên, nhưng mất 12 vàng.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VIPAccessIIPlus.png"
     },
     {
       "id": "DA_VIPAccessPlus",
@@ -6069,7 +6608,8 @@
       "description": "Nhận 1 Nâng Cấp Vàng ngẫu nhiên, nhưng mất 8 vàng.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VIPAccessPlus.png"
     },
     {
       "id": "DA_VIPAccessPlusPlus",
@@ -6077,7 +6617,8 @@
       "description": "Nhận 1 Nâng Cấp Vàng ngẫu nhiên, nhưng mất 14 vàng.",
       "tier": null,
       "rarity": "",
-      "stageTiers": {}
+      "stageTiers": {},
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VIPAccessPlusPlus.png"
     },
     {
       "id": "DA_VerticalityI",
@@ -6089,7 +6630,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VerticalityI.png"
     },
     {
       "id": "DA_VerticalityII",
@@ -6101,7 +6643,8 @@
         "3-2": "A",
         "All": "B",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VerticalityII.png"
     },
     {
       "id": "DA_VerticalityIII",
@@ -6113,7 +6656,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_VerticalityIII.png"
     },
     {
       "id": "DA_WandOverflow",
@@ -6125,7 +6669,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WandOverflow.png"
     },
     {
       "id": "DA_Warpath",
@@ -6136,7 +6681,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_Warpath.png"
     },
     {
       "id": "DA_WeStickTogether",
@@ -6147,7 +6693,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WeStickTogether.png"
     },
     {
       "id": "DA_WorldTour",
@@ -6158,7 +6705,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WorldTour.png"
     },
     {
       "id": "DA_WorththeWait",
@@ -6169,7 +6717,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WorththeWait.png"
     },
     {
       "id": "DA_WorththeWaitII",
@@ -6180,7 +6729,8 @@
       "stageTiers": {
         "All": "S",
         "2-1": "S"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WorththeWaitII.png"
     },
     {
       "id": "DA_WovenMagic",
@@ -6191,7 +6741,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_WovenMagic.png"
     },
     {
       "id": "DA_YoungAndWildAndFree",
@@ -6202,7 +6753,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_YoungAndWildAndFree.png"
     },
     {
       "id": "DA_ZZRotAugment",
@@ -6215,7 +6767,8 @@
         "2-1": "B",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ZZRotAugment.png"
     },
     {
       "id": "DA_ZekesHeraldAugment",
@@ -6227,7 +6780,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": "https://ddragon.leagueoflegends.com/cdn/16.23.1/img/tft-augment/DA_ZekesHeraldAugment.png"
     },
     {
       "id": "DA_19_ManagerCirclet",
@@ -6239,7 +6793,8 @@
         "3-2": "B",
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BlindBox",
@@ -6250,7 +6805,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BlindBoxII",
@@ -6261,7 +6817,8 @@
       "stageTiers": {
         "2-1": "S",
         "All": "S"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BlindBoxIIPlus",
@@ -6272,7 +6829,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BlindBoxPlus",
@@ -6283,7 +6841,8 @@
       "stageTiers": {
         "3-2": "A",
         "All": "B"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BlindBoxPlusPlus",
@@ -6294,7 +6853,8 @@
       "stageTiers": {
         "4-2": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BundleOShroomsGold",
@@ -6305,7 +6865,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_BundleOShroomsSilver",
@@ -6316,7 +6877,8 @@
       "stageTiers": {
         "2-1": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_CritQuintessencePlus",
@@ -6327,7 +6889,8 @@
       "stageTiers": {
         "3-2": "B",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_FeelingLuckyPlus",
@@ -6338,7 +6901,8 @@
       "stageTiers": {
         "4-2": "S",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_GainGoldPlus",
@@ -6349,7 +6913,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_HardCommit",
@@ -6360,7 +6925,8 @@
       "stageTiers": {
         "All": "B",
         "2-1": "B"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_KeepingTempo",
@@ -6371,7 +6937,8 @@
       "stageTiers": {
         "2-1": "B",
         "All": "B"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_KnowledgeDownloadI",
@@ -6382,7 +6949,8 @@
       "stageTiers": {
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_KnowledgeDownloadII",
@@ -6393,7 +6961,8 @@
       "stageTiers": {
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_StrangeDuet",
@@ -6405,7 +6974,8 @@
         "4-2": "A",
         "3-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_StrangeDuetII",
@@ -6417,7 +6987,8 @@
         "3-2": "A",
         "All": "A",
         "4-2": "A"
-      }
+      },
+      "iconUrl": ""
     },
     {
       "id": "DA_StrangeDuetIII",
@@ -6429,7 +7000,8 @@
         "3-2": "A",
         "4-2": "A",
         "All": "A"
-      }
+      },
+      "iconUrl": ""
     }
   ],
   "comps": [

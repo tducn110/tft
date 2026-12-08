@@ -37,6 +37,8 @@ pub struct ShopSlotState {
     pub raw_text: String,
     pub matched_champion: Option<String>,
     pub matched_api_name: Option<String>,
+    #[serde(default)]
+    pub icon_url: String,
     pub cost: Option<u8>,
     pub should_buy: bool,
     pub highlight_reason: Option<String>,
@@ -48,11 +50,80 @@ pub struct AugmentChoiceState {
     pub slot: usize,
     pub raw_text: String,
     pub matched_augment: Option<String>,
+    #[serde(default)]
+    pub icon_url: String,
     pub tier: Option<String>,
     pub rarity: String,
     pub description: String,
     pub recommended: bool,
     pub reason: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OccupiedSlot {
+    pub index: u8,
+    pub stars: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObservedTrait {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
+    pub count: Option<u8>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct InspectedUnit {
+    pub api_name: String,
+    pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
+    pub cost: u8,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TargetHexMarker {
+    pub board_index: u8,
+    pub api_name: String,
+    pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
+    pub cost: u8,
+    pub is_carry: bool,
+    pub occupied: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardPositioningAdvice {
+    pub matched_count: usize,
+    pub target_count: usize,
+    pub misplaced_indices: Vec<u8>,
+    pub markers: Vec<TargetHexMarker>,
+    pub summary: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BoardState {
+    #[serde(default)]
+    pub occupied_hexes: Vec<OccupiedSlot>,
+    #[serde(default)]
+    pub bench_slots: Vec<OccupiedSlot>,
+    #[serde(default)]
+    pub observed_traits: Vec<ObservedTrait>,
+    #[serde(default)]
+    pub inspected_unit: Option<InspectedUnit>,
+    #[serde(default)]
+    pub known_units: Vec<InspectedUnit>,
+    #[serde(default)]
+    pub positioning: Option<BoardPositioningAdvice>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -72,6 +143,8 @@ pub struct LiveGameState {
     pub shop: Vec<ShopSlotState>,
     #[serde(default)]
     pub augments: Vec<AugmentChoiceState>,
+    #[serde(default)]
+    pub board: BoardState,
     pub ocr_latency_ms: u64,
 }
 
@@ -84,9 +157,9 @@ impl LiveGameState {
             round: RoundInfo::default(), gold: None, hp: None, level: None,
             shop: (0..5).map(|slot| ShopSlotState {
                 slot, raw_text: String::new(), matched_champion: None,
-                matched_api_name: None, cost: None, should_buy: false, highlight_reason: None,
+                matched_api_name: None, icon_url: String::new(), cost: None, should_buy: false, highlight_reason: None,
             }).collect(),
-            augments: Vec::new(), ocr_latency_ms: 0,
+            augments: Vec::new(), board: BoardState::default(), ocr_latency_ms: 0,
         }
     }
 }
@@ -127,6 +200,12 @@ pub struct CompSuggestion {
     pub style: String,
     pub score: f32,
     pub matched_units: Vec<String>,
+    #[serde(default)]
+    pub matched_owned_units: Vec<String>,
+    #[serde(default)]
+    pub matched_shop_units: Vec<String>,
+    #[serde(default)]
+    pub matched_traits: Vec<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -151,6 +230,14 @@ pub struct HudCalibration {
     pub shop_slots: [NormalizedRect; 5],
     #[serde(default = "default_augment_slots")]
     pub augment_slots: [NormalizedRect; 3],
+    #[serde(default = "default_board_hexes")]
+    pub board_hexes: [NormalizedRect; 28],
+    #[serde(default = "default_bench_slots")]
+    pub bench_slots: [NormalizedRect; 9],
+    #[serde(default = "default_trait_panel")]
+    pub trait_panel: NormalizedRect,
+    #[serde(default = "default_inspect_panel")]
+    pub inspect_panel: NormalizedRect,
 }
 
 pub fn default_augment_slots() -> [NormalizedRect; 3] {
@@ -161,6 +248,45 @@ pub fn default_augment_slots() -> [NormalizedRect; 3] {
         NormalizedRect::new(825.0 / W, 550.0 / H, 270.0 / W, 36.0 / H),
         NormalizedRect::new(1230.0 / W, 550.0 / H, 270.0 / W, 36.0 / H),
     ]
+}
+
+pub fn default_board_hexes() -> [NormalizedRect; 28] {
+    const W: f32 = 1920.0;
+    const H: f32 = 1080.0;
+    let mut out = [NormalizedRect::new(0.0, 0.0, 0.04, 0.05); 28];
+    let mut row = 0usize;
+    while row < 4 {
+        let mut col = 0usize;
+        while col < 7 {
+            let stagger = if row % 2 == 1 { 58.0 } else { 0.0 };
+            let x = (532.0 + col as f32 * 116.0 + stagger) / W;
+            let y = (428.0 + row as f32 * 82.0) / H;
+            out[row * 7 + col] = NormalizedRect::new(x, y, 86.0 / W, 56.0 / H);
+            col += 1;
+        }
+        row += 1;
+    }
+    out
+}
+
+pub fn default_bench_slots() -> [NormalizedRect; 9] {
+    const W: f32 = 1920.0;
+    const H: f32 = 1080.0;
+    let mut out = [NormalizedRect::new(0.0, 0.0, 0.05, 0.05); 9];
+    let mut i = 0usize;
+    while i < 9 {
+        out[i] = NormalizedRect::new((422.0 + i as f32 * 118.0) / W, 746.0 / H, 96.0 / W, 54.0 / H);
+        i += 1;
+    }
+    out
+}
+
+pub fn default_trait_panel() -> NormalizedRect {
+    NormalizedRect::new(18.0 / 1920.0, 220.0 / 1080.0, 184.0 / 1920.0, 440.0 / 1080.0)
+}
+
+pub fn default_inspect_panel() -> NormalizedRect {
+    NormalizedRect::new(1624.0 / 1920.0, 192.0 / 1080.0, 272.0 / 1920.0, 48.0 / 1080.0)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -221,6 +347,8 @@ pub struct ChampionInfo {
     pub id: String,
     pub name: String,
     pub cost: u8,
+    #[serde(default)]
+    pub icon_url: String,
     pub traits: Vec<String>,
     #[serde(default)]
     pub team_code: String,
@@ -235,6 +363,8 @@ pub struct ChampionInfo {
 pub struct ItemInfo {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
     pub is_component: bool,
     pub recipe: Vec<String>,
     pub recipe_names: Vec<String>,
@@ -246,6 +376,8 @@ pub struct TraitInfo {
     pub id: String,
     pub name: String,
     #[serde(default)]
+    pub icon_url: String,
+    #[serde(default)]
     pub breakpoints: Vec<u8>,
 }
 
@@ -254,6 +386,8 @@ pub struct TraitInfo {
 pub struct AugmentInfo {
     pub id: String,
     pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
     #[serde(default)]
     pub description: String,
     #[serde(default)]
@@ -292,4 +426,6 @@ pub struct OverlaySnapshot {
     pub calibration: HudCalibration,
     pub click_through: bool,
     pub debug_boxes: bool,
+    #[serde(default)]
+    pub board_guide: bool,
 }

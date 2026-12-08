@@ -1,4 +1,5 @@
 pub mod advisor;
+pub mod board;
 pub mod coords;
 pub mod data;
 pub mod live_api;
@@ -9,6 +10,10 @@ pub mod types;
 
 pub use advisor::{
     advise_economy, annotate_augments, annotate_shop, roll_odds_for_level, suggest_comps,
+};
+pub use board::{
+    build_board_state, detect_slot_unit, evaluate_board_positioning, parse_inspected_unit,
+    parse_trait_panel_text, scan_board_and_bench_cv,
 };
 pub use coords::crop_region;
 pub use data::{TftCatalog, normalize_vi_text, sync_latest_dataset};

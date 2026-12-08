@@ -1,6 +1,8 @@
 use crate::data::{TftCatalog, normalize_vi_text};
+use std::collections::{BTreeSet, HashMap};
+
 use crate::types::{
-    AugmentChoiceState, CompSuggestion, EconomyAction, EconomyAdvice, LiveGameState, MetaComp,
+    AugmentChoiceState, CompSuggestion, CompUnit, EconomyAction, EconomyAdvice, LiveGameState, MetaComp,
     RollOdds, ShopSlotState, MAX_LEVEL,
 };
 
@@ -143,6 +145,7 @@ pub fn annotate_shop(
         if let Some(m) = catalog.match_champion(lookup_name) {
             slot.matched_champion = Some(m.champion.name.clone());
             slot.matched_api_name = Some(m.champion.id.clone());
+            slot.icon_url = m.champion.icon_url.clone();
             slot.cost = Some(m.champion.cost);
 
             if let Some(comp) = pinned_comp {
@@ -170,6 +173,7 @@ pub fn annotate_shop(
         } else {
             slot.matched_champion = None;
             slot.matched_api_name = None;
+            slot.icon_url.clear();
             slot.cost = None;
             slot.should_buy = false;
             slot.highlight_reason = None;
@@ -195,6 +199,7 @@ pub fn annotate_augments(
 
         let Some(matched) = catalog.match_augment(lookup) else {
             choice.matched_augment = None;
+            choice.icon_url.clear();
             choice.tier = None;
             choice.rarity.clear();
             choice.description.clear();
@@ -212,6 +217,7 @@ pub fn annotate_augments(
             .cloned();
 
         choice.matched_augment = Some(matched.augment.name.clone());
+        choice.icon_url = matched.augment.icon_url.clone();
         choice.tier = stage_tier.clone();
         choice.rarity = matched.augment.rarity.clone();
         choice.description = matched.augment.description.clone();
@@ -253,103 +259,151 @@ pub fn annotate_augments(
     }
 }
 
-/// Auto-suggest top Meta Comps matching champions seen in Shop and recognized Augments.
+/// Prefer teams the player can build from their current roster and active traits.
 pub fn suggest_comps(
     state: &LiveGameState,
     catalog: &TftCatalog,
     limit: usize,
 ) -> Vec<CompSuggestion> {
-    if !state.connected || state.hp == Some(0) || limit == 0 { return Vec::new(); }
-    let shop_champs: Vec<(String, String)> = state
+    if !state.connected || state.hp == Some(0) || limit == 0 {
+        return Vec::new();
+    }
+
+    let owned: BTreeSet<_> = state
+        .board
+        .known_units
+        .iter()
+        .map(|u| (u.api_name.to_ascii_lowercase(), normalize_vi_text(&u.name)))
+        .collect();
+    let shop: BTreeSet<_> = state
         .shop
         .iter()
-        .filter_map(|s| {
-            let name = s.matched_champion.as_deref()?;
-            let api = s.matched_api_name.as_deref().unwrap_or_default();
-            Some((api.to_string(), normalize_vi_text(name)))
+        .filter_map(|slot| {
+            let name = slot.matched_champion.as_deref()?;
+            let id = slot.matched_api_name.as_deref().unwrap_or_default();
+            Some((id.to_ascii_lowercase(), normalize_vi_text(name)))
         })
-        .collect::<std::collections::BTreeSet<_>>().into_iter().collect();
-
-    let aug_names: Vec<String> = state
+        .collect();
+    let augments: BTreeSet<_> = state
         .augments
         .iter()
         .filter_map(|a| a.matched_augment.as_deref().map(normalize_vi_text))
-        .collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+        .collect();
+    let active_traits: Vec<_> = catalog
+        .dataset
+        .traits
+        .iter()
+        .filter_map(|info| {
+            let min = *info.breakpoints.iter().filter(|&&n| n > 0).min()?;
+            state
+                .board
+                .observed_traits
+                .iter()
+                .any(|tr| {
+                    tr.id.eq_ignore_ascii_case(&info.id) && tr.count.is_some_and(|n| n >= min)
+                })
+                .then_some((info.name.as_str(), usize::from(min)))
+        })
+        .collect();
 
-    if shop_champs.is_empty() && aug_names.is_empty() { return Vec::new(); }
-
-    let mut ranked: Vec<CompSuggestion> = catalog
+    let champ_traits: HashMap<_, _> = catalog
+        .dataset
+        .champions
+        .iter()
+        .map(|c| (c.id.to_ascii_lowercase(), c.traits.as_slice()))
+        .collect();
+    let mut ranked: Vec<_> = catalog
         .dataset
         .comps
         .iter()
-        .map(|comp| {
-            let mut score = match comp.tier.as_str() {
+        .filter_map(|comp| {
+            let mut roster_score = 0.0_f32;
+            let mut shop_score = 0.0;
+            let mut matched_units = Vec::new();
+            let mut matched_owned_units = Vec::new();
+            let mut matched_shop_units = Vec::new();
+            let mut seen = BTreeSet::new();
+
+            for (units, weight) in [(&comp.core_units, 2.5), (&comp.early_units, 1.4)] {
+                for unit in units {
+                    if !seen.insert(unit.api_name.to_ascii_lowercase()) {
+                        continue;
+                    }
+                    if matches_unit(unit, &owned) {
+                        roster_score += weight;
+                        matched_owned_units.push(unit.name.clone());
+                    } else if matches_unit(unit, &shop) {
+                        shop_score += weight;
+                        matched_shop_units.push(unit.name.clone());
+                    } else {
+                        continue;
+                    }
+                    if !matched_units.contains(&unit.name) {
+                        matched_units.push(unit.name.clone());
+                    }
+                }
+            }
+
+            let mut matched_traits = Vec::new();
+            for &(name, min) in &active_traits {
+                if [&comp.core_units, &comp.early_units].into_iter().any(|units| {
+                    units.iter()
+                        .map(|u| u.api_name.to_ascii_lowercase())
+                        .filter(|id| champ_traits.get(id).is_some_and(|traits| traits.iter().any(|t| t == name)))
+                        .collect::<BTreeSet<_>>()
+                        .len() >= min
+                }) {
+                    roster_score += 1.2;
+                    matched_traits.push(name.to_string());
+                }
+            }
+
+            let augment_score = augments
+                .iter()
+                .filter(|name| comp.augments.iter().any(|a| normalize_vi_text(a) == **name))
+                .count() as f32 * 2.2;
+            if roster_score + shop_score + augment_score == 0.0 {
+                return None;
+            }
+
+            let tier_score = match comp.tier.as_str() {
                 "S" => 1.5,
                 "A" => 0.8,
                 _ => 0.2,
             };
-            let mut matched_units = Vec::new();
-
-            for (api, norm_shop) in &shop_champs {
-                let is_core = comp.core_units.iter().any(|u| {
-                    (!api.is_empty() && u.api_name == *api) || normalize_vi_text(&u.name) == *norm_shop
-                });
-                let is_early = !is_core
-                    && comp.early_units.iter().any(|u| {
-                        (!api.is_empty() && u.api_name == *api)
-                            || normalize_vi_text(&u.name) == *norm_shop
-                    });
-                if is_core {
-                    score += 2.5;
-                    if let Some(orig) = comp
-                        .core_units
-                        .iter()
-                        .find(|u| (!api.is_empty() && u.api_name == *api) || normalize_vi_text(&u.name) == *norm_shop)
-                    {
-                        if !matched_units.contains(&orig.name) {
-                            matched_units.push(orig.name.clone());
-                        }
-                    }
-                } else if is_early {
-                    score += 1.4;
-                    if let Some(orig) = comp
-                        .early_units
-                        .iter()
-                        .find(|u| (!api.is_empty() && u.api_name == *api) || normalize_vi_text(&u.name) == *norm_shop)
-                    {
-                        if !matched_units.contains(&orig.name) {
-                            matched_units.push(orig.name.clone());
-                        }
-                    }
-                }
-            }
-
-            for norm_aug in &aug_names {
-                if comp.augments.iter().any(|a| normalize_vi_text(a) == *norm_aug) {
-                    score += 2.2;
-                }
-            }
-
-            CompSuggestion {
+            let suggestion = CompSuggestion {
                 slug: comp.slug.clone(),
                 title: comp.title.clone(),
                 tier: comp.tier.clone(),
                 style: comp.style.clone(),
-                score,
+                score: roster_score + shop_score + augment_score + tier_score,
                 matched_units,
-            }
+                matched_owned_units,
+                matched_shop_units,
+                matched_traits,
+            };
+            Some((roster_score, suggestion))
         })
         .collect();
 
-    ranked.sort_by(|a, b| {
-        b.score
-            .partial_cmp(&a.score)
-            .unwrap_or(std::cmp::Ordering::Equal)
+    ranked.sort_by(|(roster_a, a), (roster_b, b)| {
+        roster_b.total_cmp(roster_a)
+            .then_with(|| b.score.total_cmp(&a.score))
             .then_with(|| b.matched_units.len().cmp(&a.matched_units.len()))
             .then_with(|| a.slug.cmp(&b.slug))
     });
-    ranked.truncate(limit);
-    ranked
+    ranked.into_iter().take(limit).map(|(_, suggestion)| suggestion).collect()
+}
+
+fn matches_unit(unit: &CompUnit, candidates: &BTreeSet<(String, String)>) -> bool {
+    let name = normalize_vi_text(&unit.name);
+    candidates.iter().any(|(id, normalized_name)| {
+        if id.is_empty() || unit.api_name.is_empty() {
+            *normalized_name == name
+        } else {
+            unit.api_name.eq_ignore_ascii_case(id)
+        }
+    })
 }
 
 #[cfg(test)]
@@ -390,6 +444,7 @@ mod tests {
             raw_text: carry_name.clone(),
             matched_champion: None,
             matched_api_name: None,
+            icon_url: String::new(),
             cost: None,
             should_buy: false,
             highlight_reason: None,
@@ -408,6 +463,7 @@ mod tests {
                 slot: 0,
                 raw_text: "Xứng Đáng Chờ Đợi".to_string(),
                 matched_augment: None,
+                icon_url: String::new(),
                 tier: None,
                 rarity: String::new(),
                 description: String::new(),
@@ -418,6 +474,7 @@ mod tests {
                 slot: 1,
                 raw_text: "Thợ Rèn Gậy II".to_string(),
                 matched_augment: None,
+                icon_url: String::new(),
                 tier: None,
                 rarity: String::new(),
                 description: String::new(),
@@ -428,6 +485,7 @@ mod tests {
                 slot: 2,
                 raw_text: "Túi Đồ Cỡ Đại".to_string(),
                 matched_augment: None,
+                icon_url: String::new(),
                 tier: None,
                 rarity: String::new(),
                 description: String::new(),

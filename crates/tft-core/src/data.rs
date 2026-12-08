@@ -8,7 +8,7 @@ use std::path::Path;
 use unicode_normalization::UnicodeNormalization;
 
 static BUNDLED_DATASET_JSON: &str = include_str!("../data/tft_vi_set19.json");
-const DATASET_SCHEMA_VERSION: u8 = 2;
+const DATASET_SCHEMA_VERSION: u8 = 3;
 
 fn validate_ids<'a>(kind: &str, ids: impl IntoIterator<Item = &'a str>) -> anyhow::Result<()> {
     let mut seen = std::collections::HashSet::new();
@@ -35,6 +35,7 @@ impl TftDataset {
         let mut planner = HashMap::new();
         for c in &self.champions {
             anyhow::ensure!(!c.name.trim().is_empty() && c.cost > 0, "Invalid champion: {}", c.id);
+            anyhow::ensure!(c.icon_url.starts_with("https://"), "Missing champion icon URL: {}", c.id);
             anyhow::ensure!(c.team_code.len() == 3 && c.team_code != "000" && c.team_code.bytes().all(|b| b.is_ascii_hexdigit())
                 && codes.insert(c.team_code.to_lowercase()), "Invalid or duplicate champion team code: {}", c.id);
             let order = c.planner_order.ok_or_else(|| anyhow::anyhow!("Missing planner order: {}", c.id))?;
@@ -45,6 +46,7 @@ impl TftDataset {
         let mut recipe_pairs = std::collections::HashSet::new();
         for item in &self.items {
             anyhow::ensure!(!item.name.trim().is_empty() && item.recipe.len() == item.recipe_names.len(), "Invalid item: {}", item.id);
+            anyhow::ensure!(item.icon_url.starts_with("https://"), "Missing item icon URL: {}", item.id);
             anyhow::ensure!(if item.is_component { item.recipe.is_empty() } else { item.recipe.len() == 2 }, "Invalid item recipe: {}", item.id);
             anyhow::ensure!(item.recipe.iter().all(|id| components.contains(id.as_str())), "Unknown recipe component: {}", item.id);
             if let [first, second] = item.recipe.as_slice() {
@@ -58,8 +60,10 @@ impl TftDataset {
         for t in &self.traits {
             anyhow::ensure!(!t.name.trim().is_empty() && t.breakpoints.iter().all(|n| *n > 0)
                 && t.breakpoints.windows(2).all(|p| p[0] < p[1]), "Invalid trait: {}", t.id);
+            anyhow::ensure!(t.icon_url.starts_with("https://"), "Missing trait icon URL: {}", t.id);
         }
-        anyhow::ensure!(self.augments.iter().all(|a| !a.name.trim().is_empty()), "Augment name is empty");
+        anyhow::ensure!(self.augments.iter().all(|a| !a.name.trim().is_empty()
+            && (a.icon_url.is_empty() || a.icon_url.starts_with("https://"))), "Augment metadata is invalid");
         for c in &self.comps {
             anyhow::ensure!(!c.title.trim().is_empty() && !c.core_units.is_empty() && c.core_units.len() <= 28, "Invalid comp: {}", c.slug);
             for u in c.core_units.iter().chain(&c.early_units) {
@@ -383,6 +387,37 @@ struct SyncSources {
     comps: Value, augment_tiers: Value,
 }
 
+fn ddragon_icon_url(
+    patch: &str,
+    group: &str,
+    entry: &Value,
+    id: &str,
+    previous: Option<&str>,
+) -> String {
+    let image = entry.get("image");
+    let filename = image
+        .and_then(|img| {
+            if group == "tft-champion" {
+                img.get("icon").or_else(|| img.get("full"))
+            } else {
+                img.get("full").or_else(|| img.get("icon"))
+            }
+        })
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
+    if let Some(file) = filename {
+        return format!("https://ddragon.leagueoflegends.com/cdn/{patch}/img/{group}/{file}");
+    }
+    if let Some(prev) = previous.filter(|s| s.starts_with("https://")) {
+        if let Some((_, rest)) = prev.split_once("/img/") {
+            return format!("https://ddragon.leagueoflegends.com/cdn/{patch}/img/{rest}");
+        }
+        return prev.to_string();
+    }
+    format!("https://ddragon.leagueoflegends.com/cdn/{patch}/img/{group}/{id}.png")
+}
+
 fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::Result<TftDataset> {
     let SyncSources { champions: champs_v, items: items_v, traits: traits_v,
         augments: augs_v, comps: ta_comps_v, augment_tiers: ta_augs_v } = sources;
@@ -394,23 +429,25 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
         .to_owned();
     anyhow::ensure!(ta_augs_v.get("augments_tierlists").and_then(Value::as_array).is_some_and(|a| !a.is_empty()), "Augment tier metadata is incomplete");
     let mut existing_recipes: HashMap<String, (Vec<String>, Vec<String>)> = HashMap::new();
+    let mut existing_item_icons: HashMap<String, String> = HashMap::new();
     for item in &existing.items {
+        existing_item_icons.insert(item.id.clone(), item.icon_url.clone());
         if item.recipe.len() == 2 {
             existing_recipes.insert(item.id.clone(), (item.recipe.clone(), item.recipe_names.clone()));
         }
     }
 
-    let mut existing_champs: HashMap<String, (Vec<String>, String, String, Option<usize>)> = HashMap::new();
+    let mut existing_champs: HashMap<String, (Vec<String>, String, String, Option<usize>, String)> = HashMap::new();
     for c in &existing.champions {
         existing_champs.insert(
             c.id.to_lowercase(),
-            (c.traits.clone(), c.team_code.clone(), c.unlock_hint.clone(), c.planner_order),
+            (c.traits.clone(), c.team_code.clone(), c.unlock_hint.clone(), c.planner_order, c.icon_url.clone()),
         );
     }
 
-    let mut existing_trait_bps: HashMap<String, Vec<u8>> = HashMap::new();
+    let mut existing_trait_bps: HashMap<String, (Vec<u8>, String)> = HashMap::new();
     for t in &existing.traits {
-        existing_trait_bps.insert(t.id.clone(), t.breakpoints.clone());
+        existing_trait_bps.insert(t.id.clone(), (t.breakpoints.clone(), t.icon_url.clone()));
     }
 
     let mut champions = Vec::new();
@@ -427,7 +464,7 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
                 .and_then(|v| u8::try_from(v).ok())
                 .filter(|v| *v > 0)
                 .ok_or_else(|| anyhow::anyhow!("Invalid champion cost for {id}"))?;
-            let (traits, team_code, unlock_hint, order) = existing_champs
+            let (traits, team_code, unlock_hint, order, prev_icon) = existing_champs
                 .get(&id.to_lowercase())
                 .cloned()
                 .unwrap_or_default();
@@ -435,10 +472,12 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
                 planner_lookup.insert(id.to_lowercase(), (order, team_code.clone()));
             }
             champ_map.insert(id.to_lowercase(), (name.clone(), cost));
+            let icon_url = ddragon_icon_url(&patch, "tft-champion", val, id, Some(&prev_icon));
             champions.push(ChampionInfo {
                 id: id.clone(),
                 name,
                 cost,
+                icon_url,
                 traits,
                 team_code,
                 planner_order: order,
@@ -461,9 +500,11 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
             let is_component = id.starts_with("DA_Component_");
             let (recipe, recipe_names) = existing_recipes.get(id).cloned().unwrap_or_default();
             if is_component || recipe.len() == 2 {
+                let prev_icon = existing_item_icons.get(id).map(String::as_str);
                 items.push(ItemInfo {
                     id: id.clone(),
                     name,
+                    icon_url: ddragon_icon_url(&patch, "tft-item", val, id, prev_icon),
                     is_component,
                     recipe,
                     recipe_names,
@@ -482,10 +523,11 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
         for (id, val) in obj {
             if !existing_trait_bps.contains_key(id) { continue; }
             let name = val.get("name").and_then(|v| v.as_str()).unwrap_or(id).trim().to_string();
-            let breakpoints = existing_trait_bps.get(id).cloned().unwrap_or_default();
+            let (breakpoints, prev_icon) = existing_trait_bps.get(id).cloned().unwrap_or_default();
             traits.push(TraitInfo {
                 id: id.clone(),
                 name,
+                icon_url: ddragon_icon_url(&patch, "tft-trait", val, id, Some(&prev_icon)),
                 breakpoints,
             });
         }
@@ -521,9 +563,11 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
             {
                 imported.insert(id.as_str());
                 let t = aug_tiers.get(id);
+                let prev_icon = previous_augments.get(id.as_str()).map(|a| a.icon_url.as_str());
                 augments.push(AugmentInfo {
                     id: id.clone(),
                     name,
+                    icon_url: ddragon_icon_url(&patch, "tft-augment", val, id, prev_icon),
                     description: plain_tooltip(&desc),
                     tier: t.map(|x| x.0.clone()),
                     rarity: t.map(|x| x.1.clone()).unwrap_or_default(),
@@ -538,7 +582,9 @@ fn parse_synced_dataset(existing: &TftDataset, sources: SyncSources) -> anyhow::
         let name = previous.map_or_else(|| humanize_api(&id), |a| a.name.clone());
         aug_names.insert(id.clone(), name.clone());
         augments.push(AugmentInfo {
-            id, name, description: previous.map_or_else(String::new, |a| a.description.clone()),
+            id, name,
+            icon_url: previous.map_or_else(String::new, |a| a.icon_url.clone()),
+            description: previous.map_or_else(String::new, |a| a.description.clone()),
             tier: Some(tier), rarity, stage_tiers,
         });
     }
@@ -775,7 +821,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("dataset.json");
         let mut legacy = serde_json::to_value(&bundle.dataset).unwrap();
-        legacy["schemaVersion"] = serde_json::json!(1);
+        legacy["schemaVersion"] = serde_json::json!(2);
         legacy["comps"][0]["augments"].as_array_mut().unwrap().truncate(6);
         let bytes = serde_json::to_vec(&legacy).unwrap();
         std::fs::write(&path, &bytes).unwrap();

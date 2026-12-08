@@ -1,5 +1,13 @@
 @import "tailwindcss";
 
+:root {
+  --hex-bg-deep: rgba(7, 11, 20, 0.93);
+  --hex-bg-card: rgba(13, 20, 34, 0.88);
+  --hex-gold: #c89b3c;
+  --hex-gold-bright: #f0e6d2;
+  --hex-cyan: #0ac8b9;
+}
+
 html,
 body,
 #root {
@@ -9,6 +17,36 @@ body,
   height: 100%;
   background: transparent;
   font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hex-shell {
+  background: linear-gradient(180deg, rgba(10, 16, 28, 0.95) 0%, rgba(6, 10, 18, 0.93) 100%);
+  border: 1px solid rgba(200, 155, 60, 0.38);
+  box-shadow:
+    0 16px 40px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(240, 230, 210, 0.12);
+}
+
+.hex-header {
+  background: linear-gradient(90deg, rgba(19, 28, 46, 0.96) 0%, rgba(12, 18, 31, 0.96) 100%);
+  border-bottom: 1px solid rgba(200, 155, 60, 0.28);
+}
+
+.hex-card {
+  background: linear-gradient(180deg, rgba(16, 24, 40, 0.88) 0%, rgba(10, 15, 27, 0.9) 100%);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+
+.hex-card-gold {
+  background: linear-gradient(180deg, rgba(34, 27, 14, 0.78) 0%, rgba(13, 18, 30, 0.92) 100%);
+  border: 1px solid rgba(200, 155, 60, 0.48);
+}
+
+.hex-card-cyan {
+  background: linear-gradient(180deg, rgba(8, 37, 44, 0.72) 0%, rgba(11, 17, 29, 0.92) 100%);
+  border: 1px solid rgba(10, 200, 185, 0.42);
 }
 
 /* Custom thin dark scrollbar for compact overlay lists */
@@ -22,10 +60,10 @@ body,
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.3);
+  background: rgba(200, 155, 60, 0.32);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(148, 163, 184, 0.55);
+  background: rgba(200, 155, 60, 0.6);
 }

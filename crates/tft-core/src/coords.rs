@@ -1,4 +1,7 @@
-use crate::types::{HudCalibration, NormalizedRect, default_augment_slots};
+use crate::types::{
+    HudCalibration, NormalizedRect, default_augment_slots, default_bench_slots,
+    default_board_hexes, default_inspect_panel, default_trait_panel,
+};
 use image::{RgbaImage, imageops};
 
 impl NormalizedRect {
@@ -57,7 +60,13 @@ impl HudCalibration {
 
     pub fn validate(&self) -> anyhow::Result<()> {
         anyhow::ensure!(self.valid_transform(), "Calibration requires finite offsets and positive finite scales");
-        for rect in [self.stage, self.gold, self.level].iter().chain(&self.shop_slots).chain(&self.augment_slots) {
+        for rect in [self.stage, self.gold, self.level, self.trait_panel, self.inspect_panel]
+            .iter()
+            .chain(&self.shop_slots)
+            .chain(&self.augment_slots)
+            .chain(&self.board_hexes)
+            .chain(&self.bench_slots)
+        {
             anyhow::ensure!(rect.is_valid(), "OCR rectangles must have positive size and fit within [0, 1]");
         }
         Ok(())
@@ -86,6 +95,10 @@ impl Default for HudCalibration {
                 NormalizedRect::new(1287.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
             ],
             augment_slots: default_augment_slots(),
+            board_hexes: default_board_hexes(),
+            bench_slots: default_bench_slots(),
+            trait_panel: default_trait_panel(),
+            inspect_panel: default_inspect_panel(),
         }
     }
 }

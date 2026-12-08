@@ -1,4 +1,5 @@
 use image::RgbaImage;
+use tft_core::DataSourceMode;
 
 #[derive(Debug, Clone, Copy)]
 pub struct TftWindowRect {
@@ -23,13 +24,67 @@ impl TftWindowRect {
         }
     }
 
-    #[cfg(any(target_os = "windows", test))]
+    /// Physical `(left, top, width, height)` bounds for the full-client `hud` spatial canvas.
+    pub fn hud_bounds(&self) -> Option<(i32, i32, u32, u32)> {
+        self.buffer_len().ok()?;
+        let _right = self.left.checked_add(i32::try_from(self.width).ok()?)?;
+        let _bottom = self.top.checked_add(i32::try_from(self.height).ok()?)?;
+        Some((self.left, self.top, self.width, self.height))
+    }
+
     fn buffer_len(&self) -> anyhow::Result<usize> {
         let pixels = (self.width as usize).checked_mul(self.height as usize)
             .ok_or_else(|| anyhow::anyhow!("Capture dimensions overflow"))?;
         anyhow::ensure!(self.width > 0 && self.height > 0 && self.width <= 16384
             && self.height <= 16384 && pixels <= 64 * 1024 * 1024, "Unsupported capture dimensions");
         pixels.checked_mul(4).ok_or_else(|| anyhow::anyhow!("Capture buffer overflow"))
+    }
+}
+
+/// Decide whether the full-client spatial `hud` window should be visible.
+pub fn should_show_spatial_hud(
+    mode: DataSourceMode,
+    dock_visible: bool,
+    foreground_ok: bool,
+    has_spatial_items: bool,
+) -> bool {
+    if !dock_visible || !has_spatial_items {
+        return false;
+    }
+    match mode {
+        DataSourceMode::Mock => true,
+        DataSourceMode::Live => foreground_ok,
+    }
+}
+
+#[cfg(target_os = "windows")]
+pub fn is_tft_or_self_foreground(rect: TftWindowRect) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
+    unsafe {
+        let foreground = GetForegroundWindow();
+        let mut foreground_pid = 0;
+        GetWindowThreadProcessId(foreground, Some(&mut foreground_pid));
+        foreground == rect.hwnd || foreground_pid == std::process::id()
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn is_tft_or_self_foreground(_rect: TftWindowRect) -> bool {
+    false
+}
+
+#[cfg(target_os = "windows")]
+pub fn apply_win32_noactivate_clickthrough(raw_hwnd: *mut std::ffi::c_void) {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+        WS_EX_TRANSPARENT,
+    };
+    let hwnd = HWND(raw_hwnd);
+    unsafe {
+        let current = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let flags = (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) as isize;
+        let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, current | flags);
     }
 }
 
@@ -126,7 +181,6 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
 #[cfg(target_os = "windows")]
 pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
     use windows::Win32::Foundation::HWND;
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
     use windows::Win32::Graphics::Gdi::{
         BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC,
         DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY,
@@ -137,12 +191,10 @@ pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
     let w = i32::try_from(rect.width)?;
     let h = i32::try_from(rect.height)?;
 
+    anyhow::ensure!(is_tft_or_self_foreground(rect),
+        "TFT is not in the foreground; desktop pixels would be unreliable");
+
     unsafe {
-        let foreground = GetForegroundWindow();
-        let mut foreground_pid = 0;
-        GetWindowThreadProcessId(foreground, Some(&mut foreground_pid));
-        anyhow::ensure!(foreground == rect.hwnd || foreground_pid == std::process::id(),
-            "TFT is not in the foreground; desktop pixels would be unreliable");
         let mut buf = Vec::new();
         buf.try_reserve_exact(len)?;
         buf.resize(len, 0u8);
@@ -245,14 +297,28 @@ mod tests {
         assert_eq!(rect.buffer_len().unwrap(), 3840 * 2160 * 4);
         rect.left = -1920;
         assert_eq!(rect.overlay_position(None, None), Some((-1904, 60)));
+        assert_eq!(rect.hud_bounds(), Some((-1920, 0, 3840, 2160)));
         rect.left = 0;
         assert_eq!(rect.overlay_position(Some((-1920, 0)), Some((-1800, 100))), Some((120, 100)));
         assert_eq!(rect.overlay_position(Some((0, 0)), Some((900, 400))), Some((900, 400)));
         rect.left = i32::MAX;
         assert_eq!(rect.overlay_position(None, None), None);
+        assert_eq!(rect.hud_bounds(), None);
         for (width, height) in [(0, 1080), (u32::MAX, 1), (16384, 16384)] {
             rect.width = width; rect.height = height;
             assert!(rect.buffer_len().is_err());
+            assert_eq!(rect.hud_bounds(), None);
         }
+    }
+
+    #[test]
+    fn spatial_hud_visibility_tracks_foreground_dock_and_active_items() {
+        assert!(should_show_spatial_hud(DataSourceMode::Mock, true, false, true));
+        assert!(!should_show_spatial_hud(DataSourceMode::Mock, false, false, true));
+        assert!(!should_show_spatial_hud(DataSourceMode::Mock, true, false, false));
+        assert!(should_show_spatial_hud(DataSourceMode::Live, true, true, true));
+        assert!(!should_show_spatial_hud(DataSourceMode::Live, true, false, true));
+        assert!(!should_show_spatial_hud(DataSourceMode::Live, false, true, true));
+        assert!(!should_show_spatial_hud(DataSourceMode::Live, true, true, false));
     }
 }

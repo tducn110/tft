@@ -16,6 +16,8 @@ pub struct HudOcrResult {
     pub stage_text: String,
     pub gold_text: String,
     pub level_text: String,
+    pub trait_text: String,
+    pub inspect_text: String,
     pub round: Option<RoundInfo>,
     pub gold: Option<u8>,
     pub level: Option<u8>,
@@ -90,6 +92,8 @@ impl TftOcrEngine {
             ("stage", cal.stage),
             ("gold", cal.gold),
             ("level", cal.level),
+            ("traits", cal.trait_panel),
+            ("inspect", cal.inspect_panel),
             ("shop_0", cal.shop_slots[0]),
             ("shop_1", cal.shop_slots[1]),
             ("shop_2", cal.shop_slots[2]),
@@ -136,7 +140,11 @@ impl TftOcrEngine {
                 .zip(pending_hashes)
                 .zip(preds.into_iter())
             {
-                let text = pred.all_text().join(" ").trim().to_string();
+                let text = if key == "traits" {
+                    pred.all_text().join("\n").trim().to_string()
+                } else {
+                    pred.all_text().join(" ").trim().to_string()
+                };
                 cache.insert(key, (hash, text.clone()));
                 resolved.insert(key, text);
             }
@@ -162,6 +170,8 @@ impl TftOcrEngine {
             stage_text: resolved.remove("stage").unwrap_or_default(),
             gold_text: resolved.remove("gold").unwrap_or_default(),
             level_text: resolved.remove("level").unwrap_or_default(),
+            trait_text: resolved.remove("traits").unwrap_or_default(),
+            inspect_text: resolved.remove("inspect").unwrap_or_default(),
             round,
             gold,
             level,
@@ -184,6 +194,7 @@ pub fn build_shop_slots(texts: &[String; 5], catalog: &TftCatalog) -> Vec<ShopSl
                 raw_text: raw.clone(),
                 matched_champion: matched.as_ref().map(|m| m.champion.name.clone()),
                 matched_api_name: matched.as_ref().map(|m| m.champion.id.clone()),
+                icon_url: matched.as_ref().map(|m| m.champion.icon_url.clone()).unwrap_or_default(),
                 cost: matched.as_ref().map(|m| m.champion.cost),
                 should_buy: false,
                 highlight_reason: None,
@@ -214,6 +225,7 @@ pub fn build_augment_slots(texts: &[String; 3], catalog: &TftCatalog) -> Vec<Aug
             slot,
             raw_text,
             matched_augment: matched.as_ref().map(|m| m.augment.name.clone()),
+            icon_url: matched.as_ref().map(|m| m.augment.icon_url.clone()).unwrap_or_default(),
             tier: matched.as_ref().and_then(|m| m.augment.tier.clone()),
             rarity: matched
                 .as_ref()
@@ -233,8 +245,10 @@ pub fn build_augment_slots(texts: &[String; 3], catalog: &TftCatalog) -> Vec<Aug
 /// reliably detects tight single-line labels (adapted from `TFT-OCR-BOT/ocr.py`).
 pub fn prepare_hud_crop(crop: &RgbaImage) -> anyhow::Result<RgbImage> {
     anyhow::ensure!(crop.width() > 0 && crop.height() > 0, "OCR crop is empty");
-    // Bound inference buffers even when calibration selects an entire large screen.
-    let scale = 3.0f64.min(2048.0 / crop.width().max(crop.height()) as f64);
+    // Tall multi-line panels (e.g. left Trait Tracker) need only 1.6x upscale,
+    // while tight single-line labels use 3.0x upscale for crisp DBNet detection.
+    let target_scale: f64 = if crop.height() > 120 { 1.6 } else { 3.0 };
+    let scale = target_scale.min(2048.0 / crop.width().max(crop.height()) as f64);
     let w = (crop.width() as f64 * scale).round().max(96.0) as u32;
     let h = (crop.height() as f64 * scale).round().max(48.0) as u32;
     let resized = DynamicImage::ImageRgba8(crop.clone())

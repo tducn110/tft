@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "overlay-capability",
-  "description": "Single-window transparent TFT overlay capabilities",
-  "windows": ["overlay"],
+  "description": "Two-window transparent TFT overlay and spatial HUD capabilities",
+  "windows": ["overlay", "hud"],
   "permissions": [
     "core:default",
     "core:window:allow-start-dragging",

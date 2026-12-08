@@ -133,6 +133,19 @@ def fetch_tacticstools_metadata():
     return planner_codes, unit_order, unlocks, unit_traits, trait_breakpoints, s19["items"]
 
 
+def ddragon_icon_url(patch: str, group: str, info: dict, fallback_id: str = "") -> str:
+    img = info.get("image") if isinstance(info, dict) else None
+    filename = ""
+    if isinstance(img, dict):
+        if group == "tft-champion":
+            filename = (img.get("icon") or img.get("full") or "").strip()
+        else:
+            filename = (img.get("full") or img.get("icon") or "").strip()
+    if not filename and fallback_id:
+        filename = f"{fallback_id}.png"
+    return f"https://ddragon.leagueoflegends.com/cdn/{patch}/img/{group}/{filename}" if filename else ""
+
+
 def encode_team_planner_code(unit_apis, planner_codes, unit_order):
     seen = set()
     selected = []
@@ -200,6 +213,7 @@ def main():
             items_out.append({
                 "id": api,
                 "name": name,
+                "iconUrl": ddragon_icon_url(patch, "tft-item", info, api),
                 "isComponent": is_comp,
                 "recipe": recipe,
                 "recipeNames": [dd_items[r]["name"].strip() for r in recipe if r in dd_items],
@@ -217,6 +231,7 @@ def main():
         {
             "id": api,
             "name": trait_name_by_api[api],
+            "iconUrl": ddragon_icon_url(patch, "tft-trait", dd_traits[api], api),
             "breakpoints": trait_breakpoints.get(api, []),
         }
         for api in sorted(dd_traits.keys())
@@ -233,6 +248,7 @@ def main():
             "id": api,
             "name": name,
             "cost": cost,
+            "iconUrl": ddragon_icon_url(patch, "tft-champion", info, api),
             "traits": vi_traits,
             "teamCode": planner_codes.get(api.lower(), ""),
             "plannerOrder": unit_order.get(api.lower()),
@@ -252,6 +268,7 @@ def main():
             augments_out.append({
                 "id": api,
                 "name": name,
+                "iconUrl": ddragon_icon_url(patch, "tft-augment", info, api),
                 "description": (info.get("description") or "").strip(),
                 "tier": t_info["best"] if t_info else None,
                 "rarity": t_info["rarity"] if t_info else "",
@@ -264,6 +281,7 @@ def main():
             augments_out.append({
                 "id": api,
                 "name": humanize_api(api),
+                "iconUrl": "",
                 "description": "",
                 "tier": t_info["best"],
                 "rarity": t_info["rarity"],
@@ -326,7 +344,7 @@ def main():
         })
 
     dataset = {
-        "schemaVersion": 2,
+        "schemaVersion": 3,
         "patch": patch,
         "setNumber": 19,
         "locale": "vi_VN",
