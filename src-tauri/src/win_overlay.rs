@@ -13,18 +13,6 @@ pub struct TftWindowRect {
 }
 
 impl TftWindowRect {
-    #[allow(dead_code)]
-    pub fn overlay_position(&self, previous_origin: Option<(i32, i32)>, current: Option<(i32, i32)>) -> Option<(i32, i32)> {
-        match previous_origin {
-            None => self.left.checked_add(16).zip(self.top.checked_add(60)),
-            Some((x, y)) => {
-                let (cx, cy) = current?;
-                Some((i32::try_from(cx as i64 + self.left as i64 - x as i64).ok()?,
-                    i32::try_from(cy as i64 + self.top as i64 - y as i64).ok()?))
-            }
-        }
-    }
-
     /// Physical `(left, top, width, height)` bounds for the full-client `hud` spatial canvas.
     pub fn hud_bounds(&self) -> Option<(i32, i32, u32, u32)> {
         self.buffer_len().ok()?;
@@ -34,11 +22,20 @@ impl TftWindowRect {
     }
 
     fn buffer_len(&self) -> anyhow::Result<usize> {
-        let pixels = (self.width as usize).checked_mul(self.height as usize)
+        let pixels = (self.width as usize)
+            .checked_mul(self.height as usize)
             .ok_or_else(|| anyhow::anyhow!("Capture dimensions overflow"))?;
-        anyhow::ensure!(self.width > 0 && self.height > 0 && self.width <= 16384
-            && self.height <= 16384 && pixels <= 64 * 1024 * 1024, "Unsupported capture dimensions");
-        pixels.checked_mul(4).ok_or_else(|| anyhow::anyhow!("Capture buffer overflow"))
+        anyhow::ensure!(
+            self.width > 0
+                && self.height > 0
+                && self.width <= 16384
+                && self.height <= 16384
+                && pixels <= 64 * 1024 * 1024,
+            "Unsupported capture dimensions"
+        );
+        pixels
+            .checked_mul(4)
+            .ok_or_else(|| anyhow::anyhow!("Capture buffer overflow"))
     }
 }
 
@@ -123,19 +120,12 @@ pub fn exclude_window_from_capture(raw_hwnd: *mut std::ffi::c_void) -> bool {
     unsafe { SetWindowDisplayAffinity(HWND(raw_hwnd), WDA_EXCLUDEFROMCAPTURE).is_ok() }
 }
 
-#[cfg(not(target_os = "windows"))]
-#[allow(dead_code)]
-pub fn exclude_window_from_capture(_raw_hwnd: *mut std::ffi::c_void) -> bool {
-    false
-}
-
 #[cfg(target_os = "windows")]
 pub fn apply_win32_noactivate_clickthrough(raw_hwnd: *mut std::ffi::c_void) {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE,
-        SWP_NOMOVE, SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE,
-        WS_EX_TRANSPARENT,
+        GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE,
+        SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
     };
     let hwnd = HWND(raw_hwnd);
     unsafe {
@@ -174,7 +164,8 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
         ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
     };
     use windows::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
+        CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW,
+        TH32CS_SNAPPROCESS,
     };
     use windows::Win32::UI::WindowsAndMessaging::{
         EnumWindows, GetClientRect, GetForegroundWindow, GetWindowTextLengthW, GetWindowTextW,
@@ -199,37 +190,64 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
             let standalone = state.standalone_pids.contains(&pid);
             if !standalone {
                 let len = GetWindowTextLengthW(hwnd);
-                if len <= 0 { return BOOL(1); }
+                if len <= 0 {
+                    return BOOL(1);
+                }
                 let mut buf = vec![0; len as usize + 1];
                 let copied = GetWindowTextW(hwnd, &mut buf);
-                let title = String::from_utf16_lossy(&buf[..copied.max(0) as usize]).to_ascii_lowercase();
-                if !title.contains("league of legends (tm) client") || title.contains("tft overlay") {
+                let title =
+                    String::from_utf16_lossy(&buf[..copied.max(0) as usize]).to_ascii_lowercase();
+                if !title.contains("league of legends (tm) client") || title.contains("tft overlay")
+                {
                     return BOOL(1);
                 }
             }
             let mut rect = RECT::default();
-            if GetClientRect(hwnd, &mut rect).is_err() { return BOOL(1); }
+            if GetClientRect(hwnd, &mut rect).is_err() {
+                return BOOL(1);
+            }
             let width = (rect.right - rect.left).max(0) as u32;
             let height = (rect.bottom - rect.top).max(0) as u32;
-            if width < 640 || height < 480 { return BOOL(1); }
+            if width < 640 || height < 480 {
+                return BOOL(1);
+            }
             let hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-            if hmon.is_invalid() { return BOOL(1); }
+            if hmon.is_invalid() {
+                return BOOL(1);
+            }
             let mut mon_info = MONITORINFO {
                 cbSize: std::mem::size_of::<MONITORINFO>() as u32,
                 ..Default::default()
             };
-            if !GetMonitorInfoW(hmon, &mut mon_info).as_bool() { return BOOL(1); }
+            if !GetMonitorInfoW(hmon, &mut mon_info).as_bool() {
+                return BOOL(1);
+            }
             let mon_w = (mon_info.rcMonitor.right - mon_info.rcMonitor.left).max(0) as u32;
             let mon_h = (mon_info.rcMonitor.bottom - mon_info.rcMonitor.top).max(0) as u32;
-            if !is_fullscreen_rect(width, height, mon_w, mon_h) { return BOOL(1); }
-            let mut point = POINT { x: rect.left, y: rect.top };
-            if !ClientToScreen(hwnd, &mut point).as_bool() { return BOOL(1); }
+            if !is_fullscreen_rect(width, height, mon_w, mon_h) {
+                return BOOL(1);
+            }
+            let mut point = POINT {
+                x: rect.left,
+                y: rect.top,
+            };
+            if !ClientToScreen(hwnd, &mut point).as_bool() {
+                return BOOL(1);
+            }
 
             let rank = 2 * u8::from(standalone) + u8::from(hwnd == state.foreground);
             if state.best.as_ref().is_none_or(|(best, _)| rank > *best) {
-                state.best = Some((rank, TftWindowRect {
-                    hwnd, standalone, left: point.x, top: point.y, width, height,
-                }));
+                state.best = Some((
+                    rank,
+                    TftWindowRect {
+                        hwnd,
+                        standalone,
+                        left: point.x,
+                        top: point.y,
+                        width,
+                        height,
+                    },
+                ));
             }
             BOOL(1)
         }
@@ -245,7 +263,11 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
             };
             let mut next = Process32FirstW(snapshot, &mut entry);
             while next.is_ok() {
-                let len = entry.szExeFile.iter().position(|&unit| unit == 0).unwrap_or(entry.szExeFile.len());
+                let len = entry
+                    .szExeFile
+                    .iter()
+                    .position(|&unit| unit == 0)
+                    .unwrap_or(entry.szExeFile.len());
                 if is_standalone_game_exe(&String::from_utf16_lossy(&entry.szExeFile[..len])) {
                     standalone_pids.push(entry.th32ProcessID);
                 }
@@ -253,7 +275,11 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
             }
             let _ = CloseHandle(snapshot);
         }
-        let mut state = SearchState { standalone_pids, foreground: GetForegroundWindow(), best: None };
+        let mut state = SearchState {
+            standalone_pids,
+            foreground: GetForegroundWindow(),
+            best: None,
+        };
         let _ = EnumWindows(Some(enum_proc), LPARAM(&mut state as *mut _ as isize));
         state.best.map(|(_, rect)| rect)
     }
@@ -265,12 +291,68 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
 }
 
 #[cfg(target_os = "windows")]
-pub fn capture_client_rect(rect: TftWindowRect, capture_excluded: bool) -> anyhow::Result<RgbaImage> {
+pub struct CaptureBuffer {
+    width: u32,
+    height: u32,
+    hdc_mem: windows::Win32::Graphics::Gdi::HDC,
+    hbm: windows::Win32::Graphics::Gdi::HBITMAP,
+}
+
+#[cfg(target_os = "windows")]
+unsafe impl Send for CaptureBuffer {}
+
+#[cfg(target_os = "windows")]
+impl Default for CaptureBuffer {
+    fn default() -> Self {
+        Self {
+            width: 0,
+            height: 0,
+            hdc_mem: windows::Win32::Graphics::Gdi::HDC::default(),
+            hbm: windows::Win32::Graphics::Gdi::HBITMAP::default(),
+        }
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl CaptureBuffer {
+    fn reset_gdi(&mut self) {
+        use windows::Win32::Graphics::Gdi::{DeleteDC, DeleteObject};
+        unsafe {
+            if !self.hbm.is_invalid() {
+                let _ = DeleteObject(self.hbm);
+                self.hbm = Default::default();
+            }
+            if !self.hdc_mem.is_invalid() {
+                let _ = DeleteDC(self.hdc_mem);
+                self.hdc_mem = Default::default();
+            }
+        }
+        self.width = 0;
+        self.height = 0;
+    }
+}
+
+#[cfg(target_os = "windows")]
+impl Drop for CaptureBuffer {
+    fn drop(&mut self) {
+        self.reset_gdi();
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[derive(Default)]
+pub struct CaptureBuffer;
+
+#[cfg(target_os = "windows")]
+pub fn capture_client_rect_reused(
+    cache: &mut CaptureBuffer,
+    rect: TftWindowRect,
+    capture_excluded: bool,
+) -> anyhow::Result<RgbaImage> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Gdi::{
         BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC,
-        DIB_RGB_COLORS, DeleteDC, DeleteObject, GetDC, GetDIBits, ReleaseDC, SRCCOPY,
-        SelectObject,
+        DIB_RGB_COLORS, GetDC, GetDIBits, ReleaseDC, SRCCOPY, SelectObject,
     };
 
     let len = rect.buffer_len()?;
@@ -288,35 +370,56 @@ pub fn capture_client_rect(rect: TftWindowRect, capture_excluded: bool) -> anyho
     );
 
     unsafe {
-        let mut buf = Vec::new();
-        buf.try_reserve_exact(len)?;
-        buf.resize(len, 0u8);
+        let mut out = Vec::new();
+        out.try_reserve_exact(len)?;
+        out.resize(len, 0u8);
+
         let hdc_screen = GetDC(HWND(std::ptr::null_mut()));
         if hdc_screen.is_invalid() {
             anyhow::bail!("GetDC failed");
         }
-        let hdc_mem = CreateCompatibleDC(hdc_screen);
-        if hdc_mem.is_invalid() {
-            ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
-            anyhow::bail!("CreateCompatibleDC failed");
-        }
-        let hbm = CreateCompatibleBitmap(hdc_screen, w, h);
-        if hbm.is_invalid() {
-            let _ = DeleteDC(hdc_mem);
-            ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
-            anyhow::bail!("CreateCompatibleBitmap failed");
+        if cache.width != rect.width
+            || cache.height != rect.height
+            || cache.hdc_mem.is_invalid()
+            || cache.hbm.is_invalid()
+        {
+            cache.reset_gdi();
+            let hdc_mem = CreateCompatibleDC(hdc_screen);
+            if hdc_mem.is_invalid() {
+                ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
+                anyhow::bail!("CreateCompatibleDC failed");
+            }
+            let hbm = CreateCompatibleBitmap(hdc_screen, w, h);
+            if hbm.is_invalid() {
+                let _ = windows::Win32::Graphics::Gdi::DeleteDC(hdc_mem);
+                ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
+                anyhow::bail!("CreateCompatibleBitmap failed");
+            }
+            cache.hdc_mem = hdc_mem;
+            cache.hbm = hbm;
+            cache.width = rect.width;
+            cache.height = rect.height;
         }
 
-        let old_obj = SelectObject(hdc_mem, hbm);
+        let old_obj = SelectObject(cache.hdc_mem, cache.hbm);
         if old_obj.is_invalid() {
-            let _ = DeleteObject(hbm);
-            let _ = DeleteDC(hdc_mem);
             ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
+            cache.reset_gdi();
             anyhow::bail!("SelectObject failed");
         }
-        let blt = BitBlt(hdc_mem, 0, 0, w, h, hdc_screen, rect.left, rect.top, SRCCOPY);
-        // GetDIBits requires the bitmap to be deselected from every device context.
-        SelectObject(hdc_mem, old_obj);
+        let blt = BitBlt(
+            cache.hdc_mem,
+            0,
+            0,
+            w,
+            h,
+            hdc_screen,
+            rect.left,
+            rect.top,
+            SRCCOPY,
+        );
+        SelectObject(cache.hdc_mem, old_obj);
+        ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
 
         let mut bmi = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
@@ -336,36 +439,52 @@ pub fn capture_client_rect(rect: TftWindowRect, capture_excluded: bool) -> anyho
         };
 
         let rows = GetDIBits(
-            hdc_mem,
-            hbm,
+            cache.hdc_mem,
+            cache.hbm,
             0,
             h as u32,
-            Some(buf.as_mut_ptr() as *mut _),
+            Some(out.as_mut_ptr() as *mut _),
             &mut bmi,
             DIB_RGB_COLORS,
         );
-
-        let _ = DeleteObject(hbm);
-        let _ = DeleteDC(hdc_mem);
-        ReleaseDC(HWND(std::ptr::null_mut()), hdc_screen);
 
         blt?;
         if rows != h {
             anyhow::bail!("GetDIBits returned {rows}/{h} scanlines");
         }
 
-        // Convert BGRA -> RGBA in place
-        for px in buf.chunks_exact_mut(4) {
+        for px in out.chunks_exact_mut(4) {
             px.swap(0, 2);
             px[3] = 255;
         }
-        RgbaImage::from_raw(rect.width, rect.height, buf)
+        RgbaImage::from_raw(rect.width, rect.height, out)
             .ok_or_else(|| anyhow::anyhow!("Failed to wrap captured RGBA buffer"))
     }
 }
 
+#[cfg(target_os = "windows")]
+pub fn capture_client_rect(
+    rect: TftWindowRect,
+    capture_excluded: bool,
+) -> anyhow::Result<RgbaImage> {
+    let mut tmp = CaptureBuffer::default();
+    capture_client_rect_reused(&mut tmp, rect, capture_excluded)
+}
+
 #[cfg(not(target_os = "windows"))]
-pub fn capture_client_rect(_rect: TftWindowRect, _capture_excluded: bool) -> anyhow::Result<RgbaImage> {
+pub fn capture_client_rect_reused(
+    _cache: &mut CaptureBuffer,
+    _rect: TftWindowRect,
+    _capture_excluded: bool,
+) -> anyhow::Result<RgbaImage> {
+    anyhow::bail!("Win32 BitBlt capture is only available on Windows")
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn capture_client_rect(
+    _rect: TftWindowRect,
+    _capture_excluded: bool,
+) -> anyhow::Result<RgbaImage> {
     anyhow::bail!("Win32 BitBlt capture is only available on Windows")
 }
 
@@ -377,7 +496,9 @@ mod tests {
     fn standalone_identity_matches_game_binary_not_the_launcher() {
         assert!(is_standalone_game_exe("tftclient-Win64-Shipping.EXE"));
         assert!(!is_standalone_game_exe("TFTClient.exe"));
-        assert!(!is_standalone_game_exe("Other-TFTClient-Win64-Shipping.exe"));
+        assert!(!is_standalone_game_exe(
+            "Other-TFTClient-Win64-Shipping.exe"
+        ));
     }
 
     #[test]
@@ -385,20 +506,21 @@ mod tests {
         let mut rect = TftWindowRect {
             #[cfg(target_os = "windows")]
             hwnd: Default::default(),
-            standalone: false, left: 0, top: 0, width: 3840, height: 2160,
+            standalone: false,
+            left: 0,
+            top: 0,
+            width: 3840,
+            height: 2160,
         };
         assert_eq!(rect.buffer_len().unwrap(), 3840 * 2160 * 4);
         rect.left = -1920;
-        assert_eq!(rect.overlay_position(None, None), Some((-1904, 60)));
         assert_eq!(rect.hud_bounds(), Some((-1920, 0, 3840, 2160)));
         rect.left = 0;
-        assert_eq!(rect.overlay_position(Some((-1920, 0)), Some((-1800, 100))), Some((120, 100)));
-        assert_eq!(rect.overlay_position(Some((0, 0)), Some((900, 400))), Some((900, 400)));
         rect.left = i32::MAX;
-        assert_eq!(rect.overlay_position(None, None), None);
         assert_eq!(rect.hud_bounds(), None);
         for (width, height) in [(0, 1080), (u32::MAX, 1), (16384, 16384)] {
-            rect.width = width; rect.height = height;
+            rect.width = width;
+            rect.height = height;
             assert!(rect.buffer_len().is_err());
             assert_eq!(rect.hud_bounds(), None);
         }
@@ -406,18 +528,59 @@ mod tests {
 
     #[test]
     fn spatial_hud_visibility_tracks_foreground_user_intent_and_active_items() {
-        assert!(should_show_spatial_hud(DataSourceMode::Mock, true, false, true));
-        assert!(!should_show_spatial_hud(DataSourceMode::Mock, false, false, true));
-        assert!(!should_show_spatial_hud(DataSourceMode::Mock, true, false, false));
-        assert!(should_show_spatial_hud(DataSourceMode::Live, true, true, true));
-        assert!(!should_show_spatial_hud(DataSourceMode::Live, true, false, true));
-        assert!(!should_show_spatial_hud(DataSourceMode::Live, false, true, true));
-        assert!(!should_show_spatial_hud(DataSourceMode::Live, true, true, false));
+        assert!(should_show_spatial_hud(
+            DataSourceMode::Mock,
+            true,
+            false,
+            true
+        ));
+        assert!(!should_show_spatial_hud(
+            DataSourceMode::Mock,
+            false,
+            false,
+            true
+        ));
+        assert!(!should_show_spatial_hud(
+            DataSourceMode::Mock,
+            true,
+            false,
+            false
+        ));
+        assert!(should_show_spatial_hud(
+            DataSourceMode::Live,
+            true,
+            true,
+            true
+        ));
+        assert!(!should_show_spatial_hud(
+            DataSourceMode::Live,
+            true,
+            false,
+            true
+        ));
+        assert!(!should_show_spatial_hud(
+            DataSourceMode::Live,
+            false,
+            true,
+            true
+        ));
+        assert!(!should_show_spatial_hud(
+            DataSourceMode::Live,
+            true,
+            true,
+            false
+        ));
     }
 
     #[test]
     fn fullscreen_rect_guard_accepts_fullscreen_and_rejects_windowed() {
-        for (w, h) in [(1920, 1080), (2560, 1440), (1440, 900), (1024, 768), (2560, 1080)] {
+        for (w, h) in [
+            (1920, 1080),
+            (2560, 1440),
+            (1440, 900),
+            (1024, 768),
+            (2560, 1080),
+        ] {
             assert!(is_fullscreen_rect(w, h, w, h));
         }
         assert!(is_fullscreen_rect(1916, 1076, 1920, 1080));

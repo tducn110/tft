@@ -6,10 +6,18 @@ pub struct StateCache {
 }
 
 impl StateCache {
-    pub fn new(state: LiveGameState) -> Self { Self { inner: Mutex::new((0, state)) } }
+    pub fn new(state: LiveGameState) -> Self {
+        Self {
+            inner: Mutex::new((0, state)),
+        }
+    }
 
     pub fn snapshot(&self) -> LiveGameState {
-        self.inner.lock().unwrap_or_else(|e| e.into_inner()).1.clone()
+        self.inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .1
+            .clone()
     }
 
     pub fn ticket(&self) -> (u64, DataSourceMode) {
@@ -17,12 +25,14 @@ impl StateCache {
         (state.0, state.1.source)
     }
 
+    #[cfg(test)]
     pub fn reset(&self, state: LiveGameState) {
         let mut current = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         current.0 = current.0.wrapping_add(1);
         current.1 = state;
     }
 
+    #[cfg(test)]
     pub fn invalidate(&self) {
         let mut current = self.inner.lock().unwrap_or_else(|e| e.into_inner());
         current.0 = current.0.wrapping_add(1);
@@ -30,7 +40,9 @@ impl StateCache {
 
     pub fn publish(&self, ticket: u64, state: LiveGameState) -> bool {
         let mut current = self.inner.lock().unwrap_or_else(|e| e.into_inner());
-        if current.0 != ticket || current.1.source != state.source { return false; }
+        if current.0 != ticket || current.1.source != state.source {
+            return false;
+        }
         current.1 = state;
         true
     }

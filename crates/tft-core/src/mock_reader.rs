@@ -1,3 +1,7 @@
+use crate::observation::{
+    BoardOwner, BoardScanStatus, CoreObservations, FramePerformance, MatchPhase, Observation,
+    ObservationSource, SceneKind,
+};
 use crate::types::{
     AugmentChoiceState, BoardState, DataSourceMode, InspectedUnit, LiveGameState, ObservedTrait,
     OccupiedSlot, PlayerIdentity, RoundInfo, ShopSlotState,
@@ -31,7 +35,10 @@ impl MockReader {
                     &[],
                     &[(3, 2), (10, 2), (22, 1), (25, 2), (27, 1)],
                     &[(0, 1), (1, 1)],
-                    &[("DA_Prodigy19", "Phi Thường", 3), ("DA_Bodyguard19", "Vệ Sĩ", 2)],
+                    &[
+                        ("DA_Prodigy19", "Phi Thường", 3),
+                        ("DA_Bodyguard19", "Vệ Sĩ", 2),
+                    ],
                     Some(("DA_Annie19", "Annie", 2)),
                 ),
                 scenario(
@@ -55,7 +62,16 @@ impl MockReader {
                     8,
                     &["Ahri", "Alune", "Yone", "Garen", "Jinx"],
                     &["Mô Hình Đa Cấp Độ", "Thăng Hoa", "Hướng Tới Đỉnh Cao"],
-                    &[(4, 2), (19, 2), (22, 2), (23, 2), (24, 1), (25, 2), (26, 2), (27, 2)],
+                    &[
+                        (4, 2),
+                        (19, 2),
+                        (22, 2),
+                        (23, 2),
+                        (24, 1),
+                        (25, 2),
+                        (26, 2),
+                        (27, 2),
+                    ],
                     &[(0, 2), (1, 1)],
                     &[
                         ("DA_KDA19", "K/DA", 4),
@@ -72,7 +88,16 @@ impl MockReader {
                     8,
                     &["K'Sante", "Ahri", "Akali", "Taric", "Jax"],
                     &[],
-                    &[(4, 2), (11, 1), (19, 2), (22, 2), (24, 2), (25, 2), (26, 2), (27, 3)],
+                    &[
+                        (4, 2),
+                        (11, 1),
+                        (19, 2),
+                        (22, 2),
+                        (24, 2),
+                        (25, 2),
+                        (26, 2),
+                        (27, 3),
+                    ],
                     &[(0, 2), (3, 1), (5, 1)],
                     &[
                         ("DA_KDA19", "K/DA", 5),
@@ -131,6 +156,9 @@ fn scenario(
         gold: Some(gold),
         hp: Some(hp),
         level: Some(level),
+        xp_current: Some(12),
+        xp_needed: Some(24),
+        round_timer_secs: Some(25),
         shop: shop_names
             .iter()
             .enumerate()
@@ -160,6 +188,7 @@ fn scenario(
                 reason: None,
             })
             .collect(),
+        augment_history: Vec::new(),
         board: BoardState {
             occupied_hexes: hexes
                 .iter()
@@ -180,13 +209,34 @@ fn scenario(
                 .collect(),
             inspected_unit,
             known_units,
+            champion_copies: Vec::new(),
             item_bench_count: 0,
+            item_bench_occupied_slots: Vec::new(),
             observed_items: Vec::new(),
             positioning: None,
+            scan_status: BoardScanStatus::Detected,
+            owner: BoardOwner::SelfBoard,
         },
         ocr_latency_ms: 0,
         player: PlayerIdentity::pinned_default(),
         lobby_players: Vec::new(),
+        session_id: 1,
+        frame_id: 1,
+        observed_at_ms: 0,
+        match_phase: MatchPhase::InMatch,
+        scene: if augment_names.is_empty() {
+            SceneKind::Planning
+        } else {
+            SceneKind::AugmentSelect
+        },
+        observations: CoreObservations {
+            round: Observation::observed(round, ObservationSource::Estimated, None, 0, 1),
+            gold: Observation::observed(gold, ObservationSource::Estimated, None, 0, 1),
+            hp: Observation::observed(hp, ObservationSource::Estimated, None, 0, 1),
+            level: Observation::observed(level, ObservationSource::Estimated, None, 0, 1),
+            xp: Observation::observed((12, 24), ObservationSource::Estimated, None, 0, 1),
+        },
+        performance: FramePerformance::default(),
     }
 }
 

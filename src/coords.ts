@@ -1,4 +1,4 @@
-import type { HudCalibration, NormalizedRect } from "./types";
+import type { HudCalibration, NormalizedRect, ResolvedLayout } from "./types";
 
 export type HudAnchor = "center" | "left" | "right";
 
@@ -77,8 +77,11 @@ export function augmentOverlayStyle(
   titleRect: NormalizedRect,
   cal: HudCalibration,
   windowSize?: [number, number] | null,
+  alreadyResolved = false,
 ): { left: string; top: string; width: string } {
-  const adj = projectAnchoredRect(titleRect, cal, windowSize, "center");
+  const adj = alreadyResolved
+    ? titleRect
+    : projectAnchoredRect(titleRect, cal, windowSize, "center");
   const width = clamp(adj.w + 0.036, 0.12, 0.24);
   const left = clamp(adj.x - (width - adj.w) / 2, 0.01, 0.99 - width);
   const top = clamp(adj.y + adj.h + 0.008, 0.05, 0.88);
@@ -98,8 +101,11 @@ export function shopOverlayStyle(
   nameplateRect: NormalizedRect,
   cal: HudCalibration,
   windowSize?: [number, number] | null,
+  alreadyResolved = false,
 ): { left: string; top: string; width: string } {
-  const adj = projectAnchoredRect(nameplateRect, cal, windowSize, "center");
+  const adj = alreadyResolved
+    ? nameplateRect
+    : projectAnchoredRect(nameplateRect, cal, windowSize, "center");
   const width = clamp(adj.w + 0.016, 0.06, 0.14);
   const left = clamp(adj.x - (width - adj.w) / 2, 0.01, 0.99 - width);
   const top = clamp(adj.y - 0.168, 0.5, Math.max(0.5, adj.y - 0.035));
@@ -116,6 +122,15 @@ export function defaultInspectPanelRect(): NormalizedRect {
     y: 188 / 1080,
     w: 224 / 1920,
     h: 596 / 1080,
+  };
+}
+
+export function defaultUnitInspectPanelRect(): NormalizedRect {
+  return {
+    x: 1460 / 1920,
+    y: 210 / 1080,
+    w: 208 / 1920,
+    h: 420 / 1080,
   };
 }
 
@@ -149,9 +164,17 @@ export function boardHexOverlayStyle(
   index: number,
   cal: HudCalibration,
   windowSize?: [number, number] | null,
+  resolvedLayout?: ResolvedLayout | null,
 ): { left: string; top: string } {
-  const raw = cal.boardHexes?.[index] ?? defaultBoardHexRect(index);
-  const adj = projectAnchoredRect(raw, cal, windowSize, "center");
+  const resolvedHex = resolvedLayout?.boardHexes?.[index];
+  const adj = resolvedHex
+    ? resolvedHex
+    : projectAnchoredRect(
+        cal.boardHexes?.[index] ?? defaultBoardHexRect(index),
+        cal,
+        windowSize,
+        "center",
+      );
   const cx = clamp(adj.x + adj.w / 2, 0.04, 0.96);
   const top = clamp(adj.y + adj.h + 0.003, 0.1, 0.92);
   return {

@@ -462,3 +462,92 @@ test("resolves default pinned Riot identity (tducn#2111 · vn2) and merges real 
   assert.equal(wrongRec.priority, "high");
   assert.match(wrongRec.title, /Đặt sai tướng/);
 });
+
+test("honors per-field ObservationStatus provenance and board scanStatus isolation", () => {
+  const provenanceSnap = makeSnapshot({
+    state: {
+      sessionId: 3,
+      frameId: 42,
+      matchPhase: "in_match",
+      scene: "scouting_opponent",
+      observations: {
+        round: { value: { stage: 3, round: 2 }, source: "estimated", confidence: null, observedAtMs: 1000, frameId: 42, status: "estimated" },
+        gold: { value: 39, source: "carry_forward", confidence: null, observedAtMs: 800, frameId: 42, status: "stale" },
+        hp: { value: 76, source: "ocr", confidence: null, observedAtMs: 1000, frameId: 42, status: "observed" },
+        level: { value: null, source: "ocr", confidence: null, observedAtMs: 1000, frameId: 42, status: "invalid" },
+      },
+      board: {
+        occupiedHexes: [{ index: 4, stars: 2 }],
+        benchSlots: [],
+        observedTraits: [{ id: "DA_KDA19", name: "K/DA", iconUrl: "", count: 3 }],
+        inspectedUnit: null,
+        knownUnits: [{ apiName: "DA_19_Ahri", name: "Ahri", iconUrl: "", cost: 4 }],
+        positioning: null,
+        scanStatus: "viewing_opponent",
+        owner: "opponent_board",
+      },
+    },
+  });
+
+  const normalized = normalizeSnapshot(provenanceSnap, data);
+  assert.equal(normalized.sessionId, 3);
+  assert.equal(normalized.frameId, 42);
+  assert.equal(normalized.matchPhase, "in_match");
+  assert.equal(normalized.scene, "scouting_opponent");
+  assert.equal(normalized.round.status, "uncertain");
+  assert.equal(normalized.gold.status, "stale");
+  assert.equal(normalized.gold.display, "39");
+  assert.equal(normalized.hp.status, "recognized");
+  assert.equal(normalized.level.status, "failed");
+  assert.equal(normalized.level.display, UNKNOWN_DISPLAY);
+  assert.equal(normalized.board.status, "uncertain");
+  assert.match(normalized.board.detail, /soi nhà đối thủ/i);
+});
+
+test("exposes xp, roundTimerSecs, championCopies, and augmentHistory from snapshot", () => {
+  const richSnap = makeSnapshot({
+    state: {
+      xpCurrent: 12,
+      xpNeeded: 24,
+      roundTimerSecs: 26,
+      augmentHistory: ["Túi Đồ Cỡ Đại", "Thợ Rèn Gậy II"],
+      observations: {
+        round: { value: { stage: 3, round: 2 }, source: "ocr", confidence: null, observedAtMs: 1000, frameId: 5, status: "observed" },
+        gold: { value: 46, source: "ocr", confidence: null, observedAtMs: 1000, frameId: 5, status: "observed" },
+        hp: { value: 76, source: "live_client_api", confidence: null, observedAtMs: 1000, frameId: 5, status: "observed" },
+        level: { value: 6, source: "ocr", confidence: null, observedAtMs: 1000, frameId: 5, status: "observed" },
+        xp: { value: [12, 24], source: "ocr", confidence: null, observedAtMs: 1000, frameId: 5, status: "observed" },
+      },
+      board: {
+        occupiedHexes: [{ index: 4, stars: 1 }],
+        benchSlots: [{ index: 0, stars: 1 }],
+        observedTraits: [],
+        inspectedUnit: null,
+        knownUnits: [{ apiName: "DA_19_Ahri", name: "Ahri", iconUrl: "", cost: 4 }],
+        championCopies: [{ apiName: "DA_19_Ahri", name: "Ahri", iconUrl: "", cost: 4, copies: 2, boardCount: 1, benchCount: 1, toNextStar: 1 }],
+        positioning: null,
+      },
+    },
+  });
+  const norm = normalizeSnapshot(richSnap, data);
+  assert.equal(norm.xp.display, "12/24");
+  assert.equal(norm.xp.status, "recognized");
+  assert.equal(norm.roundTimerSecs.display, "26s");
+  assert.deepEqual(norm.augmentHistory, ["Túi Đồ Cỡ Đại", "Thợ Rèn Gậy II"]);
+  assert.equal(norm.board.championCopies[0].copies, 2);
+  assert.equal(norm.board.championCopies[0].toNextStar, 1);
+});
+
+test("economy decision card lists XP when read and states honestly when it is not", () => {
+  const withXp = makeSnapshot({ pinnedComp: data.comps[0] });
+  withXp.state.xpCurrent = 12;
+  withXp.state.xpNeeded = 20;
+  const card = deriveDecisionRecommendations(withXp, data.comps[0]).find((r) => r.id.startsWith("economy-"));
+  assert.ok(card.supportingData.some((d) => d.label === "XP" && d.value === "12/20"));
+  assert.match(card.confidenceNote, /kèm XP hiện có/);
+
+  const noXp = makeSnapshot({ pinnedComp: data.comps[0] });
+  const card2 = deriveDecisionRecommendations(noXp, data.comps[0]).find((r) => r.id.startsWith("economy-"));
+  assert.ok(!card2.supportingData.some((d) => d.label === "XP"));
+  assert.match(card2.confidenceNote, /chưa đọc được XP/);
+});

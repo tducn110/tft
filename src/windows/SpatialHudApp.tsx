@@ -9,6 +9,7 @@ import {
   defaultBoardHexRect,
   defaultInspectPanelRect,
   defaultItemBenchSlotRect,
+  defaultUnitInspectPanelRect,
   projectAnchoredRect,
   rectToPercentStyle,
   shopOverlayStyle,
@@ -25,12 +26,16 @@ function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
+// A held-over (stale) reading must not look like a live one: dim it and tag it "(cũ)".
+const pillStale = (status?: string) => (status === "stale" ? " (cũ)" : "");
+const pillAge = (status?: string) => (status === "stale" ? "opacity-60 italic" : undefined);
+
 export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | null }) {
   if (!snapshot) {
     return <div className="spatial-hud-root pointer-events-none h-screen w-screen overflow-hidden" />;
   }
 
-  const { state, economy, calibration, debugBoxes, pinnedComp, boardGuide = true } = snapshot;
+  const { state, economy, calibration, debugBoxes, pinnedComp, boardGuide = true, resolvedLayout } = snapshot;
   const activeBuys = state.shop.filter((s) => s.shouldBuy);
   const positioning = state.board?.positioning;
   const showGhostHexes = Boolean(
@@ -56,9 +61,9 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
             TFT OVERLAY
           </span>
           <span>Vòng {roundLabel}</span>
-          <span>Cấp {state.level ?? "--"}</span>
-          <span>{state.gold ?? "--"}g</span>
-          <span>{state.hp ?? "--"} HP</span>
+          <span className={pillAge(state.observations?.level?.status)}>Cấp {state.level ?? "--"}{pillStale(state.observations?.level?.status)}</span>
+          <span className={pillAge(state.observations?.gold?.status)}>{state.gold ?? "--"}g{pillStale(state.observations?.gold?.status)}</span>
+          <span className={pillAge(state.observations?.hp?.status)}>{state.hp ?? "--"} HP{pillStale(state.observations?.hp?.status)}</span>
           <span className="text-[#FBEAEC]">{economy.actionLabel}</span>
           {pinnedComp && (
             <span className="max-w-[140px] truncate rounded-[2px] border border-[#5A555C] bg-[#29262A] px-1.5 py-0.5 text-[10px]">
@@ -71,7 +76,7 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {/* Ghost Hex Board Positioning Markers (hidden while 3-Augment modal is open) */}
       {showGhostHexes &&
         positioning?.markers.map((marker: TargetHexMarker) => {
-          const pos = boardHexOverlayStyle(marker.boardIndex, calibration, state.windowSize);
+          const pos = boardHexOverlayStyle(marker.boardIndex, calibration, state.windowSize, resolvedLayout);
           const status = marker.matchStatus ?? (marker.occupied ? "occupied_unverified" : "empty");
           const markerStyle =
             status === "exact"
@@ -131,9 +136,10 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
 
       {/* 3 In-Game Augment Cards — anchored strictly below each augment title crop */}
       {state.augments.map((aug: AugmentChoiceState) => {
-        const slotRect = calibration.augmentSlots[aug.slot];
+        const resolvedRect = resolvedLayout?.augmentSlots?.[aug.slot];
+        const slotRect = resolvedRect ?? calibration.augmentSlots[aug.slot];
         if (!slotRect) return null;
-        const pos = augmentOverlayStyle(slotRect, calibration, state.windowSize);
+        const pos = augmentOverlayStyle(slotRect, calibration, state.windowSize, Boolean(resolvedRect));
         const title = aug.matchedAugment || aug.rawText || "--";
         return (
           <div
@@ -196,9 +202,10 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
 
       {/* 5 In-Game Shop Buy Highlights — anchored strictly above shop portrait cards */}
       {activeBuys.map((slot: ShopSlotState) => {
-        const slotRect = calibration.shopSlots[slot.slot];
+        const resolvedRect = resolvedLayout?.shopSlots?.[slot.slot];
+        const slotRect = resolvedRect ?? calibration.shopSlots[slot.slot];
         if (!slotRect) return null;
-        const pos = shopOverlayStyle(slotRect, calibration, state.windowSize);
+        const pos = shopOverlayStyle(slotRect, calibration, state.windowSize, Boolean(resolvedRect));
         const isCore = Boolean(slot.highlightReason?.includes("chủ lực"));
         const champName = slot.matchedChampion || slot.rawText || "--";
         return (
@@ -234,38 +241,43 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {debugBoxes && (
         <div data-spatial-debug="true" className="absolute inset-0">
           {[
-            { r: calibration.stage, label: "VÒNG", color: "outline-[#52779B]", anchor: "center" as HudAnchor },
-            { r: calibration.gold, label: "VÀNG", color: "outline-[#B27B28]", anchor: "center" as HudAnchor },
-            { r: calibration.level, label: "CẤP", color: "outline-[#191719]", anchor: "center" as HudAnchor },
-            ...(calibration.traitPanel
-              ? [{ r: calibration.traitPanel, label: "TỘC/HỆ", color: "outline-[#477B5C]", anchor: "left" as HudAnchor }]
+            { r: resolvedLayout?.stage ?? calibration.stage, label: "VÒNG", color: "outline-[#52779B]", anchor: "center" as HudAnchor, pre: Boolean(resolvedLayout?.stage) },
+            { r: resolvedLayout?.gold ?? calibration.gold, label: "VÀNG", color: "outline-[#B27B28]", anchor: "center" as HudAnchor, pre: Boolean(resolvedLayout?.gold) },
+            { r: resolvedLayout?.level ?? calibration.level, label: "CẤP", color: "outline-[#191719]", anchor: "center" as HudAnchor, pre: Boolean(resolvedLayout?.level) },
+            ...((resolvedLayout?.traitPanel ?? calibration.traitPanel)
+              ? [{ r: (resolvedLayout?.traitPanel ?? calibration.traitPanel)!, label: "TỘC/HỆ", color: "outline-[#477B5C]", anchor: "left" as HudAnchor, pre: Boolean(resolvedLayout?.traitPanel) }]
               : []),
-            ...calibration.augmentSlots.map((r, i) => ({
+            { r: resolvedLayout?.unitInspectPanel ?? calibration.unitInspectPanel ?? defaultUnitInspectPanelRect(), label: "SOI TƯỚNG", color: "outline-[#B82035]/80", anchor: "right" as HudAnchor, pre: Boolean(resolvedLayout?.unitInspectPanel) },
+            ...(resolvedLayout?.augmentSlots ?? calibration.augmentSlots).map((r, i) => ({
               r,
               label: `LÕI ${i + 1}`,
               color: "outline-[#B82035]",
               anchor: "center" as HudAnchor,
+              pre: Boolean(resolvedLayout?.augmentSlots?.[i]),
             })),
-            ...calibration.shopSlots.map((r, i) => ({
+            ...(resolvedLayout?.shopSlots ?? calibration.shopSlots).map((r, i) => ({
               r,
               label: `SHOP ${i + 1}`,
-              color: "outline-[#477B5C]",
+              color: "outline-[#477B28]",
               anchor: "center" as HudAnchor,
+              pre: Boolean(resolvedLayout?.shopSlots?.[i]),
             })),
             ...Array.from({ length: 28 }, (_, i) => ({
-              r: calibration.boardHexes?.[i] ?? defaultBoardHexRect(i),
+              r: resolvedLayout?.boardHexes?.[i] ?? calibration.boardHexes?.[i] ?? defaultBoardHexRect(i),
               label: `H${i + 1}`,
               color: "outline-[#B27B28]/80",
               anchor: "center" as HudAnchor,
+              pre: Boolean(resolvedLayout?.boardHexes?.[i]),
             })),
             ...Array.from({ length: 10 }, (_, i) => ({
-              r: calibration.itemBenchSlots?.[i] ?? defaultItemBenchSlotRect(i),
+              r: resolvedLayout?.itemBenchSlots?.[i] ?? calibration.itemBenchSlots?.[i] ?? defaultItemBenchSlotRect(i),
               label: `ĐỒ ${i + 1}`,
               color: "outline-[#52779B]/85",
               anchor: "center" as HudAnchor,
+              pre: Boolean(resolvedLayout?.itemBenchSlots?.[i]),
             })),
           ].map((box, idx) => {
-            const adj = projectAnchoredRect(box.r, calibration, state.windowSize, box.anchor);
+            const adj = box.pre ? box.r : projectAnchoredRect(box.r, calibration, state.windowSize, box.anchor);
             return (
               <div
                 key={`dbg-${idx}`}
@@ -282,12 +294,13 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
           <div
             data-spatial-inspect="8-players"
             style={rectToPercentStyle(
-              projectAnchoredRect(
-                calibration.inspectPanel ?? defaultInspectPanelRect(),
-                calibration,
-                state.windowSize,
-                "right",
-              ),
+              resolvedLayout?.inspectPanel ??
+                projectAnchoredRect(
+                  calibration.inspectPanel ?? defaultInspectPanelRect(),
+                  calibration,
+                  state.windowSize,
+                  "right",
+                ),
             )}
             className="absolute bg-transparent outline-2 outline-offset-1 outline-[#B82035]"
           >

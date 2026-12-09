@@ -1,3 +1,104 @@
+export type ObservationSource =
+  | "live_client_api"
+  | "ocr"
+  | "computer_vision"
+  | "estimated"
+  | "inferred"
+  | "carry_forward"
+  | "none";
+
+export type ObservationStatus =
+  | "observed"
+  | "estimated"
+  | "inferred"
+  | "stale"
+  | "unknown"
+  | "invalid";
+
+export interface Observation<T> {
+  value: T | null;
+  source: ObservationSource;
+  confidence: number | null;
+  observedAtMs: number;
+  frameId: number;
+  status: ObservationStatus;
+}
+
+export interface CoreObservations {
+  round: Observation<RoundInfo>;
+  gold: Observation<number>;
+  hp: Observation<number>;
+  level: Observation<number>;
+  xp?: Observation<[number, number]>;
+}
+
+export type MatchPhase =
+  | "idle"
+  | "attaching"
+  | "calibrating"
+  | "in_match"
+  | "temporarily_unavailable"
+  | "eliminated"
+  | "match_ended";
+
+export type SceneKind =
+  | "unknown"
+  | "planning"
+  | "combat"
+  | "augment_select"
+  | "transition"
+  | "scouting_opponent";
+
+export type BoardScanStatus =
+  | "unknown"
+  | "detected"
+  | "confirmed_empty"
+  | "occluded"
+  | "invalid_layout"
+  | "viewing_opponent";
+
+export type BoardOwner = "self_board" | "opponent_board" | "unknown";
+
+export type CalibrationStatus = "prior_only" | "anchor_verified" | "degraded";
+
+export interface GroupCalibration {
+  dx: number;
+  dy: number;
+  confidence: number | null;
+  matched: boolean;
+}
+
+export interface ResolvedLayout {
+  windowSize: [number, number];
+  status: CalibrationStatus;
+  groupOffsets?: Record<string, GroupCalibration>;
+  stage: NormalizedRect;
+  gold: NormalizedRect;
+  level: NormalizedRect;
+  xp?: NormalizedRect;
+  roundTimer?: NormalizedRect;
+  traitPanel: NormalizedRect;
+  inspectPanel: NormalizedRect;
+  unitInspectPanel: NormalizedRect;
+  shopSlots: NormalizedRect[];
+  augmentSlots: NormalizedRect[];
+  boardHexes: NormalizedRect[];
+  benchSlots: NormalizedRect[];
+  itemBenchSlots: NormalizedRect[];
+}
+
+export interface FramePerformance {
+  liveApiMs: number;
+  captureMs: number;
+  calibrationMs: number;
+  cvMs: number;
+  ocrMs: number;
+  fusionMs: number;
+  totalMs: number;
+  cacheHits?: number;
+  cacheMisses?: number;
+}
+
 export type DataSourceMode = "live" | "mock";
 
 export interface RoundInfo {
@@ -48,6 +149,7 @@ export interface OccupiedSlot {
   index: number;
   stars: number;
   unit?: SlotIdentity | null;
+  visualHash?: number | null;
 }
 
 export type HexMatchStatus = "exact" | "wrong_unit" | "occupied_unverified" | "empty";
@@ -91,6 +193,19 @@ export interface ObservedItem {
   name: string;
   iconUrl?: string;
   isComponent: boolean;
+  count?: number;
+  slots?: number[];
+}
+
+export interface ChampionCopySummary {
+  apiName: string;
+  name: string;
+  iconUrl?: string;
+  cost: number;
+  copies: number;
+  boardCount: number;
+  benchCount: number;
+  toNextStar: number;
 }
 
 export interface BoardState {
@@ -99,9 +214,13 @@ export interface BoardState {
   observedTraits: ObservedTrait[];
   inspectedUnit: InspectedUnit | null;
   knownUnits: InspectedUnit[];
+  championCopies?: ChampionCopySummary[];
   itemBenchCount?: number;
+  itemBenchOccupiedSlots?: number[];
   observedItems?: ObservedItem[];
   positioning: BoardPositioningAdvice | null;
+  scanStatus?: BoardScanStatus;
+  owner?: BoardOwner;
 }
 
 export type PlayerIdentitySource =
@@ -169,12 +288,23 @@ export interface LiveGameState {
   gold: number | null;
   hp: number | null;
   level: number | null;
+  xpCurrent?: number | null;
+  xpNeeded?: number | null;
+  roundTimerSecs?: number | null;
   shop: ShopSlotState[];
   augments: AugmentChoiceState[];
+  augmentHistory?: string[];
   board?: BoardState;
   ocrLatencyMs: number;
   player?: PlayerIdentity;
   lobbyPlayers?: LobbyPlayer[];
+  sessionId?: number;
+  frameId?: number;
+  observedAtMs?: number;
+  matchPhase?: MatchPhase;
+  scene?: SceneKind;
+  observations?: CoreObservations;
+  performance?: FramePerformance;
 }
 
 export type EconomyAction = "save" | "level_up" | "roll" | "stabilize";
@@ -220,6 +350,8 @@ export interface HudCalibration {
   stage: NormalizedRect;
   gold: NormalizedRect;
   level: NormalizedRect;
+  xp?: NormalizedRect;
+  roundTimer?: NormalizedRect;
   shopSlots: [
     NormalizedRect,
     NormalizedRect,
@@ -232,6 +364,7 @@ export interface HudCalibration {
   benchSlots?: NormalizedRect[];
   traitPanel?: NormalizedRect;
   inspectPanel?: NormalizedRect;
+  unitInspectPanel?: NormalizedRect;
   itemBenchSlots?: NormalizedRect[];
 }
 
@@ -321,6 +454,7 @@ export interface OverlaySnapshot {
   clickThrough: boolean;
   debugBoxes: boolean;
   boardGuide?: boolean;
+  resolvedLayout?: ResolvedLayout | null;
 }
 
 export interface CatalogSummary {

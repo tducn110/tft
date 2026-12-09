@@ -514,6 +514,25 @@ test("reference catalog searches Vietnamese names without accents and uses only 
   assert.doesNotMatch(refHtml, /role="tab"[^>]*aria-pressed=/, "role=tab buttons must not set aria-pressed");
 });
 
+test("SpatialHudCanvas pill marks stale gold/hp instead of showing them as live values", () => {
+  const obs = (value, status) => ({ value, status, source: "ocr", confidence: null, observedAtMs: 1, frameId: 1 });
+  const staleSnap = {
+    ...snapshot,
+    state: {
+      ...snapshot.state,
+      connected: true,
+      gold: 46,
+      hp: 76,
+      level: 6,
+      observations: { round: obs({ stage: 3, round: 2 }, "observed"), gold: obs(46, "stale"), hp: obs(76, "observed"), level: obs(6, "observed"), xp: obs(null, "unknown") },
+    },
+  };
+  const html = renderToStaticMarkup(React.createElement(spatialHudExports.SpatialHudCanvas, { snapshot: staleSnap }));
+  assert.match(html, /46g \(cũ\)/);
+  assert.doesNotMatch(html, /76 HP \(cũ\)/);
+  assert.doesNotMatch(html, /Cấp 6 \(cũ\)/);
+});
+
 test("LiveHudStrip exposes HUD wireframe toggle + Riot Proxy mode, and SpatialHudCanvas renders 10 item bench boxes", () => {
   const proxySnap = {
     ...snapshot,
@@ -635,4 +654,31 @@ test("LiveHudStrip exposes HUD wireframe toggle + Riot Proxy mode, and SpatialHu
   assert.ok(parseFloat(shopStyle1610.left) < parseFloat(shopOverlayStyle(cal169.shopSlots[0], cal169, [1920, 1080]).left));
   assert.ok(parseFloat(augStyle1610.left) < parseFloat(augmentOverlayStyle(cal169.augmentSlots[0], cal169, [1920, 1080]).left));
   assert.ok(parseFloat(hexStyle1610.left) > 50);
+
+  // SpatialHudCanvas consumes backend resolvedLayout as single source of truth when present
+  const resolvedHtml = renderToStaticMarkup(
+    React.createElement(spatialHudExports.SpatialHudCanvas, {
+      snapshot: {
+        ...snapshot,
+        debugBoxes: true,
+        resolvedLayout: {
+          windowSize: [1920, 1080],
+          status: "anchor_verified",
+          stage: { x: 0.4, y: 0.01, w: 0.08, h: 0.03 },
+          gold: { x: 0.45, y: 0.81, w: 0.04, h: 0.03 },
+          level: { x: 0.13, y: 0.81, w: 0.05, h: 0.03 },
+          traitPanel: { x: 0.01, y: 0.2, w: 0.1, h: 0.4 },
+          inspectPanel: { x: 0.875, y: 0.174, w: 0.116, h: 0.551 },
+          unitInspectPanel: { x: 0.76, y: 0.194, w: 0.108, h: 0.388 },
+          shopSlots: Array(5).fill({ x: 0.25, y: 0.96, w: 0.07, h: 0.027 }),
+          augmentSlots: Array(3).fill({ x: 0.217, y: 0.485, w: 0.14, h: 0.052 }),
+          boardHexes: Array(28).fill({ x: 0.3, y: 0.35, w: 0.045, h: 0.053 }),
+          benchSlots: Array(9).fill({ x: 0.2, y: 0.62, w: 0.05, h: 0.057 }),
+          itemBenchSlots: Array(10).fill({ x: 0.15, y: 0.5, w: 0.02, h: 0.02 }),
+        },
+      },
+    }),
+  );
+  assert.match(resolvedHtml, /SOI TƯỚNG/);
+  assert.match(resolvedHtml, /SOI 8 NHÀ/);
 });

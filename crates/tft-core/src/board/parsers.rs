@@ -74,12 +74,14 @@ pub fn parse_trait_panel_text(raw: &str, catalog: &TftCatalog) -> Vec<ObservedTr
         } else {
             None
         };
-        found.entry(info.id.clone()).or_insert_with(|| ObservedTrait {
-            id: info.id.clone(),
-            name: info.name.clone(),
-            icon_url: info.icon_url.clone(),
-            count,
-        });
+        found
+            .entry(info.id.clone())
+            .or_insert_with(|| ObservedTrait {
+                id: info.id.clone(),
+                name: info.name.clone(),
+                icon_url: info.icon_url.clone(),
+                count,
+            });
     }
 
     found.into_values().collect()
@@ -117,7 +119,11 @@ fn extract_trait_count(segment: &str) -> Option<u8> {
         }
         if let Some((head, tail)) = token.split_once('/') {
             let clean_tail = tail.trim();
-            if !clean_tail.chars().next().is_some_and(|c| c.is_ascii_digit()) {
+            if !clean_tail
+                .chars()
+                .next()
+                .is_some_and(|c| c.is_ascii_digit())
+            {
                 continue;
             }
             if matches!(head, "|" | "l" | "i" | "I" | "t" | "T") {
@@ -258,11 +264,14 @@ pub fn parse_observed_items(raw: &str, catalog: &TftCatalog) -> Vec<ObservedItem
                 matched_any = true;
                 found
                     .entry(info.id.clone())
+                    .and_modify(|it| it.count = it.count.saturating_add(1))
                     .or_insert_with(|| ObservedItem {
                         id: info.id.clone(),
                         name: info.name.clone(),
                         icon_url: info.icon_url.clone(),
                         is_component: info.is_component,
+                        count: 1,
+                        slots: Vec::new(),
                     });
             }
         }
@@ -270,11 +279,14 @@ pub fn parse_observed_items(raw: &str, catalog: &TftCatalog) -> Vec<ObservedItem
             if let Some(info) = best_unique_fuzzy_match(&items_by_norm, &norm_seg, 0.82) {
                 found
                     .entry(info.id.clone())
+                    .and_modify(|it| it.count = it.count.saturating_add(1))
                     .or_insert_with(|| ObservedItem {
                         id: info.id.clone(),
                         name: info.name.clone(),
                         icon_url: info.icon_url.clone(),
                         is_component: info.is_component,
+                        count: 1,
+                        slots: Vec::new(),
                     });
             }
         }

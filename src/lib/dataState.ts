@@ -1,8 +1,9 @@
 import { DEFAULT_PLAYER_IDENTITY } from "../types";
 import type {
-  BoardPositioningAdvice, CatalogSummary, ChampionInfo, CompSuggestion,
-  InspectedUnit, LobbyPlayer, MetaComp, ObservedItem, OccupiedSlot, OcrDiagnostic,
-  OverlaySnapshot, PlayerIdentity, PlayerIdentitySource, RoundInfo, TraitInfo,
+  BoardPositioningAdvice, CatalogSummary, ChampionCopySummary, ChampionInfo, CompSuggestion,
+  InspectedUnit, LobbyPlayer, MatchPhase, MetaComp, Observation, ObservationStatus,
+  ObservedItem, OccupiedSlot, OcrDiagnostic, OverlaySnapshot, PlayerIdentity,
+  PlayerIdentitySource, RoundInfo, SceneKind, TraitInfo,
 } from "../types";
 
 export { DEFAULT_PLAYER_IDENTITY };
@@ -64,7 +65,8 @@ export interface NormalizedTrait {
 export interface NormalizedBoardState {
   status: DataStatus; detail: string; occupiedHexes: OccupiedSlot[]; benchSlots: OccupiedSlot[];
   observedTraits: NormalizedTrait[]; inspectedUnit: InspectedUnit | null;
-  knownUnits: InspectedUnit[]; itemBenchCount: number; observedItems: ObservedItem[];
+  knownUnits: InspectedUnit[]; championCopies: ChampionCopySummary[];
+  itemBenchCount: number; observedItems: ObservedItem[];
   positioning: BoardPositioningAdvice | null;
 }
 
@@ -86,8 +88,11 @@ export interface NormalizeOptions {
 export interface NormalizedGameState {
   globalStatus: DataStatus; sourceLabel: string; sourceDetail: string; connected: boolean;
   player: PlayerIdentity; lobbyPlayers: LobbyPlayer[]; seenChampionsInMatch: string[];
+  matchPhase: MatchPhase; scene: SceneKind; sessionId: number; frameId: number;
   round: FieldState<RoundInfo>; gold: FieldState<number>; hp: FieldState<number>;
-  level: FieldState<number>; ocrLatencyMs: FieldState<number>;
+  level: FieldState<number>; xp: FieldState<{ current: number; needed: number }>;
+  roundTimerSecs: FieldState<number>; augmentHistory: string[];
+  ocrLatencyMs: FieldState<number>;
   shop: CollectionState<NormalizedShopSlot>; augments: CollectionState<NormalizedAugmentChoice>;
   board: NormalizedBoardState; opponents: CollectionState<OpponentScoutingEntry>;
 }
@@ -217,14 +222,51 @@ function liveFieldStatus(globalStatus: DataStatus): DataStatus {
   return "recognized";
 }
 
-function normalizeNumberField(
-  observed: number | null | undefined,
+function mapObservationStatus(obsStatus: ObservationStatus, globalStatus: DataStatus): DataStatus {
+  if (globalStatus === "demo") return "demo";
+  switch (obsStatus) {
+    case "observed":
+      return globalStatus === "stale" ? "stale" : "recognized";
+    case "estimated":
+    case "inferred":
+      return "uncertain";
+    case "stale":
+      return "stale";
+    case "invalid":
+      return "failed";
+    case "unknown":
+    default:
+      return "missing";
+  }
+}
+
+function normalizeObservedNumber<T extends number>(
+  observed: T | null | undefined,
+  obs: Observation<T> | undefined,
   override: number | undefined,
   globalStatus: DataStatus,
   suffix = "",
 ): FieldState<number> {
   if (override !== undefined) {
     return { value: override, display: formatObservedNumber(override, suffix), status: "manual", detail: "Người chơi chỉnh tay." };
+  }
+  if (obs) {
+    const val = obs.value ?? null;
+    const status = mapObservationStatus(obs.status, globalStatus);
+    if (val === null || val === undefined) {
+      return {
+        value: null,
+        display: UNKNOWN_DISPLAY,
+        status: status === "failed" ? "failed" : "missing",
+        detail: status === "failed" ? "OCR đọc ký tự không hợp lệ." : UNKNOWN_LABEL,
+      };
+    }
+    return {
+      value: val,
+      display: formatObservedNumber(val, suffix),
+      status,
+      detail: obs.source !== "none" ? `Nguồn: ${obs.source}` : undefined,
+    };
   }
   if (observed === null || observed === undefined) {
     return { value: null, display: UNKNOWN_DISPLAY, status: "missing", detail: UNKNOWN_LABEL };
@@ -248,10 +290,12 @@ export function normalizeSnapshot(
     return {
       globalStatus: global.status, sourceLabel: global.label, sourceDetail: global.detail, connected: false,
       player, lobbyPlayers, seenChampionsInMatch: [...new Set(options?.seenChampionsInMatch ?? [])],
-      round: emptyField(), gold: emptyField(), hp: emptyField(), level: emptyField(), ocrLatencyMs: emptyField(),
+      matchPhase: "idle", scene: "unknown", sessionId: 0, frameId: 0,
+      round: emptyField(), gold: emptyField(), hp: emptyField(), level: emptyField(),
+      xp: emptyField(), roundTimerSecs: emptyField(), augmentHistory: [], ocrLatencyMs: emptyField(),
       shop: { items: [], status: "missing", detail: "Chưa có dữ liệu Cửa hàng." },
       augments: { items: [], status: "missing", detail: "Chưa có dữ liệu Lõi công nghệ." },
-      board: { status: "missing", detail: "Chưa có dữ liệu bàn cờ.", occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], itemBenchCount: 0, observedItems: [], positioning: null },
+      board: { status: "missing", detail: "Chưa có dữ liệu bàn cờ.", occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], championCopies: [], itemBenchCount: 0, observedItems: [], positioning: null },
       opponents,
     };
   }
@@ -264,16 +308,34 @@ export function normalizeSnapshot(
   for (const t of catalog?.traits ?? []) { traitById.set(t.id.toLowerCase(), t); traitByName.set(t.name, t); }
 
   const okStatus = liveFieldStatus(global.status);
+  const obs = state.observations;
   const manualRound = manual?.stage !== undefined && manual?.round !== undefined ? { stage: manual.stage, round: manual.round } : null;
+  const roundVal = obs?.round?.value ?? state.round;
   const round: FieldState<RoundInfo> = manualRound && isValidRound(manualRound)
     ? { value: manualRound, display: formatRound(manualRound), status: "manual" }
-    : isValidRound(state.round)
-      ? { value: state.round, display: formatRound(state.round), status: okStatus }
-      : { value: null, display: UNKNOWN_DISPLAY, status: "missing", detail: UNKNOWN_LABEL };
+    : obs?.round
+      ? (isValidRound(roundVal)
+          ? { value: roundVal, display: formatRound(roundVal), status: mapObservationStatus(obs.round.status, global.status) }
+          : { value: null, display: UNKNOWN_DISPLAY, status: obs.round.status === "invalid" ? "failed" : "missing", detail: obs.round.status === "invalid" ? "OCR đọc vòng đấu không hợp lệ." : UNKNOWN_LABEL })
+      : isValidRound(state.round)
+        ? { value: state.round, display: formatRound(state.round), status: okStatus }
+        : { value: null, display: UNKNOWN_DISPLAY, status: "missing", detail: UNKNOWN_LABEL };
 
-  const gold = normalizeNumberField(state.gold, manual?.gold, global.status);
-  const hp = normalizeNumberField(state.hp, manual?.hp, global.status);
-  const level = normalizeNumberField(state.level, manual?.level, global.status);
+  const gold = normalizeObservedNumber(state.gold, obs?.gold, manual?.gold, global.status);
+  const hp = normalizeObservedNumber(state.hp, obs?.hp, manual?.hp, global.status);
+  const level = normalizeObservedNumber(state.level, obs?.level, manual?.level, global.status);
+  const xpPair = obs?.xp?.value ?? (state.xpCurrent != null && state.xpNeeded != null ? [state.xpCurrent, state.xpNeeded] as [number, number] : null);
+  const xp: FieldState<{ current: number; needed: number }> = obs?.xp
+    ? (xpPair
+        ? { value: { current: xpPair[0], needed: xpPair[1] }, display: `${xpPair[0]}/${xpPair[1]}`, status: mapObservationStatus(obs.xp.status, global.status) }
+        : { value: null, display: UNKNOWN_DISPLAY, status: obs.xp.status === "invalid" ? "failed" : "missing", detail: UNKNOWN_LABEL })
+    : xpPair
+      ? { value: { current: xpPair[0], needed: xpPair[1] }, display: `${xpPair[0]}/${xpPair[1]}`, status: okStatus }
+      : { value: null, display: UNKNOWN_DISPLAY, status: "missing", detail: UNKNOWN_LABEL };
+  const roundTimerSecs: FieldState<number> = state.roundTimerSecs != null
+    ? { value: state.roundTimerSecs, display: `${state.roundTimerSecs}s`, status: okStatus }
+    : { value: null, display: UNKNOWN_DISPLAY, status: "missing", detail: UNKNOWN_LABEL };
+  const augmentHistory = state.augmentHistory ?? [];
   const ocrLatencyMs: FieldState<number> = state.source === "mock"
     ? { value: 0, display: "0ms", status: "demo" }
     : state.ocrActive
@@ -321,21 +383,37 @@ export function normalizeSnapshot(
   const hasBoardSignals = Boolean(
     rawBoard && (rawBoard.occupiedHexes.length || rawBoard.benchSlots.length || observedTraits.length || rawBoard.inspectedUnit || rawBoard.knownUnits.length || itemBenchCount > 0 || observedItems.length || rawBoard.positioning),
   );
+  const scanStatus = rawBoard?.scanStatus;
   const hasUncertainBoard = Boolean(
-    rawBoard && ((rawBoard.occupiedHexes.length > 0 && rawBoard.knownUnits.length === 0) || observedTraits.some((tr) => tr.count === null)),
+    rawBoard && ((rawBoard.occupiedHexes.length > 0 && rawBoard.knownUnits.length === 0) || observedTraits.some((tr) => tr.count === null) || scanStatus === "occluded" || scanStatus === "viewing_opponent"),
   );
-  const boardStatus: DataStatus = okStatus === "recognized" && hasUncertainBoard ? "uncertain" : okStatus;
+  const boardStatus: DataStatus =
+    scanStatus === "invalid_layout"
+      ? "failed"
+      : scanStatus === "occluded"
+        ? "stale"
+        : okStatus === "recognized" && hasUncertainBoard
+          ? "uncertain"
+          : okStatus;
+  const boardSuffix =
+    scanStatus === "viewing_opponent"
+      ? " · Đang soi nhà đối thủ (giữ nguyên bàn mình)"
+      : scanStatus === "occluded"
+        ? " · Khung hình bị che/chuyển cảnh"
+        : "";
   const board: NormalizedBoardState = !rawBoard || !hasBoardSignals
     ? {
-        status: "missing",
+        status: scanStatus === "invalid_layout" ? "failed" : "missing",
         detail: !rawBoard ? "Snapshot hiện tại không chứa dữ liệu bàn cờ." : "Chưa phát hiện đơn vị hoặc tộc/hệ nào trên sân từ CV/OCR.",
-        occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], itemBenchCount: 0, observedItems: [], positioning: null,
+        occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], championCopies: [], itemBenchCount: 0, observedItems: [], positioning: null,
       }
     : {
         status: boardStatus,
-        detail: `${rawBoard.occupiedHexes.length} ô sân · ${rawBoard.benchSlots.length} ô chờ · ${observedTraits.length} tộc/hệ${itemBenchCount > 0 ? ` · ${itemBenchCount} ô khay đồ` : ""}`,
+        detail: `${rawBoard.occupiedHexes.length} ô sân · ${rawBoard.benchSlots.length} ô chờ · ${observedTraits.length} tộc/hệ${itemBenchCount > 0 ? ` · ${itemBenchCount} ô khay đồ` : ""}${boardSuffix}`,
         occupiedHexes: rawBoard.occupiedHexes, benchSlots: rawBoard.benchSlots, observedTraits,
-        inspectedUnit: rawBoard.inspectedUnit, knownUnits: rawBoard.knownUnits, itemBenchCount, observedItems, positioning: rawBoard.positioning,
+        inspectedUnit: rawBoard.inspectedUnit, knownUnits: rawBoard.knownUnits,
+        championCopies: rawBoard.championCopies ?? [],
+        itemBenchCount, observedItems, positioning: rawBoard.positioning,
       };
 
   const seenSet = new Set<string>(options?.seenChampionsInMatch ?? []);
@@ -346,7 +424,15 @@ export function normalizeSnapshot(
   }
   const seenChampionsInMatch = [...seenSet];
 
-  return { globalStatus: global.status, sourceLabel: global.label, sourceDetail: global.detail, connected: state.connected, player, lobbyPlayers, seenChampionsInMatch, round, gold, hp, level, ocrLatencyMs, shop, augments, board, opponents };
+  return {
+    globalStatus: global.status, sourceLabel: global.label, sourceDetail: global.detail, connected: state.connected,
+    player, lobbyPlayers, seenChampionsInMatch,
+    matchPhase: state.matchPhase ?? (state.connected ? "in_match" : "idle"),
+    scene: state.scene ?? "unknown",
+    sessionId: state.sessionId ?? 0,
+    frameId: state.frameId ?? 0,
+    round, gold, hp, level, xp, roundTimerSecs, augmentHistory, ocrLatencyMs, shop, augments, board, opponents,
+  };
 }
 
 /* ==========================================================================
@@ -420,6 +506,7 @@ export function deriveDecisionRecommendations(
     { label: "Vàng", value: n.gold.display, status: n.gold.status },
     { label: "Máu", value: n.hp.display, status: n.hp.status },
   ];
+  if (n.xp.value) econData.push({ label: "XP", value: n.xp.display, status: n.xp.status });
   if (economy.nextInterestThreshold > 0) {
     econData.push({
       label: "Mốc lợi tức",
@@ -447,7 +534,7 @@ export function deriveDecisionRecommendations(
       ? "Thiếu chỉ số Vàng/Cấp/Vòng từ OCR; hãy xác nhận trực tiếp trên màn hình."
       : baseStatus === "demo"
         ? "Tính trên dữ liệu kịch bản Demo."
-        : "Tính trực tiếp từ Vàng, Cấp, Máu và nhịp vòng quan sát được (không bao gồm lượng XP lẻ).",
+        : `Tính trực tiếp từ Vàng, Cấp, Máu và nhịp vòng quan sát được${n.xp.value ? ", kèm XP hiện có" : " (chưa đọc được XP)"}.`,
   });
 
   const buySlots = n.shop.items.filter((s) => s.shouldBuy && s.championName);

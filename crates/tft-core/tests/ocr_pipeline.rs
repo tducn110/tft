@@ -9,8 +9,8 @@ use tft_core::{
 
 #[test]
 fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
-    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/hud_mock_1080p.png");
+    let fixture_path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hud_mock_1080p.png");
     let frame = image::open(&fixture_path)
         .expect("load synthetic 1080p HUD fixture")
         .to_rgba8();
@@ -29,35 +29,50 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     let cached = engine.scan_frame(&frame, &cal).expect("cached scan");
     assert_eq!(cached.shop_texts, ocr.shop_texts);
     assert_eq!(cached.augment_texts, ocr.augment_texts);
-    assert_eq!(cached.inferred_regions, 0, "cache hit must skip ONNX inference");
+    assert_eq!(
+        cached.inferred_regions, 0,
+        "cache hit must skip ONNX inference"
+    );
 
     let auto = engine.scan_live_frame(&frame, &cal, false).unwrap();
-    assert_eq!(auto.augment_texts, ocr.augment_texts, "auto scan must use the round read from the current frame");
+    assert_eq!(
+        auto.augment_texts, ocr.augment_texts,
+        "auto scan must use the round read from the current frame"
+    );
     let mut no_stage = frame.clone();
-    let (x, y, w, h) = cal.stage.to_pixel_rect(frame.width(), frame.height()).unwrap();
-    for py in y..y+h { for px in x..x+w { no_stage.put_pixel(px, py, image::Rgba([12,16,24,255])); } }
+    let (x, y, w, h) = cal
+        .stage
+        .to_pixel_rect(frame.width(), frame.height())
+        .unwrap();
+    for py in y..y + h {
+        for px in x..x + w {
+            no_stage.put_pixel(px, py, image::Rgba([12, 16, 24, 255]));
+        }
+    }
     let unknown_round = engine.scan_live_frame(&no_stage, &cal, false).unwrap();
     assert!(unknown_round.augment_texts.iter().all(String::is_empty));
     let forced = engine.scan_live_frame(&no_stage, &cal, true).unwrap();
     assert_eq!(forced.augment_texts, ocr.augment_texts);
 
     // Real-time CV modal trigger + fast augment-only OCR path (cold & cached)
-    assert!(detect_augment_modal_cv(&frame, &cal), "1080p fixture must trigger detect_augment_modal_cv");
+    assert!(
+        detect_augment_modal_cv(&frame, &cal),
+        "1080p fixture must trigger detect_augment_modal_cv"
+    );
     let fresh_engine = TftOcrEngine::new().expect("fresh engine for fast augment bench");
     let fast_cold = fresh_engine.scan_augments_fast(&frame, &cal).unwrap();
     assert_eq!(fast_cold.augment_texts, ocr.augment_texts);
     assert_eq!(fast_cold.inferred_regions, 3);
     let fast_warm = fresh_engine.scan_augments_fast(&frame, &cal).unwrap();
     assert_eq!(fast_warm.inferred_regions, 0);
-    println!("Fast augment-only latency: cold={}ms, cached={}ms", fast_cold.latency_ms, fast_warm.latency_ms);
-
+    println!(
+        "Fast augment-only latency: cold={}ms, cached={}ms",
+        fast_cold.latency_ms, fast_warm.latency_ms
+    );
 
     let catalog = TftCatalog::load_bundled().expect("load bundled Set 19 catalog");
     let mut shop = build_shop_slots(&ocr.shop_texts, &catalog);
-    let matched: Vec<Option<&str>> = shop
-        .iter()
-        .map(|s| s.matched_champion.as_deref())
-        .collect();
+    let matched: Vec<Option<&str>> = shop.iter().map(|s| s.matched_champion.as_deref()).collect();
     assert_eq!(
         matched,
         vec![
@@ -89,7 +104,10 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     annotate_shop(&mut shop, &catalog, Some(pinned));
     annotate_augments(&mut augments, &catalog, "3-2", Some(pinned));
 
-    assert!(shop[0].should_buy, "Ahri must be highlighted for Ahri Alune");
+    assert!(
+        shop[0].should_buy,
+        "Ahri must be highlighted for Ahri Alune"
+    );
     assert!(shop[1].should_buy, "K'Sante must be highlighted");
     assert!(shop[2].should_buy, "Leona must be highlighted");
     assert!(shop[3].should_buy, "Viego must be highlighted");
@@ -117,6 +135,7 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
         ocr_latency_ms: ocr.latency_ms,
         player: Default::default(),
         lobby_players: Vec::new(),
+        ..LiveGameState::disconnected()
     };
 
     let suggestions = suggest_comps(&state, &catalog, 3);
@@ -163,7 +182,10 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     let warm_ms = warm_start.elapsed().as_millis();
 
     println!("Hybrid full-frame latency: cold={cold_ms}ms, cached={warm_ms}ms");
-    assert!(warm_ms < 120, "cached full-frame scan exceeded 120ms budget: {warm_ms}ms");
+    assert!(
+        warm_ms < 120,
+        "cached full-frame scan exceeded 120ms budget: {warm_ms}ms"
+    );
     assert_eq!(cv_hexes.len(), 3);
     assert_eq!(warm_hexes, cv_hexes);
     assert_eq!(cv_hexes[2].index, 27);

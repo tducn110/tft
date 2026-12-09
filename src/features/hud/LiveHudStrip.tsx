@@ -315,7 +315,7 @@ export function LiveTelemetryPanel({ snapshot, normalized, augmentByName, onScan
       <div className="space-y-1.5 border-b border-[#DEDADD] px-3 py-2">
         <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(220px,1.5fr)]">
           <MetricTile label="VÒNG" value={normalized.round.value ? normalized.round.display : null} status={normalized.round.status} className="py-1.5" />
-          <MetricTile label="CẤP" value={normalized.level.value} status={normalized.level.status} className="py-1.5" />
+          <MetricTile label="CẤP" value={normalized.level.value} status={normalized.level.status} subtext={normalized.xp.value ? `XP ${normalized.xp.display}${normalized.xp.status === "recognized" ? "" : " · cũ"}` : undefined} className="py-1.5" />
           <MetricTile
             label="VÀNG"
             value={normalized.gold.value}

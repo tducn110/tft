@@ -9,6 +9,7 @@ import {
 } from "../../components/ui/ControlPrimitives";
 import { UNKNOWN_DISPLAY, type NormalizedGameState } from "../../lib/dataState";
 import type {
+  ChampionCopySummary,
   ChampionInfo,
   CompUnit,
   HexIdentitySource,
@@ -62,6 +63,10 @@ export default function BoardWorkspace({
     return map;
   }, [pinnedComp]);
   const misplacedSet = useMemo(() => new Set<number>(board.positioning?.misplacedIndices ?? []), [board.positioning]);
+  const copyByApi = useMemo(
+    () => new Map<string, ChampionCopySummary>(board.championCopies.map((c) => [c.apiName.toLowerCase(), c])),
+    [board.championCopies],
+  );
 
   const selSlot = selectedHex !== null ? occupiedMap.get(selectedHex) : undefined;
   const sel = selectedHex !== null
@@ -292,6 +297,15 @@ export default function BoardWorkspace({
             )}
           </div>
 
+          {normalized.augmentHistory.length > 0 && (
+            <div className="ctrl-surface p-3">
+              <h3 className="mb-2 text-[13px] font-semibold text-[#191719]">Lõi đã chọn ({normalized.augmentHistory.length})</h3>
+              <ul className="flex flex-wrap gap-1.5">
+                {normalized.augmentHistory.map((name) => <li key={name} className="rounded-[4px] border border-[#DEDADD] bg-white px-2 py-0.5 text-[12px] font-medium text-[#191719]">{name}</li>)}
+              </ul>
+            </div>
+          )}
+
           <div className="ctrl-surface p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
               <h3 className="text-[13px] font-semibold text-[#191719]">Tướng đang soi</h3>
@@ -333,13 +347,16 @@ export default function BoardWorkspace({
               <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
                 {board.knownUnits.map((unit) => {
                   const info = championByApi.get(unit.apiName.toLowerCase());
+                  const copy = copyByApi.get(unit.apiName.toLowerCase());
+                  const copyLabel = copy ? `${copy.copies} bản${copy.toNextStar > 0 ? ` (thiếu ${copy.toNextStar})` : ""}` : "";
+                  const sub = [info?.traits.join(" · "), copyLabel].filter(Boolean).join(" · ");
                   return (
                     <ChampionTile
                       key={unit.apiName}
                       name={unit.name}
                       iconUrl={unit.iconUrl || info?.iconUrl}
                       cost={unit.cost}
-                      subtitle={info?.traits.join(" · ")}
+                      subtitle={sub || undefined}
                     />
                   );
                 })}

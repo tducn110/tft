@@ -1,4 +1,4 @@
-use crate::types::{LobbyPlayer, RoundInfo, MAX_LEVEL};
+use crate::types::{LobbyPlayer, MAX_LEVEL, RoundInfo};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
@@ -20,6 +20,7 @@ pub struct LiveApiSnapshot {
     pub lobby_players: Vec<LobbyPlayer>,
 }
 
+#[derive(Debug, Clone)]
 pub enum LiveApiPoll {
     Unavailable,
     OtherGame,
@@ -27,7 +28,8 @@ pub enum LiveApiPoll {
 }
 
 fn other_game(raw: &Value) -> bool {
-    raw.pointer("/gameData/gameMode").and_then(Value::as_str)
+    raw.pointer("/gameData/gameMode")
+        .and_then(Value::as_str)
         .is_some_and(|mode| !mode.trim().is_empty() && !mode.trim().eq_ignore_ascii_case("TFT"))
 }
 
@@ -79,7 +81,9 @@ impl RiotLiveApiClient {
 /// Convert match seconds into an approximate TFT `(stage, round)` pair.
 /// Adapted from `Mattbusel/tft-synapse` (`tft-capture/src/live_api.rs`).
 pub fn game_time_to_stage_round(secs: f64) -> RoundInfo {
-    if !secs.is_finite() || secs < 0.0 { return RoundInfo::default(); }
+    if !secs.is_finite() || secs < 0.0 {
+        return RoundInfo::default();
+    }
     const SCHEDULE: &[(f64, u8, u8)] = &[
         (0.0, 1, 1),
         (30.0, 1, 2),
@@ -182,7 +186,10 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
         .filter(|h| h.is_finite() && (0.0..=100.0).contains(h))
         .map(|h| h.round() as u8);
 
-    anyhow::ensure!(gold.is_some() || level.is_some() || hp.is_some(), "Live API contains no usable player data");
+    anyhow::ensure!(
+        gold.is_some() || level.is_some() || hp.is_some(),
+        "Live API contains no usable player data"
+    );
 
     let active_player_name = extract_player_name(active);
 
@@ -197,7 +204,9 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
     let mut lobby_players = Vec::new();
     if let Some(arr) = raw.get("allPlayers").and_then(Value::as_array) {
         for entry in arr {
-            let Some(obj) = entry.as_object() else { continue };
+            let Some(obj) = entry.as_object() else {
+                continue;
+            };
             let is_dead = obj.get("isDead").and_then(Value::as_bool).unwrap_or(false);
             if !is_dead {
                 alive_players += 1;
@@ -211,8 +220,8 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
                 .and_then(Value::as_u64)
                 .filter(|v| (1..=u64::from(MAX_LEVEL)).contains(v))
                 .map(|v| v as u8);
-            let is_self = !active_player_name.is_empty()
-                && riot_id.eq_ignore_ascii_case(&active_player_name);
+            let is_self =
+                !active_player_name.is_empty() && riot_id.eq_ignore_ascii_case(&active_player_name);
             lobby_players.push(LobbyPlayer {
                 riot_id,
                 is_self,
@@ -242,18 +251,36 @@ mod tests {
 
     #[test]
     fn distinguishes_other_games_from_an_unavailable_or_unknown_mode() {
-        assert!(other_game(&serde_json::json!({"gameData": {"gameMode": "CLASSIC"}})));
-        assert!(!other_game(&serde_json::json!({"gameData": {"gameMode": "TFT"}})));
+        assert!(other_game(
+            &serde_json::json!({"gameData": {"gameMode": "CLASSIC"}})
+        ));
+        assert!(!other_game(
+            &serde_json::json!({"gameData": {"gameMode": "TFT"}})
+        ));
         assert!(!other_game(&serde_json::json!({})));
-        assert!(!other_game(&serde_json::json!({"gameData": {"gameMode": ""}})));
+        assert!(!other_game(
+            &serde_json::json!({"gameData": {"gameMode": ""}})
+        ));
     }
 
     #[test]
     fn stage_round_schedule_tracks_key_tempos() {
-        assert_eq!(game_time_to_stage_round(10.0), RoundInfo { stage: 1, round: 1 });
-        assert_eq!(game_time_to_stage_round(180.0), RoundInfo { stage: 2, round: 2 });
-        assert_eq!(game_time_to_stage_round(485.0), RoundInfo { stage: 3, round: 2 });
-        assert_eq!(game_time_to_stage_round(820.0), RoundInfo { stage: 4, round: 2 });
+        assert_eq!(
+            game_time_to_stage_round(10.0),
+            RoundInfo { stage: 1, round: 1 }
+        );
+        assert_eq!(
+            game_time_to_stage_round(180.0),
+            RoundInfo { stage: 2, round: 2 }
+        );
+        assert_eq!(
+            game_time_to_stage_round(485.0),
+            RoundInfo { stage: 3, round: 2 }
+        );
+        assert_eq!(
+            game_time_to_stage_round(820.0),
+            RoundInfo { stage: 4, round: 2 }
+        );
     }
 
     #[test]
@@ -305,14 +332,17 @@ mod tests {
         assert_eq!(snap.active_player_name, "tducn#2111");
         assert_eq!(snap.alive_players, 2);
         assert_eq!(snap.lobby_players.len(), 3);
-        assert_eq!(snap.lobby_players[0], LobbyPlayer {
-            riot_id: "TDUCN#2111".to_string(),
-            is_self: true,
-            is_dead: false,
-            hp: None,
-            level: Some(7),
-            source: "live_api".to_string(),
-        });
+        assert_eq!(
+            snap.lobby_players[0],
+            LobbyPlayer {
+                riot_id: "TDUCN#2111".to_string(),
+                is_self: true,
+                is_dead: false,
+                hp: None,
+                level: Some(7),
+                source: "live_api".to_string(),
+            }
+        );
         assert!(!snap.lobby_players[1].is_self);
         assert_eq!(snap.lobby_players[1].riot_id, "RivalOne#VN2");
         assert!(snap.lobby_players[2].is_dead);
