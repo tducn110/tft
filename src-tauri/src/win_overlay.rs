@@ -13,6 +13,7 @@ pub struct TftWindowRect {
 }
 
 impl TftWindowRect {
+    #[allow(dead_code)]
     pub fn overlay_position(&self, previous_origin: Option<(i32, i32)>, current: Option<(i32, i32)>) -> Option<(i32, i32)> {
         match previous_origin {
             None => self.left.checked_add(16).zip(self.top.checked_add(60)),
@@ -44,17 +45,55 @@ impl TftWindowRect {
 /// Decide whether the full-client spatial `hud` window should be visible.
 pub fn should_show_spatial_hud(
     mode: DataSourceMode,
-    dock_visible: bool,
+    overlays_enabled: bool,
     foreground_ok: bool,
     has_spatial_items: bool,
 ) -> bool {
-    if !dock_visible || !has_spatial_items {
+    if !overlays_enabled || !has_spatial_items {
         return false;
     }
     match mode {
         DataSourceMode::Mock => true,
         DataSourceMode::Live => foreground_ok,
     }
+}
+
+/// Read passive cursor position normalized into `[0.0, 1.0]` inside the TFT client rect.
+/// Pure Win32 `GetCursorPos` (read-only, never injects or hooks into game processes).
+#[cfg(target_os = "windows")]
+pub fn cursor_in_client(rect: TftWindowRect) -> Option<(f32, f32)> {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::UI::WindowsAndMessaging::GetCursorPos;
+    if rect.width == 0 || rect.height == 0 {
+        return None;
+    }
+    let mut pt = POINT::default();
+    unsafe {
+        GetCursorPos(&mut pt).ok()?;
+    }
+    let rx = (pt.x - rect.left) as f32 / rect.width as f32;
+    let ry = (pt.y - rect.top) as f32 / rect.height as f32;
+    if (0.0..=1.0).contains(&rx) && (0.0..=1.0).contains(&ry) {
+        Some((rx, ry))
+    } else {
+        None
+    }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn cursor_in_client(_rect: TftWindowRect) -> Option<(f32, f32)> {
+    None
+}
+
+#[cfg(target_os = "windows")]
+pub fn is_tft_foreground(rect: TftWindowRect) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    unsafe { GetForegroundWindow() == rect.hwnd }
+}
+
+#[cfg(not(target_os = "windows"))]
+pub fn is_tft_foreground(_rect: TftWindowRect) -> bool {
+    false
 }
 
 #[cfg(target_os = "windows")]
@@ -73,18 +112,46 @@ pub fn is_tft_or_self_foreground(_rect: TftWindowRect) -> bool {
     false
 }
 
+/// Exclude an overlay/HUD window from Win32 BitBlt/DWM screen capture (`WDA_EXCLUDEFROMCAPTURE`,
+/// Windows 10 2004+) so our own windows never occlude OCR/CV pixels while staying visible on screen.
+#[cfg(target_os = "windows")]
+pub fn exclude_window_from_capture(raw_hwnd: *mut std::ffi::c_void) -> bool {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+    };
+    unsafe { SetWindowDisplayAffinity(HWND(raw_hwnd), WDA_EXCLUDEFROMCAPTURE).is_ok() }
+}
+
+#[cfg(not(target_os = "windows"))]
+#[allow(dead_code)]
+pub fn exclude_window_from_capture(_raw_hwnd: *mut std::ffi::c_void) -> bool {
+    false
+}
+
 #[cfg(target_os = "windows")]
 pub fn apply_win32_noactivate_clickthrough(raw_hwnd: *mut std::ffi::c_void) {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::UI::WindowsAndMessaging::{
-        GWL_EXSTYLE, GetWindowLongPtrW, SetWindowLongPtrW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+        GWL_EXSTYLE, GetWindowLongPtrW, HWND_TOPMOST, SWP_FRAMECHANGED, SWP_NOACTIVATE,
+        SWP_NOMOVE, SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos, WS_EX_NOACTIVATE,
         WS_EX_TRANSPARENT,
     };
     let hwnd = HWND(raw_hwnd);
     unsafe {
         let current = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
-        let flags = (WS_EX_LAYERED.0 | WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) as isize;
+        // Preserve Tauri/WebView2's layered alpha setup; enforce click-through, no-activate, and TOPMOST Z-order.
+        let flags = (WS_EX_TRANSPARENT.0 | WS_EX_NOACTIVATE.0) as isize;
         let _ = SetWindowLongPtrW(hwnd, GWL_EXSTYLE, current | flags);
+        let _ = SetWindowPos(
+            hwnd,
+            HWND_TOPMOST,
+            0,
+            0,
+            0,
+            0,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        );
     }
 }
 
@@ -93,10 +160,19 @@ fn is_standalone_game_exe(name: &str) -> bool {
     name.eq_ignore_ascii_case("TFTClient-Win64-Shipping.exe")
 }
 
+/// Return true only when a game client rect fills its monitor (Fullscreen / Borderless Fullscreen),
+/// allowing +/-4px DPI rounding tolerance while rejecting windowed clients.
+#[cfg(any(windows, test))]
+pub fn is_fullscreen_rect(win_w: u32, win_h: u32, mon_w: u32, mon_h: u32) -> bool {
+    mon_w >= 640 && mon_h >= 480 && win_w.abs_diff(mon_w) <= 4 && win_h.abs_diff(mon_h) <= 4
+}
+
 #[cfg(windows)]
 pub fn find_tft_client_rect() -> Option<TftWindowRect> {
     use windows::Win32::Foundation::{BOOL, CloseHandle, HWND, LPARAM, POINT, RECT};
-    use windows::Win32::Graphics::Gdi::ClientToScreen;
+    use windows::Win32::Graphics::Gdi::{
+        ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromWindow,
+    };
     use windows::Win32::System::Diagnostics::ToolHelp::{
         CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
     };
@@ -136,6 +212,16 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
             let width = (rect.right - rect.left).max(0) as u32;
             let height = (rect.bottom - rect.top).max(0) as u32;
             if width < 640 || height < 480 { return BOOL(1); }
+            let hmon = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
+            if hmon.is_invalid() { return BOOL(1); }
+            let mut mon_info = MONITORINFO {
+                cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+                ..Default::default()
+            };
+            if !GetMonitorInfoW(hmon, &mut mon_info).as_bool() { return BOOL(1); }
+            let mon_w = (mon_info.rcMonitor.right - mon_info.rcMonitor.left).max(0) as u32;
+            let mon_h = (mon_info.rcMonitor.bottom - mon_info.rcMonitor.top).max(0) as u32;
+            if !is_fullscreen_rect(width, height, mon_w, mon_h) { return BOOL(1); }
             let mut point = POINT { x: rect.left, y: rect.top };
             if !ClientToScreen(hwnd, &mut point).as_bool() { return BOOL(1); }
 
@@ -179,7 +265,7 @@ pub fn find_tft_client_rect() -> Option<TftWindowRect> {
 }
 
 #[cfg(target_os = "windows")]
-pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
+pub fn capture_client_rect(rect: TftWindowRect, capture_excluded: bool) -> anyhow::Result<RgbaImage> {
     use windows::Win32::Foundation::HWND;
     use windows::Win32::Graphics::Gdi::{
         BITMAPINFO, BITMAPINFOHEADER, BitBlt, CreateCompatibleBitmap, CreateCompatibleDC,
@@ -191,8 +277,15 @@ pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
     let w = i32::try_from(rect.width)?;
     let h = i32::try_from(rect.height)?;
 
-    anyhow::ensure!(is_tft_or_self_foreground(rect),
-        "TFT is not in the foreground; desktop pixels would be unreliable");
+    let foreground_ok = if capture_excluded {
+        is_tft_or_self_foreground(rect)
+    } else {
+        is_tft_foreground(rect)
+    };
+    anyhow::ensure!(
+        foreground_ok,
+        "TFT is not in the foreground; desktop pixels would be unreliable"
+    );
 
     unsafe {
         let mut buf = Vec::new();
@@ -272,7 +365,7 @@ pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
 }
 
 #[cfg(not(target_os = "windows"))]
-pub fn capture_client_rect(_rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
+pub fn capture_client_rect(_rect: TftWindowRect, _capture_excluded: bool) -> anyhow::Result<RgbaImage> {
     anyhow::bail!("Win32 BitBlt capture is only available on Windows")
 }
 
@@ -312,7 +405,7 @@ mod tests {
     }
 
     #[test]
-    fn spatial_hud_visibility_tracks_foreground_dock_and_active_items() {
+    fn spatial_hud_visibility_tracks_foreground_user_intent_and_active_items() {
         assert!(should_show_spatial_hud(DataSourceMode::Mock, true, false, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Mock, false, false, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Mock, true, false, false));
@@ -320,5 +413,18 @@ mod tests {
         assert!(!should_show_spatial_hud(DataSourceMode::Live, true, false, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Live, false, true, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Live, true, true, false));
+    }
+
+    #[test]
+    fn fullscreen_rect_guard_accepts_fullscreen_and_rejects_windowed() {
+        for (w, h) in [(1920, 1080), (2560, 1440), (1440, 900), (1024, 768), (2560, 1080)] {
+            assert!(is_fullscreen_rect(w, h, w, h));
+        }
+        assert!(is_fullscreen_rect(1916, 1076, 1920, 1080));
+        assert!(is_fullscreen_rect(1924, 1084, 1920, 1080));
+        assert!(!is_fullscreen_rect(1904, 1001, 1920, 1080));
+        assert!(!is_fullscreen_rect(1280, 720, 1920, 1080));
+        assert!(!is_fullscreen_rect(2560, 1440, 1920, 1080));
+        assert!(!is_fullscreen_rect(600, 400, 600, 400));
     }
 }

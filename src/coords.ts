@@ -1,5 +1,7 @@
 import type { HudCalibration, NormalizedRect } from "./types";
 
+export type HudAnchor = "center" | "left" | "right";
+
 function clamp(v: number, min: number, max: number): number {
   return Math.min(Math.max(v, min), max);
 }
@@ -24,6 +26,34 @@ export function adjustNormalizedRect(
   return { x, y, w, h };
 }
 
+/**
+ * Mirrors `crates/tft-core/src/coords.rs:NormalizedRect::to_pixel_rect_anchored`
+ * using TFT's linear height-scaled HUD layout (`scale = winH / 1080`).
+ */
+export function projectAnchoredRect(
+  rect: NormalizedRect,
+  cal: HudCalibration,
+  windowSize?: [number, number] | null,
+  anchor: HudAnchor = "center",
+): NormalizedRect {
+  const adj = adjustNormalizedRect(rect, cal);
+  if (!windowSize || windowSize[0] < 16 || windowSize[1] < 16) {
+    return adj;
+  }
+  const [winW, winH] = windowSize;
+  const scale = winH / 1080;
+  const wPx = adj.w * 1920 * scale;
+  const xPx =
+    anchor === "left"
+      ? adj.x * 1920 * scale
+      : anchor === "right"
+        ? winW - (1 - adj.x) * 1920 * scale
+        : winW * 0.5 + (adj.x * 1920 - 960) * scale;
+  const w = clamp(wPx / winW, 0.01, 1);
+  const x = clamp(xPx / winW, 0, 1 - w);
+  return { x, y: adj.y, w, h: adj.h };
+}
+
 export function rectToPercentStyle(rect: NormalizedRect): {
   left: string;
   top: string;
@@ -46,8 +76,9 @@ export function rectToPercentStyle(rect: NormalizedRect): {
 export function augmentOverlayStyle(
   titleRect: NormalizedRect,
   cal: HudCalibration,
+  windowSize?: [number, number] | null,
 ): { left: string; top: string; width: string } {
-  const adj = adjustNormalizedRect(titleRect, cal);
+  const adj = projectAnchoredRect(titleRect, cal, windowSize, "center");
   const width = clamp(adj.w + 0.036, 0.12, 0.24);
   const left = clamp(adj.x - (width - adj.w) / 2, 0.01, 0.99 - width);
   const top = clamp(adj.y + adj.h + 0.008, 0.05, 0.88);
@@ -66,8 +97,9 @@ export function augmentOverlayStyle(
 export function shopOverlayStyle(
   nameplateRect: NormalizedRect,
   cal: HudCalibration,
+  windowSize?: [number, number] | null,
 ): { left: string; top: string; width: string } {
-  const adj = adjustNormalizedRect(nameplateRect, cal);
+  const adj = projectAnchoredRect(nameplateRect, cal, windowSize, "center");
   const width = clamp(adj.w + 0.016, 0.06, 0.14);
   const left = clamp(adj.x - (width - adj.w) / 2, 0.01, 0.99 - width);
   const top = clamp(adj.y - 0.168, 0.5, Math.max(0.5, adj.y - 0.035));
@@ -87,15 +119,24 @@ export function defaultInspectPanelRect(): NormalizedRect {
   };
 }
 
+export function defaultItemBenchSlotRect(index: number): NormalizedRect {
+  return {
+    x: (314 - index * 5.5) / 1920,
+    y: (548 + index * 26) / 1080,
+    w: 36 / 1920,
+    h: 24 / 1080,
+  };
+}
+
 export function defaultBoardHexRect(index: number): NormalizedRect {
   const row = Math.floor(index / 7);
   const col = index % 7;
   const stagger = row % 2 === 1 ? 58 : 0;
   return {
     x: (532 + col * 116 + stagger) / 1920,
-    y: (428 + row * 82) / 1080,
+    y: (342 + row * 78) / 1080,
     w: 86 / 1920,
-    h: 56 / 1080,
+    h: 58 / 1080,
   };
 }
 
@@ -107,9 +148,10 @@ export function defaultBoardHexRect(index: number): NormalizedRect {
 export function boardHexOverlayStyle(
   index: number,
   cal: HudCalibration,
+  windowSize?: [number, number] | null,
 ): { left: string; top: string } {
   const raw = cal.boardHexes?.[index] ?? defaultBoardHexRect(index);
-  const adj = adjustNormalizedRect(raw, cal);
+  const adj = projectAnchoredRect(raw, cal, windowSize, "center");
   const cx = clamp(adj.x + adj.w / 2, 0.04, 0.96);
   const top = clamp(adj.y + adj.h + 0.003, 0.1, 0.92);
   return {

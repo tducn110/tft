@@ -1,8 +1,16 @@
 use crate::types::{
     HudCalibration, NormalizedRect, default_augment_slots, default_bench_slots,
-    default_board_hexes, default_inspect_panel, default_trait_panel,
+    default_board_hexes, default_inspect_panel, default_item_bench_slots, default_trait_panel,
 };
 use image::{RgbaImage, imageops};
+
+/// Horizontal layout anchor used by TFT's height-scaled HUD across aspect ratios.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HudAnchor {
+    Center,
+    Left,
+    Right,
+}
 
 impl NormalizedRect {
     pub const fn new(x: f32, y: f32, w: f32, h: f32) -> Self {
@@ -50,6 +58,40 @@ impl NormalizedRect {
         let h = h.min(img_h - y);
         (w > 0 && h > 0).then_some((x, y, w, h))
     }
+
+    /// Project 16:9 normalized coords onto any fullscreen aspect ratio via linear height scaling (`H / 1080`).
+    pub fn to_pixel_rect_anchored(
+        &self,
+        img_w: u32,
+        img_h: u32,
+        anchor: HudAnchor,
+    ) -> Option<(u32, u32, u32, u32)> {
+        const REF_W: f32 = 1920.0;
+        const REF_H: f32 = 1080.0;
+        if img_w < 16 || img_h < 16 || !self.is_valid() {
+            return None;
+        }
+        let scale = img_h as f32 / REF_H;
+        let raw_x = match anchor {
+            HudAnchor::Center => img_w as f32 * 0.5 + (self.x * REF_W - REF_W * 0.5) * scale,
+            HudAnchor::Left => self.x * REF_W * scale,
+            HudAnchor::Right => img_w as f32 - (1.0 - self.x) * REF_W * scale,
+        };
+        let raw_y = self.y * img_h as f32;
+        let raw_w = self.w * REF_W * scale;
+        let raw_h = self.h * img_h as f32;
+
+        let x = raw_x.round().max(0.0) as u32;
+        let y = raw_y.round().max(0.0) as u32;
+        let w = raw_w.round().max(1.0) as u32;
+        let h = raw_h.round().max(1.0) as u32;
+
+        let x = x.min(img_w - 1);
+        let y = y.min(img_h - 1);
+        let w = w.min(img_w - x);
+        let h = h.min(img_h - y);
+        (w > 0 && h > 0).then_some((x, y, w, h))
+    }
 }
 
 impl HudCalibration {
@@ -66,6 +108,7 @@ impl HudCalibration {
             .chain(&self.augment_slots)
             .chain(&self.board_hexes)
             .chain(&self.bench_slots)
+            .chain(&self.item_bench_slots)
         {
             anyhow::ensure!(rect.is_valid(), "OCR rectangles must have positive size and fit within [0, 1]");
         }
@@ -99,6 +142,7 @@ impl Default for HudCalibration {
             bench_slots: default_bench_slots(),
             trait_panel: default_trait_panel(),
             inspect_panel: default_inspect_panel(),
+            item_bench_slots: default_item_bench_slots(),
         }
     }
 }
@@ -107,6 +151,18 @@ impl Default for HudCalibration {
 pub fn crop_region(frame: &RgbaImage, rect: NormalizedRect, cal: &HudCalibration) -> Option<RgbaImage> {
     let adj = rect.adjusted(cal)?;
     let (x, y, w, h) = adj.to_pixel_rect(frame.width(), frame.height())?;
+    Some(imageops::crop_imm(frame, x, y, w, h).to_image())
+}
+
+/// Crop a HUD region using linear height-anchored projection (`H / 1080`) for `Center`, `Left`, or `Right` panels.
+pub fn crop_region_anchored(
+    frame: &RgbaImage,
+    rect: NormalizedRect,
+    cal: &HudCalibration,
+    anchor: HudAnchor,
+) -> Option<RgbaImage> {
+    let adj = rect.adjusted(cal)?;
+    let (x, y, w, h) = adj.to_pixel_rect_anchored(frame.width(), frame.height(), anchor)?;
     Some(imageops::crop_imm(frame, x, y, w, h).to_image())
 }
 
@@ -141,10 +197,31 @@ mod tests {
         // Right-side 8-player inspect column must stay clear of board, bench, and shop crops.
         let (ix, iy, iw, ih) = cal.inspect_panel.to_pixel_rect(1920, 1080).unwrap();
         assert_eq!((ix, iy, iw, ih), (1680, 188, 224, 596));
-        for other in cal.board_hexes.iter().chain(&cal.bench_slots).chain(&cal.shop_slots) {
+        for other in cal
+            .board_hexes
+            .iter()
+            .chain(&cal.bench_slots)
+            .chain(&cal.shop_slots)
+            .chain(&cal.item_bench_slots)
+        {
             let (ox, oy, ow, oh) = other.to_pixel_rect(1920, 1080).unwrap();
             let overlaps = ix < ox + ow && ox < ix + iw && iy < oy + oh && oy < iy + ih;
             assert!(!overlaps, "inspect_panel must not overlap {:?}", (ox, oy, ow, oh));
+        }
+        // Item bench slots must fit inside 1080p bounds without overlapping board, bench, traits, or level.
+        for item_rect in &cal.item_bench_slots {
+            let (bx, by, bw, bh) = item_rect.to_pixel_rect(1920, 1080).unwrap();
+            assert!(bw >= 20 && bh >= 20 && bx + bw <= 1920 && by + bh <= 1080);
+            for other in cal
+                .board_hexes
+                .iter()
+                .chain(&cal.bench_slots)
+                .chain(&[cal.trait_panel, cal.level])
+            {
+                let (ox, oy, ow, oh) = other.to_pixel_rect(1920, 1080).unwrap();
+                let overlaps = bx < ox + ow && ox < bx + bw && by < oy + oh && oy < by + bh;
+                assert!(!overlaps, "item_bench must not overlap {:?}", (ox, oy, ow, oh));
+            }
         }
     }
 
@@ -166,5 +243,32 @@ mod tests {
         let cropped = crop_region(&img, cal.shop_slots[2], &cal).expect("crop ok");
         assert!(cropped.width() > 160);
         assert!(cropped.height() >= 35);
+    }
+
+    #[test]
+    fn anchored_projection_matches_16_9_and_scales_linearly_on_non_16_9_fullscreen() {
+        let cal = HudCalibration::default();
+        // Exact match with stretch to_pixel_rect on all 16:9 resolutions.
+        for (w, h) in [(1280, 720), (1600, 900), (1920, 1080), (2560, 1440)] {
+            for rect in [cal.stage, cal.gold, cal.level, cal.shop_slots[0], cal.shop_slots[2], cal.augment_slots[1]] {
+                assert_eq!(rect.to_pixel_rect_anchored(w, h, HudAnchor::Center), rect.to_pixel_rect(w, h));
+            }
+            assert_eq!(cal.trait_panel.to_pixel_rect_anchored(w, h, HudAnchor::Left), cal.trait_panel.to_pixel_rect(w, h));
+            assert_eq!(cal.inspect_panel.to_pixel_rect_anchored(w, h, HudAnchor::Right), cal.inspect_panel.to_pixel_rect(w, h));
+        }
+
+        // Ground truth on 4:3 (1024x768, scale = 768/1080 = 0.7111) and 16:10 (1440x900, scale = 900/1080 = 0.8333)
+        let (x_lvl_43, y_lvl_43, w_lvl_43, _) = cal.level.to_pixel_rect_anchored(1024, 768, HudAnchor::Center).unwrap();
+        assert!(x_lvl_43.abs_diff(14) <= 2 && y_lvl_43.abs_diff(626) <= 2 && w_lvl_43.abs_diff(68) <= 2);
+        let (x_s0_1610, _, w_s0_1610, _) = cal.shop_slots[0].to_pixel_rect_anchored(1440, 900, HudAnchor::Center).unwrap();
+        assert!(x_s0_1610.abs_diff(322) <= 2 && w_s0_1610.abs_diff(112) <= 2);
+
+        // 21:9 (2560x1080, scale = 1.0): centered HUD keeps 1080p widths and shifts right by +320px; left/right stay pinned to edges.
+        let (x_s0_219, y_s0_219, w_s0_219, h_s0_219) = cal.shop_slots[0].to_pixel_rect_anchored(2560, 1080, HudAnchor::Center).unwrap();
+        assert_eq!((x_s0_219, y_s0_219, w_s0_219, h_s0_219), (802, 1039, 134, 29));
+        let (x_tr_219, _, w_tr_219, _) = cal.trait_panel.to_pixel_rect_anchored(2560, 1080, HudAnchor::Left).unwrap();
+        assert_eq!((x_tr_219, w_tr_219), (18, 184));
+        let (x_ins_219, _, w_ins_219, _) = cal.inspect_panel.to_pixel_rect_anchored(2560, 1080, HudAnchor::Right).unwrap();
+        assert_eq!((x_ins_219, w_ins_219), (2320, 224));
     }
 }

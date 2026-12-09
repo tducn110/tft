@@ -16,6 +16,8 @@ export interface DecisionWorkspaceProps {
   normalized: NormalizedGameState;
   statusMsg: string | null;
   riotSyncing: boolean;
+  bagComponents?: string[];
+  craftableItems?: { id: string; name: string; isBis: boolean }[];
   onOpenOpponents: () => void;
   onOpenRiotPanel: () => void;
   onSyncRiot: () => void;
@@ -28,6 +30,8 @@ export default function DecisionWorkspace({
   normalized,
   statusMsg,
   riotSyncing,
+  bagComponents = [],
+  craftableItems = [],
   onOpenOpponents,
   onOpenRiotPanel,
   onSyncRiot,
@@ -40,10 +44,10 @@ export default function DecisionWorkspace({
       deriveDecisionRecommendations(
         snapshot,
         snapshot.pinnedComp,
-        { opponentEntries: mergedOpponents },
+        { opponentEntries: mergedOpponents, bagComponents, craftableItems },
         { statusMsg, opponentEntries: mergedOpponents },
       ),
-    [snapshot, mergedOpponents, statusMsg],
+    [snapshot, mergedOpponents, bagComponents, craftableItems, statusMsg],
   );
 
   const visibleRecs = useMemo(

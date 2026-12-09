@@ -148,3 +148,14 @@ test("computeTacticsStats aggregates KPIs, placement histogram, active traits on
   assert.equal(stats.itemStats.length, 1);
   assert.equal(stats.itemStats[0].games, 2);
 });
+
+test("computeTacticsStats skips incomplete records with invalid placement (0 or >8)", () => {
+  const valid = makeMatch("VN2_VALID", 3);
+  const corrupt = makeMatch("VN2_ZERO", 0);
+  const outOfRange = makeMatch("VN2_NINE", 9);
+  const stats = computeTacticsStats([valid, corrupt, outOfRange], "tducn#2111", catalog);
+  assert.equal(stats.matchedGames, 1);
+  assert.equal(stats.summary.games, 1);
+  assert.equal(stats.summary.avgPlacement, 3);
+  assert.equal(stats.summary.winCount, 0);
+});

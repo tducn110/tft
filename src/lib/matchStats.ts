@@ -141,9 +141,9 @@ export function computeTacticsStats(
 
   for (const match of matches) {
     const p = findTargetParticipant(match, targetPuuidOrRiotId);
-    if (!p) continue;
+    if (!p || !Number.isFinite(p.placement) || p.placement < 1 || p.placement > 8) continue;
     games += 1;
-    const place = Math.max(1, Math.min(8, Math.round(p.placement)));
+    const place = Math.round(p.placement);
     const isTop4 = place <= 4;
     const isWin = place === 1;
     placeSum += place;

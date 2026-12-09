@@ -33,7 +33,7 @@ const norm = (v: string) =>
 export function rankPivots(comps: MetaComp[], input: Inputs) {
   const champions = new Set(input.champions);
   const items = new Set(input.items);
-  const augments = new Set(input.augments);
+  const augSet = new Set(input.augments.map(norm));
   return comps
     .map((comp) => {
       const core = new Set(comp.coreUnits.map((unit) => unit.apiName.toLowerCase()));
@@ -42,7 +42,11 @@ export function rankPivots(comps: MetaComp[], input: Inputs) {
       const coreMatches = [...champions].filter((id) => core.has(id));
       const earlyMatches = [...champions].filter((id) => !core.has(id) && early.has(id));
       const itemMatches = [...items].filter((id) => bestItems.has(id));
-      const augmentMatches = [...augments].filter((name) => comp.augments.includes(name));
+      const seenAug = new Set<string>();
+      const augmentMatches = comp.augments.filter((name) => {
+        const k = norm(name);
+        return augSet.has(k) && !seenAug.has(k) && Boolean(seenAug.add(k));
+      });
       const score = 2 * (coreMatches.length + itemMatches.length + augmentMatches.length) + earlyMatches.length;
       return {
         comp,
@@ -128,20 +132,26 @@ export interface PivotFinderProps {
   seenChampionsInMatch?: string[];
   liveAugments?: string[];
   liveShopUnits?: string[];
+  liveItems?: string[];
   onResetMatchSeen?: () => void;
 }
 
 export default function PivotFinder({
   catalog, onPin, defaultOpen = false,
   liveBoardUnits = [], liveTraits = [], seenChampionsInMatch = [],
-  liveAugments = [], liveShopUnits = [], onResetMatchSeen,
+  liveAugments = [], liveShopUnits = [], liveItems = [], onResetMatchSeen,
 }: PivotFinderProps) {
   const [input, setInput] = useState<Inputs>({ champions: [], items: [], augments: [] });
   const [autoSync, setAutoSync] = useState(true);
   const [syncNote, setSyncNote] = useState<string | null>(null);
 
-  const { choices, names, championByApi } = useMemo(() => {
+  const { choices, names, championByApi, minBpByTrait } = useMemo(() => {
     const cByApi = new Map<string, ChampionInfo>();
+    const minBp = new Map<string, number>();
+    for (const tr of catalog.traits) {
+      const active = tr.breakpoints.filter((n) => n > 0);
+      if (active.length) minBp.set(norm(tr.name), Math.min(...active));
+    }
     const championChoices = catalog.champions.map((ch) => {
       cByApi.set(ch.id.toLowerCase(), ch);
       return { id: ch.id.toLowerCase(), label: `${ch.name} · ${ch.cost}v · ${ch.traits.join(" / ")}`, shortLabel: ch.name };
@@ -157,34 +167,31 @@ export default function PivotFinder({
       .map((name) => ({ id: name, label: name, shortLabel: name }));
     const grouped = { champions: championChoices, items: itemChoices, augments: augmentChoices };
     const labelMap = new Map(Object.values(grouped).flat().map(({ id, shortLabel }) => [id, shortLabel]));
-    return { choices: grouped, names: labelMap, championByApi: cByApi };
+    return { choices: grouped, names: labelMap, championByApi: cByApi, minBpByTrait: minBp };
   }, [catalog]);
 
   const boardIds = useMemo(() => [...new Set(liveBoardUnits.map((u) => u.apiName.toLowerCase()))], [liveBoardUnits]);
   const seenIds = useMemo(() => [...new Set([...seenChampionsInMatch, ...liveShopUnits].map((id) => id.toLowerCase()))], [seenChampionsInMatch, liveShopUnits]);
-  const traitNames = useMemo(() => [...new Set(liveTraits.map((t) => t.name).filter(Boolean))], [liveTraits]);
-  const hasLiveSignals = boardIds.length > 0 || seenIds.length > 0 || traitNames.length > 0 || liveAugments.length > 0;
+  const traitNames = useMemo(() => [...new Set(liveTraits.filter((t) => {
+    if (!t.name) return false;
+    const minBp = minBpByTrait.get(norm(t.name));
+    return minBp !== undefined ? t.count !== null && t.count >= minBp : t.count === null || t.count > 0;
+  }).map((t) => t.name))], [liveTraits, minBpByTrait]);
+  const itemIds = useMemo(() => [...new Set(liveItems)], [liveItems]);
+  const hasLiveSignals = boardIds.length > 0 || seenIds.length > 0 || traitNames.length > 0 || liveAugments.length > 0 || itemIds.length > 0;
 
-  const results = useMemo(
-    () =>
-      rankPivotsWithContext(
-        catalog.comps,
-        {
-          boardChampions: autoSync ? boardIds : [],
-          seenChampions: autoSync ? seenIds : [],
-          manualChampions: input.champions,
-          traits: autoSync ? traitNames : [],
-          items: input.items,
-          augments: autoSync ? [...liveAugments, ...input.augments] : input.augments,
-        },
-        championByApi,
-      ),
-    [catalog.comps, autoSync, boardIds, seenIds, traitNames, liveAugments, input, championByApi],
-  );
+  const results = useMemo(() => rankPivotsWithContext(catalog.comps, {
+    boardChampions: autoSync ? boardIds : [],
+    seenChampions: autoSync ? seenIds : [],
+    manualChampions: input.champions,
+    traits: autoSync ? traitNames : [],
+    items: autoSync ? [...new Set([...itemIds, ...input.items])] : input.items,
+    augments: autoSync ? [...liveAugments, ...input.augments] : input.augments,
+  }, championByApi), [catalog.comps, autoSync, boardIds, seenIds, traitNames, itemIds, liveAugments, input, championByApi]);
 
   const groups: [Kind, string][] = [["champions", "Tướng đang có"], ["items", "Đồ đã ghép"], ["augments", "Lõi đã chọn"]];
   const manualCount = input.champions.length + input.items.length + input.augments.length;
-  const effectiveCount = manualCount + (autoSync ? boardIds.length + seenIds.length + traitNames.length + liveAugments.length : 0);
+  const effectiveCount = manualCount + (autoSync ? boardIds.length + seenIds.length + traitNames.length + itemIds.length + liveAugments.length : 0);
 
   function syncNowFromOcr() {
     if (!hasLiveSignals) { setSyncNote("Chưa có dữ liệu OCR từ trận đấu để đồng bộ."); return; }

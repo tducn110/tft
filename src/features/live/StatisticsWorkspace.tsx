@@ -229,9 +229,32 @@ export default function StatisticsWorkspace({
 
       {subTab === "items" && (
         <div className="space-y-2.5">
-          <div className="ctrl-surface flex flex-wrap items-center gap-2 px-3 py-2">
-            <DataStatusBadge status="manual" />
-            <span className="text-[12px] text-[#29262A]">Riot Live API & OCR không đọc kho trang bị. Túi mảnh đồ nhập thủ công bên dưới đồng bộ trực tiếp với Thư viện đội hình.</span>
+          <div className="ctrl-surface flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <DataStatusBadge
+                status={normalized.board.observedItems.length > 0 || normalized.board.itemBenchCount > 0 ? normalized.board.status : "manual"}
+                label={
+                  normalized.board.itemBenchCount > 0
+                    ? `Overlay CV: ${normalized.board.itemBenchCount}/10 ô khay đồ`
+                    : "Nhập thủ công"
+                }
+              />
+              <span className="text-[12px] text-[#29262A]">
+                {normalized.board.observedItems.length > 0
+                  ? `OCR vừa soi thấy: ${normalized.board.observedItems.map((i) => i.name).join(", ")}.`
+                  : "Overlay đếm số mảnh trên khay bên trái và đọc tên đồ khi bạn soi tướng; nhập thêm mảnh bên dưới để tra công thức ghép."}
+              </span>
+            </div>
+            {normalized.board.observedItems.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1">
+                {normalized.board.observedItems.slice(0, 6).map((it) => (
+                  <span key={it.id} className="inline-flex items-center gap-1 rounded-[4px] border border-[#DEDADD] bg-[#F5F3F0] px-1.5 py-0.5 text-[11px] font-medium text-[#191719]">
+                    <AssetIcon src={it.iconUrl || itemById.get(it.id)?.iconUrl} name={it.name} size="xs" rounded="sm" />
+                    <span>{it.name}</span>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           {catalog ? <ItemsTab {...itemsTabProps} /> : <EmptyState title="Đang tải danh mục trang bị..." status="missing" compact />}
         </div>
@@ -283,7 +306,13 @@ export default function StatisticsWorkspace({
               const scout = scoutById.get(opp.id);
               const metaParts = [
                 opp.lobbySource ? (opp.isSelf ? "Bạn" : opp.isDead ? "Bị loại" : "Đang sống") : null,
-                opp.lobbySource ? (opp.lobbySource === "live_api" ? "Live API" : "Riot API") : null,
+                opp.lobbySource
+                  ? opp.lobbySource === "live_api"
+                    ? "Live API"
+                    : opp.lobbySource === "ocr_sidebar"
+                      ? "Overlay OCR"
+                      : "Riot API"
+                  : null,
                 scout?.lastUpdatedRound ? `Vòng ${scout.lastUpdatedRound}` : null,
                 scout?.units.length ? `${scout.units.length} tướng soi` : null,
                 opp.note || null,

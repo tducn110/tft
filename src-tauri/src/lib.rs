@@ -1,25 +1,34 @@
-mod win_overlay;
+mod riot_state;
 #[allow(dead_code)]
 mod state_cache;
-use state_cache::StateCache;
+mod win_overlay;
+mod window_manager;
 
-use serde::{Deserialize, Serialize};
-use std::path::{Path, PathBuf};
+use riot_state::{
+    RiotPlayerConfig, data_dir, load_match_history_cache, load_riot_player_config,
+    match_history_cache_path, merge_ocr_sidebar_lobby, merge_player_identity,
+    riot_player_config_path,
+};
+use serde::Serialize;
+use state_cache::StateCache;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Emitter, LogicalSize, Manager, PhysicalPosition, PhysicalSize, State};
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
 use tft_core::{
-    AugmentChoiceState, AugmentInfo, BoardState, ChampionInfo, DEFAULT_PLATFORM, DEFAULT_RIOT_ID,
-    DataSourceMode, HudCalibration, ItemInfo, LcuDetectedPlayer, LiveApiPoll, LiveGameState,
-    MatchHistoryPayload, MetaComp, OverlaySnapshot, PlayerIdentity, PlayerIdentitySource,
-    RiotApiClient, RiotApiSyncResult, RiotLiveApiClient, ShopSlotState, TftCatalog, TftOcrEngine,
-    TraitInfo, advise_economy, annotate_augments, annotate_shop, build_augment_slots,
-    build_board_state, build_shop_slots, detect_lcu_player, evaluate_board_positioning,
-    normalize_platform, parse_riot_id, roll_odds_for_level, save_json_atomic,
-    scan_board_and_bench_cv, suggest_comps, sync_latest_dataset,
+    AugmentChoiceState, AugmentInfo, BoardIdentityContext, BoardState, ChampionInfo,
+    DEFAULT_RIOT_ID, DataSourceMode, HudCalibration, ItemInfo, LcuDetectedPlayer, LiveApiPoll,
+    LiveGameState, MatchHistoryPayload, MetaComp, OverlaySnapshot, PlayerIdentity,
+    PlayerIdentitySource, RiotApiClient, RiotApiSyncResult, RiotLiveApiClient, ShopSlotState,
+    TftCatalog, TftOcrEngine, TraitInfo, advise_economy, annotate_augments, annotate_shop,
+    build_augment_slots, build_board_state_with_identity, build_shop_slots,
+    detect_augment_modal_cv, detect_lcu_player, evaluate_board_positioning, normalize_platform,
+    parse_lobby_sidebar_text, parse_riot_id, resolve_cursor_slot, roll_odds_for_level,
+    save_json_atomic, scan_board_and_bench_cv, scan_item_bench_cv, suggest_comps,
+    sync_latest_dataset,
+};
+use window_manager::{
+    apply_click_through, configure_spatial_hud, hide_overlay_windows, log_window_error,
+    setup_tray_and_shortcuts, sync_spatial_hud,
 };
 
 #[derive(Debug, Clone, Serialize)]
@@ -56,57 +65,6 @@ pub struct OcrDiagnostic {
     pub message: String,
 }
 
-fn default_riot_id_string() -> String {
-    DEFAULT_RIOT_ID.to_string()
-}
-
-fn default_platform_string() -> String {
-    DEFAULT_PLATFORM.to_string()
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RiotPlayerConfig {
-    #[serde(default = "default_riot_id_string")]
-    riot_id: String,
-    #[serde(default = "default_platform_string")]
-    region: String,
-    #[serde(default)]
-    api_key: Option<String>,
-}
-
-impl Default for RiotPlayerConfig {
-    fn default() -> Self {
-        Self {
-            riot_id: DEFAULT_RIOT_ID.to_string(),
-            region: DEFAULT_PLATFORM.to_string(),
-            api_key: None,
-        }
-    }
-}
-
-impl RiotPlayerConfig {
-    fn effective_api_key(&self) -> Option<String> {
-        self.api_key
-            .as_deref()
-            .map(str::trim)
-            .filter(|s| !s.is_empty())
-            .map(str::to_string)
-            .or_else(|| {
-                std::env::var("RIOT_API_KEY")
-                    .ok()
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-            })
-    }
-
-    fn has_riot_api_access(&self) -> bool {
-        self.effective_api_key().is_some()
-            || std::env::var("TFT_RIOT_PROXY_URL").ok().is_some_and(|url| !url.trim().is_empty())
-            || option_env!("TFT_RIOT_PROXY_URL").is_some_and(|url| !url.trim().is_empty())
-    }
-}
-
 pub struct AppState {
     catalog: Arc<RwLock<TftCatalog>>,
     live_api: Option<RiotLiveApiClient>,
@@ -123,11 +81,13 @@ pub struct AppState {
     match_sync_lock: Arc<tokio::sync::Mutex<()>>,
     pinned_slug: Mutex<Option<String>>,
     calibration: HudCalibration,
-    click_through: AtomicBool,
-    debug_boxes: AtomicBool,
-    board_guide: AtomicBool,
-    reattach: AtomicBool,
-    force_augment_scan: AtomicBool,
+    pub(crate) click_through: AtomicBool,
+    pub(crate) debug_boxes: AtomicBool,
+    pub(crate) board_guide: AtomicBool,
+    pub(crate) overlays_hidden: AtomicBool,
+    pub(crate) capture_excluded: AtomicBool,
+    pub(crate) force_augment_scan: AtomicBool,
+    pub(crate) poll_wake: Arc<tokio::sync::Notify>,
 }
 
 impl AppState {
@@ -135,7 +95,6 @@ impl AppState {
         let dataset_path = data_dir().join("dataset_vi.json");
         let catalog = TftCatalog::load_with_override(Some(&dataset_path))
             .expect("bundled TFT Set 19 dataset must load");
-        // Always use built-in standard 16:9 / 1920x1080 TFT coordinates (no stale manual overrides).
         let calibration = HudCalibration::default();
         let riot_config = load_riot_player_config(&riot_player_config_path());
         let match_history = load_match_history_cache(&match_history_cache_path());
@@ -144,11 +103,13 @@ impl AppState {
         let ocr_clone = Arc::clone(&ocr_engine);
         std::thread::spawn(move || {
             let res = TftOcrEngine::new().map_err(|e| e.to_string());
+            match &res {
+                Ok(engine) => window_manager::log_window_error("ocr_init", engine.backend_label()),
+                Err(err) => window_manager::log_window_error("ocr_init_err", err),
+            }
             let _ = ocr_clone.set(res);
         });
 
-        // Always start in Live mode on all operating systems (Demo/Mock mode removed from runtime).
-        let initial = LiveGameState::disconnected();
         Self {
             catalog: Arc::new(RwLock::new(catalog)),
             live_api: RiotLiveApiClient::new().ok(),
@@ -159,7 +120,7 @@ impl AppState {
             match_history: Mutex::new(match_history),
             lcu_player: Mutex::new(None),
             ocr_engine,
-            state_cache: StateCache::new(initial),
+            state_cache: StateCache::new(LiveGameState::disconnected()),
             sync_lock: Arc::new(tokio::sync::Mutex::new(())),
             riot_sync_lock: Arc::new(tokio::sync::Mutex::new(())),
             match_sync_lock: Arc::new(tokio::sync::Mutex::new(())),
@@ -168,8 +129,10 @@ impl AppState {
             click_through: AtomicBool::new(false),
             debug_boxes: AtomicBool::new(false),
             board_guide: AtomicBool::new(true),
-            reattach: AtomicBool::new(false),
+            overlays_hidden: AtomicBool::new(false),
+            capture_excluded: AtomicBool::new(false),
             force_augment_scan: AtomicBool::new(false),
+            poll_wake: Arc::new(tokio::sync::Notify::new()),
         }
     }
 
@@ -208,7 +171,7 @@ impl AppState {
         }
     }
 
-    fn build_snapshot(&self) -> OverlaySnapshot {
+    pub(crate) fn build_snapshot(&self) -> OverlaySnapshot {
         let mut game_state = self.state_cache.snapshot();
         {
             let config = self.riot_config.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -219,7 +182,8 @@ impl AppState {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
-            let api_key_configured = config.has_riot_api_access();
+            let api_access_mode = config.api_access_mode();
+            let api_key_configured = api_access_mode != "none";
             merge_player_identity(
                 &mut game_state,
                 &config,
@@ -227,6 +191,7 @@ impl AppState {
                 synced.as_ref(),
                 status_msg.as_deref(),
                 api_key_configured,
+                api_access_mode,
             );
         }
 
@@ -256,7 +221,7 @@ impl AppState {
                 pinned_comp.as_ref(),
             );
         }
-        if actionable {
+        if game_state.hp != Some(0) {
             if let Some(ref comp) = pinned_comp {
                 game_state.board.positioning =
                     Some(evaluate_board_positioning(&game_state.board, comp, &catalog));
@@ -315,16 +280,84 @@ impl AppState {
 
         let prev_state = self.state_cache.snapshot();
         let mut board = BoardState::default();
+        let mut sidebar_players: Vec<(String, Option<u8>)> = Vec::new();
+        let capture_excluded = self.capture_excluded.load(Ordering::Relaxed);
+        let live_gold = live_snap.as_ref().and_then(|s| s.gold);
+        let live_level = live_snap.as_ref().and_then(|s| s.level);
+        let live_round = live_snap
+            .as_ref()
+            .map(|s| s.estimated_round)
+            .filter(|r| r.is_valid());
         if let Some(rect) = win_rect {
-            if let Ok(frame) = win_overlay::capture_client_rect(rect) {
-                let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&frame, cal);
+            let cursor = resolve_cursor_slot(win_overlay::cursor_in_client(rect), cal);
+            if let Ok(frame) = win_overlay::capture_client_rect(rect, capture_excluded) {
                 if let Some(Ok(engine)) = self.ocr_engine.get() {
                     let forced = self.force_augment_scan.swap(false, Ordering::Relaxed);
-                    if let Ok(ocr_res) = engine.scan_live_frame(&frame, cal, forced) {
+                    let modal_cv = detect_augment_modal_cv(&frame, cal);
+                    let had_augments = !prev_state.augments.is_empty();
+
+                    // Fast real-time Augment path: when 3 augment cards appear (via CV banner check,
+                    // user F8/button trigger, or active modal reroll), scan ONLY the 3 augment crops
+                    // and short-circuit heavy board/shop OCR so the HUD reacts in <100ms.
+                    if forced || modal_cv || had_augments {
+                        if let Ok(aug_res) = engine.scan_augments_fast(&frame, cal) {
+                            let catalog = self.catalog.read().unwrap_or_else(|e| e.into_inner());
+                            let fast_augments = build_augment_slots(&aug_res.augment_texts, &catalog);
+                            if !fast_augments.is_empty() {
+                                let live_connected = live_snap.is_some();
+                                let mut player = PlayerIdentity::pinned_default();
+                                let mut lobby_players = prev_state.lobby_players.clone();
+                                if let Some(ref snap) = live_snap {
+                                    player.source = PlayerIdentitySource::LiveClientApi;
+                                    player.riot_id = snap.active_player_name.clone();
+                                    lobby_players = snap.lobby_players.clone();
+                                }
+                                return LiveGameState {
+                                    source: DataSourceMode::Live,
+                                    connected: true,
+                                    live_api_connected: live_connected,
+                                    ocr_active: true,
+                                    window_attached: true,
+                                    window_size: Some((rect.width, rect.height)),
+                                    game_time_secs: live_snap
+                                        .as_ref()
+                                        .map(|s| s.game_time_secs)
+                                        .unwrap_or(prev_state.game_time_secs),
+                                    round: if prev_state.round.is_valid() {
+                                        prev_state.round
+                                    } else {
+                                        live_round.unwrap_or_default()
+                                    },
+                                    gold: live_gold.or(prev_state.gold),
+                                    hp: live_snap.as_ref().and_then(|s| s.hp).or(prev_state.hp),
+                                    level: live_level.or(prev_state.level),
+                                    shop: prev_state.shop,
+                                    augments: fast_augments,
+                                    board: prev_state.board,
+                                    ocr_latency_ms: aug_res.latency_ms,
+                                    player,
+                                    lobby_players,
+                                };
+                            }
+                        } else if forced {
+                            self.force_augment_scan.store(true, Ordering::Relaxed);
+                        }
+                    }
+
+                    let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&frame, cal);
+                    let item_bench_count = scan_item_bench_cv(&frame, cal);
+                    if let Ok(ocr_res) = engine.scan_live_frame_with_opts(
+                        &frame,
+                        cal,
+                        forced,
+                        live_gold.is_none(),
+                        live_level.is_none(),
+                    ) {
                         ocr_active = ocr_res.round.is_some()
                             || ocr_res.gold.is_some()
                             || ocr_res.level.is_some()
                             || !cv_hexes.is_empty()
+                            || item_bench_count > 0
                             || ocr_res.shop_texts.iter().any(|s| !s.trim().is_empty());
                         ocr_round = ocr_res.round;
                         ocr_gold = ocr_res.gold;
@@ -333,35 +366,54 @@ impl AppState {
                         let catalog = self.catalog.read().unwrap_or_else(|e| e.into_inner());
                         shop_slots = build_shop_slots(&ocr_res.shop_texts, &catalog);
                         augments = build_augment_slots(&ocr_res.augment_texts, &catalog);
-                        let same_round = ocr_round.is_some() && ocr_round == Some(prev_state.round);
-                        board = build_board_state(
-                            Some(&prev_state.board),
+                        let effective_round = ocr_round.or(live_round);
+                        let same_round = effective_round.is_some()
+                            && effective_round == Some(prev_state.round);
+                        let is_new_match = effective_round
+                            .is_some_and(|r| r.stage == 1 && prev_state.round.stage >= 2);
+                        let identity_ctx = BoardIdentityContext {
+                            prev_board: Some(&prev_state.board),
+                            prev_shop: &prev_state.shop,
+                            curr_shop: &shop_slots,
+                            prev_gold: prev_state.gold,
+                            curr_gold: ocr_gold.or(live_gold),
+                            cursor,
                             same_round,
+                            preserve_board_on_transition: prev_state.connected && !is_new_match,
+                        };
+                        board = build_board_state_with_identity(
                             cv_hexes,
                             cv_bench,
                             &ocr_res.trait_text,
                             &ocr_res.inspect_text,
+                            &identity_ctx,
                             &catalog,
                         );
+                        board.item_bench_count = item_bench_count;
+                        sidebar_players = parse_lobby_sidebar_text(&ocr_res.inspect_text, &catalog);
                         ocr_active = ocr_active
                             || !board.bench_slots.is_empty()
                             || !board.observed_traits.is_empty()
-                            || board.inspected_unit.is_some();
+                            || !board.observed_items.is_empty()
+                            || board.inspected_unit.is_some()
+                            || !sidebar_players.is_empty();
                     } else if forced {
                         self.force_augment_scan.store(true, Ordering::Relaxed);
                     }
                 } else {
+                    let (cv_hexes, cv_bench) = scan_board_and_bench_cv(&frame, cal);
                     board.occupied_hexes = cv_hexes;
                     board.bench_slots = cv_bench;
+                    board.item_bench_count = scan_item_bench_cv(&frame, cal);
                 }
             }
         }
 
         let live_connected = live_snap.is_some();
         let game_time_secs = live_snap.as_ref().map(|s| s.game_time_secs).unwrap_or(0.0);
-        let round = ocr_round.unwrap_or_default();
-        let gold = ocr_gold.or_else(|| live_snap.as_ref().and_then(|s| s.gold));
-        let level = ocr_level.or_else(|| live_snap.as_ref().and_then(|s| s.level));
+        let round = ocr_round.or(live_round).unwrap_or_default();
+        let gold = ocr_gold.or(live_gold);
+        let level = ocr_level.or(live_level);
         let hp = live_snap.as_ref().and_then(|s| s.hp);
 
         let mut player = PlayerIdentity::pinned_default();
@@ -371,6 +423,7 @@ impl AppState {
             player.riot_id = snap.active_player_name;
             lobby_players = snap.lobby_players;
         }
+        merge_ocr_sidebar_lobby(&mut lobby_players, &sidebar_players, &player.riot_id);
 
         LiveGameState {
             source: DataSourceMode::Live,
@@ -502,278 +555,7 @@ impl AppState {
     }
 }
 
-fn matches_synced_player(
-    synced: &RiotApiSyncResult,
-    riot_id: &str,
-    game_name: &str,
-    puuid: Option<&str>,
-) -> bool {
-    if let Some(p) = puuid {
-        if !p.is_empty() && synced.identity.puuid.as_deref() == Some(p) {
-            return true;
-        }
-    }
-    if synced.identity.riot_id.eq_ignore_ascii_case(riot_id) {
-        return true;
-    }
-    !riot_id.contains('#')
-        && !game_name.is_empty()
-        && synced.identity.game_name.eq_ignore_ascii_case(game_name)
-}
-
-fn apply_synced_stats(target: &mut PlayerIdentity, synced: &RiotApiSyncResult) {
-    if target.puuid.is_none() {
-        target.puuid = synced.identity.puuid.clone();
-    }
-    target.tier = synced.identity.tier.clone();
-    target.rank = synced.identity.rank.clone();
-    target.league_points = synced.identity.league_points;
-    target.wins = synced.identity.wins;
-    target.losses = synced.identity.losses;
-    if target.in_active_game.is_none() {
-        target.in_active_game = synced.identity.in_active_game;
-    }
-    if target.active_game_id.is_none() {
-        target.active_game_id = synced.identity.active_game_id;
-    }
-}
-
-/// Merge player identity & lobby roster using priority:
-/// 1. Live Client API (`127.0.0.1:2999`)
-/// 2. LCU lockfile auto-detection
-/// 3. Official Riot Games REST API synced profile & spectator lobby
-/// 4. Pinned default (`tducn#2111` on `vn2`, or user-configured Riot ID)
-fn merge_player_identity(
-    game_state: &mut LiveGameState,
-    config: &RiotPlayerConfig,
-    lcu: Option<&LcuDetectedPlayer>,
-    synced: Option<&RiotApiSyncResult>,
-    status_message: Option<&str>,
-    api_key_configured: bool,
-) {
-    let (cfg_game, cfg_tag) = parse_riot_id(&config.riot_id)
-        .unwrap_or_else(|| ("tducn".to_string(), "2111".to_string()));
-    let cfg_riot_id = format!("{cfg_game}#{cfg_tag}");
-    let cfg_region = normalize_platform(&config.region)
-        .unwrap_or_else(|_| DEFAULT_PLATFORM.to_string());
-
-    // Priority 1: Live Client API (in active TFT match)
-    if game_state.live_api_connected {
-        let raw_name = game_state.player.riot_id.trim().to_string();
-        let (riot_id, game_name, tag_line) = if raw_name.is_empty() {
-            (cfg_riot_id.clone(), cfg_game.clone(), cfg_tag.clone())
-        } else if let Some((g, t)) = parse_riot_id(&raw_name) {
-            (format!("{g}#{t}"), g, t)
-        } else if raw_name.eq_ignore_ascii_case(&cfg_game) {
-            (cfg_riot_id.clone(), cfg_game.clone(), cfg_tag.clone())
-        } else {
-            (raw_name.clone(), raw_name, String::new())
-        };
-
-        let mut identity = PlayerIdentity {
-            riot_id,
-            game_name,
-            tag_line,
-            region: cfg_region,
-            source: PlayerIdentitySource::LiveClientApi,
-            puuid: None,
-            tier: None,
-            rank: None,
-            league_points: None,
-            wins: None,
-            losses: None,
-            in_active_game: Some(true),
-            active_game_id: None,
-            api_key_configured,
-            status_message: status_message.map(str::to_string),
-        };
-        if let Some(s) = synced {
-            if matches_synced_player(s, &identity.riot_id, &identity.game_name, None) {
-                apply_synced_stats(&mut identity, s);
-                if game_state.lobby_players.is_empty() && !s.lobby_players.is_empty() {
-                    game_state.lobby_players = s.lobby_players.clone();
-                }
-            }
-        }
-        game_state.player = identity;
-        return;
-    }
-
-    // Priority 2: LCU Lockfile detected player
-    if let Some(lcu_player) = lcu {
-        let mut identity = PlayerIdentity {
-            riot_id: lcu_player.riot_id.clone(),
-            game_name: lcu_player.game_name.clone(),
-            tag_line: lcu_player.tag_line.clone(),
-            region: cfg_region,
-            source: PlayerIdentitySource::LcuLockfile,
-            puuid: lcu_player.puuid.clone(),
-            tier: None,
-            rank: None,
-            league_points: None,
-            wins: None,
-            losses: None,
-            in_active_game: None,
-            active_game_id: None,
-            api_key_configured,
-            status_message: status_message.map(str::to_string),
-        };
-        if let Some(s) = synced {
-            if matches_synced_player(
-                s,
-                &identity.riot_id,
-                &identity.game_name,
-                identity.puuid.as_deref(),
-            ) {
-                apply_synced_stats(&mut identity, s);
-                if identity.status_message.is_none() {
-                    identity.status_message = s.identity.status_message.clone();
-                }
-                game_state.lobby_players = s.lobby_players.clone();
-            } else {
-                game_state.lobby_players.clear();
-            }
-        } else {
-            game_state.lobby_players.clear();
-        }
-        game_state.player = identity;
-        return;
-    }
-
-    // Priority 3: Official Riot API synced profile + spectator lobby
-    if let Some(s) = synced {
-        if s.identity.riot_id.eq_ignore_ascii_case(&cfg_riot_id)
-            && s.identity.region.eq_ignore_ascii_case(&cfg_region)
-        {
-            let mut identity = s.identity.clone();
-            identity.api_key_configured = api_key_configured;
-            if let Some(msg) = status_message {
-                identity.status_message = Some(msg.to_string());
-            }
-            game_state.player = identity;
-            game_state.lobby_players = s.lobby_players.clone();
-            return;
-        }
-    }
-
-    // Priority 4: Pinned default (`tducn#2111` on `vn2`) or configured Riot ID
-    game_state.player = PlayerIdentity {
-        riot_id: cfg_riot_id,
-        game_name: cfg_game,
-        tag_line: cfg_tag,
-        region: cfg_region,
-        source: PlayerIdentitySource::PinnedDefault,
-        puuid: None,
-        tier: None,
-        rank: None,
-        league_points: None,
-        wins: None,
-        losses: None,
-        in_active_game: None,
-        active_game_id: None,
-        api_key_configured,
-        status_message: status_message.map(str::to_string),
-    };
-    game_state.lobby_players.clear();
-}
-
-fn data_dir() -> PathBuf {
-    let base = std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share")))
-        .unwrap_or_else(|| PathBuf::from("."));
-    base.join("tft-overlay-vn")
-}
-
-fn riot_player_config_path() -> PathBuf {
-    data_dir().join("riot_player.json")
-}
-
-fn match_history_cache_path() -> PathBuf {
-    data_dir().join("match_history_cache.json")
-}
-
-fn load_match_history_cache(path: &Path) -> Option<MatchHistoryPayload> {
-    let raw = std::fs::read_to_string(path).ok()?;
-    serde_json::from_str::<MatchHistoryPayload>(&raw).ok()
-}
-
-fn load_riot_player_config(path: &Path) -> RiotPlayerConfig {
-    let Some(raw) = std::fs::read_to_string(path).ok() else {
-        return RiotPlayerConfig::default();
-    };
-    let Ok(mut cfg) = serde_json::from_str::<RiotPlayerConfig>(&raw) else {
-        return RiotPlayerConfig::default();
-    };
-    if let Some((g, t)) = parse_riot_id(&cfg.riot_id) {
-        cfg.riot_id = format!("{g}#{t}");
-    } else {
-        cfg.riot_id = DEFAULT_RIOT_ID.to_string();
-    }
-    cfg.region = normalize_platform(&cfg.region).unwrap_or_else(|_| DEFAULT_PLATFORM.to_string());
-    cfg.api_key = cfg
-        .api_key
-        .map(|k| k.trim().to_string())
-        .filter(|k| !k.is_empty());
-    cfg
-}
-
-fn configure_spatial_hud(app: &AppHandle) {
-    if let Some(hud) = app.get_webview_window("hud") {
-        let _ = hud.set_ignore_cursor_events(true);
-        #[cfg(target_os = "windows")]
-        if let Ok(hwnd) = hud.hwnd() {
-            win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
-        }
-    }
-}
-
-fn sync_spatial_hud(
-    app: &AppHandle,
-    snap: &OverlaySnapshot,
-    win_rect: Option<win_overlay::TftWindowRect>,
-) {
-    let Some(hud) = app.get_webview_window("hud") else {
-        return;
-    };
-    let dock_visible = app
-        .get_webview_window("overlay")
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(true);
-    let has_items = snap.debug_boxes
-        || !snap.state.augments.is_empty()
-        || snap.state.shop.iter().any(|s| s.should_buy)
-        || (snap.board_guide && snap.pinned_comp.is_some());
-    let foreground_ok = win_rect.is_some_and(win_overlay::is_tft_or_self_foreground);
-
-    if !win_overlay::should_show_spatial_hud(
-        snap.state.source,
-        dock_visible,
-        foreground_ok,
-        has_items,
-    ) {
-        if hud.is_visible().unwrap_or(false) {
-            let _ = hud.hide();
-        }
-        return;
-    }
-
-    if let Some((x, y, w, h)) = win_rect.and_then(|r| r.hud_bounds()) {
-        let _ = hud.set_position(PhysicalPosition::new(x, y));
-        let _ = hud.set_size(PhysicalSize::new(w, h));
-    }
-
-    let _ = hud.set_ignore_cursor_events(true);
-    #[cfg(target_os = "windows")]
-    if let Ok(hwnd) = hud.hwnd() {
-        win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
-    }
-    if !hud.is_visible().unwrap_or(false) {
-        let _ = hud.show();
-    }
-}
-
-fn publish_snapshot(app: &AppHandle, state: &AppState) -> OverlaySnapshot {
+pub(crate) fn publish_snapshot(app: &AppHandle, state: &AppState) -> OverlaySnapshot {
     let snap = state.build_snapshot();
     sync_spatial_hud(app, &snap, win_overlay::find_tft_client_rect());
     let _ = app.emit("overlay:snapshot", &snap);
@@ -832,6 +614,7 @@ fn set_riot_player(
     riot_id: String,
     region: Option<String>,
     api_key: Option<String>,
+    clear_api_key: Option<bool>,
 ) -> Result<OverlaySnapshot, String> {
     let trimmed_id = riot_id.trim();
     let canonical_id = if trimmed_id.is_empty() {
@@ -857,7 +640,9 @@ fn set_riot_player(
         || !cfg.region.eq_ignore_ascii_case(&new_region);
     cfg.riot_id = canonical_id;
     cfg.region = new_region;
-    if let Some(key) = api_key {
+    if clear_api_key == Some(true) {
+        cfg.api_key = None;
+    } else if let Some(key) = api_key {
         let trimmed_key = key.trim();
         if !trimmed_key.is_empty() {
             cfg.api_key = Some(trimmed_key.to_string());
@@ -865,6 +650,11 @@ fn set_riot_player(
     }
 
     save_json_atomic(&riot_player_config_path(), &cfg).map_err(|e| e.to_string())?;
+    let status_note = if clear_api_key == Some(true) {
+        "Đã xóa API Key cá nhân — quay lại dùng Riot Proxy mặc định".to_string()
+    } else {
+        "Đã lưu cấu hình Riot ID".to_string()
+    };
     *state.riot_config.lock().unwrap_or_else(|e| e.into_inner()) = cfg;
     if identity_changed {
         *state.riot_synced.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -873,7 +663,7 @@ fn set_riot_player(
     *state
         .riot_status_message
         .lock()
-        .unwrap_or_else(|e| e.into_inner()) = Some("Đã lưu cấu hình Riot ID".to_string());
+        .unwrap_or_else(|e| e.into_inner()) = Some(status_note);
 
     Ok(publish_snapshot(&app, &state))
 }
@@ -919,6 +709,7 @@ async fn refresh_match_history(
 #[tauri::command]
 fn scan_augments_now(app: AppHandle, state: State<'_, AppState>) -> OverlaySnapshot {
     state.force_augment_scan.store(true, Ordering::Relaxed);
+    state.poll_wake.notify_one();
     publish_snapshot(&app, &state)
 }
 
@@ -932,13 +723,8 @@ fn set_click_through(
 }
 
 #[tauri::command]
-fn hide_overlay(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("overlay") {
-        let _ = win.hide();
-    }
-    if let Some(hud) = app.get_webview_window("hud") {
-        let _ = hud.hide();
-    }
+fn hide_overlay(app: AppHandle) -> Result<(), String> {
+    hide_overlay_windows(&app)
 }
 
 #[tauri::command]
@@ -971,12 +757,17 @@ fn set_board_guide(app: AppHandle, state: State<'_, AppState>, enabled: bool) ->
 }
 
 #[tauri::command]
-async fn save_diagnostic_capture() -> Result<String, String> {
-    tokio::task::spawn_blocking(|| {
+async fn save_diagnostic_capture(app: AppHandle) -> Result<String, String> {
+    let capture_excluded = app
+        .state::<AppState>()
+        .capture_excluded
+        .load(Ordering::Relaxed);
+    tokio::task::spawn_blocking(move || {
         let rect = win_overlay::find_tft_client_rect().ok_or_else(|| {
             "Chưa thấy cửa sổ TFT ở chế độ Borderless/Windowed để chụp mẫu".to_string()
         })?;
-        let frame = win_overlay::capture_client_rect(rect).map_err(|e| e.to_string())?;
+        let frame =
+            win_overlay::capture_client_rect(rect, capture_excluded).map_err(|e| e.to_string())?;
         let dir = data_dir().join("captures");
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let ts = std::time::SystemTime::now()
@@ -1035,7 +826,8 @@ fn diagnose_ocr_state(state: &AppState) -> OcrDiagnostic {
     };
 
     let cal = &state.calibration;
-    let frame = match win_overlay::capture_client_rect(rect) {
+    let capture_excluded = state.capture_excluded.load(Ordering::Relaxed);
+    let frame = match win_overlay::capture_client_rect(rect, capture_excluded) {
         Ok(f) => f,
         Err(e) => {
             return empty_ocr_diagnostic(
@@ -1124,143 +916,16 @@ async fn sync_dataset(app: AppHandle) -> Result<CatalogSummary, String> {
     .map_err(|e| e.to_string())?
 }
 
-fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Result<bool, String> {
-    let window = app
-        .get_webview_window("overlay")
-        .ok_or_else(|| "Overlay window not found".to_string())?;
-    window
-        .set_ignore_cursor_events(enabled)
-        .map_err(|e| e.to_string())?;
-    state.click_through.store(enabled, Ordering::Relaxed);
-    let _ = publish_snapshot(app, state);
-    Ok(enabled)
-}
-
-fn toggle_overlay_visibility(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window("overlay") {
-        if win.is_visible().unwrap_or(true) {
-            let _ = win.hide();
-            if let Some(hud) = app.get_webview_window("hud") {
-                let _ = hud.hide();
-            }
-        } else {
-            let _ = win.show();
-            let state = app.state::<AppState>();
-            sync_spatial_hud(
-                app,
-                &state.build_snapshot(),
-                win_overlay::find_tft_client_rect(),
-            );
-        }
-    }
-}
-
-fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
-    let toggle_vis = MenuItem::with_id(
-        app,
-        "toggle_vis",
-        "Ẩn / Hiện Overlay (Ctrl+Shift+T)",
-        true,
-        None::<&str>,
-    )?;
-    let toggle_lock = MenuItem::with_id(
-        app,
-        "toggle_lock",
-        "Bật / Tắt Xuyên Chuột (F9)",
-        true,
-        None::<&str>,
-    )?;
-    let reset_pos = MenuItem::with_id(
-        app,
-        "reset_pos",
-        "Đặt lại vị trí Overlay",
-        true,
-        None::<&str>,
-    )?;
-    let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&toggle_vis, &toggle_lock, &reset_pos, &quit])?;
-
-    let mut tray_builder = TrayIconBuilder::new()
-        .menu(&menu)
-        .tooltip("TFT Overlay VN (F9: Khóa chuột | Ctrl+Shift+T: Ẩn/Hiện)")
-        .on_menu_event(|app, event| {
-            let state = app.state::<AppState>();
-            match event.id.as_ref() {
-                "toggle_vis" => toggle_overlay_visibility(app),
-                "toggle_lock" => {
-                    let cur = state.click_through.load(Ordering::Relaxed);
-                    let _ = apply_click_through(app, &state, !cur);
-                }
-                "reset_pos" => {
-                    if let Some(win) = app.get_webview_window("overlay") {
-                        state.reattach.store(true, Ordering::Relaxed);
-                        let rect = win_overlay::find_tft_client_rect();
-                        let pos = rect
-                            .and_then(|r| r.overlay_position(None, None))
-                            .unwrap_or((16, 60));
-                        let _ = win.set_position(PhysicalPosition::new(pos.0, pos.1));
-                        let _ = win.show();
-                        sync_spatial_hud(app, &state.build_snapshot(), rect);
-                    }
-                }
-                "quit" => app.exit(0),
-                _ => {}
-            }
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                toggle_overlay_visibility(tray.app_handle());
-            }
-        });
-
-    if let Some(icon) = app.default_window_icon() {
-        tray_builder = tray_builder.icon(icon.clone());
-    }
-    tray_builder.build(app)?;
-
-    let f9 = Shortcut::new(None, Code::F9);
-    let ctrl_shift_t = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyT);
-
-    if let Err(err) = app
-        .global_shortcut()
-        .on_shortcut(f9, |app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                let state = app.state::<AppState>();
-                let cur = state.click_through.load(Ordering::Relaxed);
-                let _ = apply_click_through(app, &state, !cur);
-            }
-        })
-    {
-        eprintln!("Warning: could not register F9 hotkey: {err}");
-    }
-
-    if let Err(err) = app
-        .global_shortcut()
-        .on_shortcut(ctrl_shift_t, |app, _shortcut, event| {
-            if event.state == ShortcutState::Pressed {
-                toggle_overlay_visibility(app);
-            }
-        })
-    {
-        eprintln!("Warning: could not register Ctrl+Shift+T hotkey: {err}");
-    }
-
-    Ok(())
-}
-
 fn spawn_polling_loop(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
-        let mut ticker = tokio::time::interval(std::time::Duration::from_millis(900));
-        ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        let mut origin = None;
         let mut tick_count: u64 = 0;
+        let mut next_delay = std::time::Duration::from_millis(650);
+        let poll_wake = Arc::clone(&app.state::<AppState>().poll_wake);
         loop {
-            ticker.tick().await;
+            tokio::select! {
+                _ = tokio::time::sleep(next_delay) => {}
+                _ = poll_wake.notified() => {}
+            }
             let check_lcu = tick_count % 5 == 0;
             tick_count = tick_count.wrapping_add(1);
             let state = app.state::<AppState>();
@@ -1279,38 +944,27 @@ fn spawn_polling_loop(app: AppHandle) {
             {
                 Ok(snap) => snap,
                 Err(err) => {
-                    eprintln!("Polling failed: {err}");
+                    log_window_error("Polling task", err);
                     continue;
                 }
             };
             if state.state_cache.ticket().0 != generation {
                 continue;
             }
-            if state.reattach.swap(false, Ordering::Relaxed) {
-                origin = None;
-            }
             let win_rect = win_overlay::find_tft_client_rect();
-            if snap.state.window_attached {
-                if let Some(rect) = win_rect {
-                    if let Some(win) = app.get_webview_window("overlay") {
-                        if origin != Some((rect.left, rect.top)) {
-                            let current = win.outer_position().ok().map(|p| (p.x, p.y));
-                            if let Some((x, y)) = rect.overlay_position(origin, current) {
-                                if win.set_position(PhysicalPosition::new(x, y)).is_ok() {
-                                    origin = Some((rect.left, rect.top));
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                origin = None;
-            }
-
             if state.state_cache.ticket().0 == generation {
                 sync_spatial_hud(&app, &snap, win_rect);
                 let _ = app.emit("overlay:snapshot", &snap);
             }
+            let is_augment_window = !snap.state.augments.is_empty()
+                || matches!((snap.state.round.stage, snap.state.round.round), (2, 1) | (3, 2) | (4, 2));
+            next_delay = if is_augment_window {
+                std::time::Duration::from_millis(350)
+            } else if snap.state.window_attached {
+                std::time::Duration::from_millis(650)
+            } else {
+                std::time::Duration::from_millis(1000)
+            };
         }
     });
 }
@@ -1349,11 +1003,10 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let _ = window.hide();
                 if window.label() == "overlay" {
-                    if let Some(hud) = window.app_handle().get_webview_window("hud") {
-                        let _ = hud.hide();
-                    }
+                    let _ = hide_overlay_windows(window.app_handle());
+                } else if let Err(err) = window.hide() {
+                    log_window_error("Close HUD", err);
                 }
                 api.prevent_close();
             }
@@ -1384,7 +1037,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tft_core::LobbyPlayer;
+    use tft_core::{DEFAULT_PLATFORM, LobbyPlayer};
 
     fn sample_synced() -> RiotApiSyncResult {
         RiotApiSyncResult {
@@ -1403,6 +1056,7 @@ mod tests {
                 in_active_game: Some(true),
                 active_game_id: Some(777),
                 api_key_configured: true,
+                api_access_mode: "proxy".to_string(),
                 status_message: Some("Đã đồng bộ Riot API".to_string()),
             },
             lobby_players: vec![
@@ -1410,6 +1064,7 @@ mod tests {
                     riot_id: "tducn#2111".to_string(),
                     is_self: true,
                     is_dead: false,
+                    hp: None,
                     level: None,
                     source: "riot_spectator".to_string(),
                 },
@@ -1417,6 +1072,7 @@ mod tests {
                     riot_id: "Enemy#VN2".to_string(),
                     is_self: false,
                     is_dead: false,
+                    hp: None,
                     level: None,
                     source: "riot_spectator".to_string(),
                 },
@@ -1435,29 +1091,26 @@ mod tests {
             puuid: Some("puuid-1".to_string()),
         };
 
-        // 4. Pinned default when nothing is connected or synced
         let mut s4 = LiveGameState::disconnected();
-        merge_player_identity(&mut s4, &cfg, None, None, None, false);
+        merge_player_identity(&mut s4, &cfg, None, None, None, false, "none");
         assert_eq!(s4.player.riot_id, "tducn#2111");
         assert_eq!(s4.player.region, "vn2");
         assert_eq!(s4.player.source, PlayerIdentitySource::PinnedDefault);
         assert!(s4.lobby_players.is_empty());
 
-        // 3. Riot API synced profile + spectator lobby
         let mut s3 = LiveGameState::disconnected();
-        merge_player_identity(&mut s3, &cfg, None, Some(&synced), None, true);
+        merge_player_identity(&mut s3, &cfg, None, Some(&synced), None, true, "proxy");
         assert_eq!(s3.player.source, PlayerIdentitySource::RiotApi);
         assert_eq!(s3.player.tier.as_deref(), Some("DIAMOND"));
+        assert_eq!(s3.player.api_access_mode, "proxy");
         assert_eq!(s3.lobby_players.len(), 2);
 
-        // 2. LCU lockfile preserves matching Riot API rank & spectator lobby
         let mut s2 = LiveGameState::disconnected();
-        merge_player_identity(&mut s2, &cfg, Some(&lcu), Some(&synced), None, true);
+        merge_player_identity(&mut s2, &cfg, Some(&lcu), Some(&synced), None, true, "proxy");
         assert_eq!(s2.player.source, PlayerIdentitySource::LcuLockfile);
         assert_eq!(s2.player.tier.as_deref(), Some("DIAMOND"));
         assert_eq!(s2.lobby_players.len(), 2);
 
-        // 1. Live Client API takes highest priority, fills blank name from pinned default, preserves rank
         let mut s1 = LiveGameState::disconnected();
         s1.live_api_connected = true;
         s1.player.riot_id = String::new();
@@ -1465,16 +1118,45 @@ mod tests {
             riot_id: "tducn#2111".to_string(),
             is_self: true,
             is_dead: false,
+            hp: Some(92),
             level: Some(7),
             source: "live_api".to_string(),
         }];
-        merge_player_identity(&mut s1, &cfg, Some(&lcu), Some(&synced), None, true);
+        merge_player_identity(&mut s1, &cfg, Some(&lcu), Some(&synced), None, true, "proxy");
         assert_eq!(s1.player.source, PlayerIdentitySource::LiveClientApi);
         assert_eq!(s1.player.riot_id, "tducn#2111");
         assert_eq!(s1.player.tier.as_deref(), Some("DIAMOND"));
         assert_eq!(s1.player.in_active_game, Some(true));
         assert_eq!(s1.lobby_players.len(), 1);
         assert_eq!(s1.lobby_players[0].source, "live_api");
+        assert_eq!(s1.lobby_players[0].hp, Some(92));
+    }
+
+    #[test]
+    fn merge_ocr_sidebar_updates_existing_hp_and_appends_new_players() {
+        let mut lobby = vec![LobbyPlayer {
+            riot_id: "tducn#2111".to_string(),
+            is_self: true,
+            is_dead: false,
+            hp: None,
+            level: Some(6),
+            source: "live_api".to_string(),
+        }];
+        merge_ocr_sidebar_lobby(
+            &mut lobby,
+            &[
+                ("tducn".to_string(), Some(88)),
+                ("RivalVN".to_string(), Some(64)),
+                ("Eliminated".to_string(), Some(0)),
+            ],
+            "tducn#2111",
+        );
+        assert_eq!(lobby.len(), 3);
+        assert_eq!(lobby[0].hp, Some(88));
+        assert_eq!(lobby[1].riot_id, "RivalVN");
+        assert_eq!(lobby[1].hp, Some(64));
+        assert_eq!(lobby[1].source, "ocr_sidebar");
+        assert!(lobby[2].is_dead);
     }
 
     #[test]

@@ -26,9 +26,11 @@ export interface LiveHudStripProps {
   riotSyncing: boolean;
   onSaveAndSyncRiot: (riotId: string, region: string, apiKey: string) => void;
   onSyncRiot: () => void;
+  onClearApiKey?: () => void;
   statusMsg: string | null;
   statusIsError?: boolean;
   onDismissStatus?: () => void;
+  onToggleDebugBoxes?: () => void;
   onToggleBoardGuide: () => void;
   onToggleClickThrough: () => void;
   onToggleCollapsed: () => void;
@@ -44,14 +46,22 @@ export interface LiveTelemetryPanelProps {
 
 export default function LiveHudStrip({
   snapshot, normalized, context, onContextChange, collapsed,
-  riotPanelOpen, onToggleRiotPanel, riotSyncing, onSaveAndSyncRiot, onSyncRiot,
+  riotPanelOpen, onToggleRiotPanel, riotSyncing, onSaveAndSyncRiot, onSyncRiot, onClearApiKey,
   statusMsg, statusIsError = false, onDismissStatus,
-  onToggleBoardGuide, onToggleClickThrough, onToggleCollapsed, onHideOverlay,
+  onToggleDebugBoxes, onToggleBoardGuide, onToggleClickThrough, onToggleCollapsed, onHideOverlay,
 }: LiveHudStripProps) {
-  const { economy, clickThrough, boardGuide = true, pinnedComp } = snapshot;
+  const { economy, clickThrough, debugBoxes = false, boardGuide = true, pinnedComp } = snapshot;
   const player = normalized.player;
   const rankText = formatPlayerRank(player);
   const sourceTag = PLAYER_SOURCE_LABEL[player.source];
+  const apiAccessLabel =
+    player.apiAccessMode === "proxy"
+      ? "Riot Proxy sẵn sàng"
+      : player.apiAccessMode === "personal_key"
+        ? "API Key cá nhân"
+        : player.apiKeyConfigured
+          ? "Riot API đã sẵn sàng"
+          : "Chưa cấu hình Riot API";
 
   const [draftRiotId, setDraftRiotId] = useState(player.riotId);
   const [draftRegion, setDraftRegion] = useState(player.region || "vn2");
@@ -114,6 +124,18 @@ export default function LiveHudStrip({
             <span className="hidden text-[11px] text-[#DEDADD] md:inline">· {sourceTag}</span>
           </button>
 
+          {onToggleDebugBoxes && (
+            <button
+              type="button"
+              onClick={onToggleDebugBoxes}
+              aria-label="Kiểm tra khung HUD và vùng OCR"
+              aria-pressed={debugBoxes}
+              title="Bật/tắt khung kiểm tra HUD, OCR 8 nhà & khay trang bị"
+              className={iconBtn(debugBoxes)}
+            >
+              <ScanSearch size={13} aria-hidden="true" />
+            </button>
+          )}
           <button type="button" onClick={onToggleBoardGuide} aria-label="Bật/tắt Ghost Hex hướng dẫn vị trí trên sân" aria-pressed={boardGuide} title="Bật/Tắt Ghost Hex hướng dẫn vị trí xếp bài trên sân" className={iconBtn(boardGuide)}>
             <Hexagon size={13} aria-hidden="true" />
           </button>
@@ -166,7 +188,7 @@ export default function LiveHudStrip({
             </div>
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5A555C]">
               <ShieldCheck size={12} aria-hidden="true" />
-              <span>{player.apiKeyConfigured ? "Riot API đã sẵn sàng" : "Chưa cấu hình Riot API"}</span>
+              <span>{apiAccessLabel}</span>
             </span>
           </div>
 
@@ -193,6 +215,9 @@ export default function LiveHudStrip({
                 <span>{riotSyncing ? "Đang đồng bộ..." : "Lưu & Đồng bộ"}</span>
               </button>
               <button type="button" disabled={riotSyncing} onClick={onSyncRiot} className="ctrl-btn min-h-[30px] px-2.5 text-[11px]">Đồng bộ lại</button>
+              {player.apiAccessMode === "personal_key" && onClearApiKey && (
+                <button type="button" disabled={riotSyncing} onClick={onClearApiKey} className="ctrl-btn min-h-[30px] px-2.5 text-[11px]">Dùng Riot Proxy</button>
+              )}
             </div>
           </form>
         </section>

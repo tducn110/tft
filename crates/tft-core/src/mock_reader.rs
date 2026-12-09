@@ -163,11 +163,11 @@ fn scenario(
         board: BoardState {
             occupied_hexes: hexes
                 .iter()
-                .map(|&(index, stars)| OccupiedSlot { index, stars })
+                .map(|&(index, stars)| OccupiedSlot::cv(index, stars))
                 .collect(),
             bench_slots: bench
                 .iter()
-                .map(|&(index, stars)| OccupiedSlot { index, stars })
+                .map(|&(index, stars)| OccupiedSlot::cv(index, stars))
                 .collect(),
             observed_traits: traits
                 .iter()
@@ -180,6 +180,8 @@ fn scenario(
                 .collect(),
             inspected_unit,
             known_units,
+            item_bench_count: 0,
+            observed_items: Vec::new(),
             positioning: None,
         },
         ocr_latency_ms: 0,

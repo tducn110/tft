@@ -3,7 +3,8 @@ use std::time::Instant;
 use tft_core::{
     DataSourceMode, HudCalibration, LiveGameState, RoundInfo, TftCatalog, TftOcrEngine,
     advise_economy, annotate_augments, annotate_shop, build_augment_slots, build_board_state,
-    build_shop_slots, evaluate_board_positioning, scan_board_and_bench_cv, suggest_comps,
+    build_shop_slots, detect_augment_modal_cv, evaluate_board_positioning, scan_board_and_bench_cv,
+    suggest_comps,
 };
 
 #[test]
@@ -39,6 +40,16 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     assert!(unknown_round.augment_texts.iter().all(String::is_empty));
     let forced = engine.scan_live_frame(&no_stage, &cal, true).unwrap();
     assert_eq!(forced.augment_texts, ocr.augment_texts);
+
+    // Real-time CV modal trigger + fast augment-only OCR path (cold & cached)
+    assert!(detect_augment_modal_cv(&frame, &cal), "1080p fixture must trigger detect_augment_modal_cv");
+    let fresh_engine = TftOcrEngine::new().expect("fresh engine for fast augment bench");
+    let fast_cold = fresh_engine.scan_augments_fast(&frame, &cal).unwrap();
+    assert_eq!(fast_cold.augment_texts, ocr.augment_texts);
+    assert_eq!(fast_cold.inferred_regions, 3);
+    let fast_warm = fresh_engine.scan_augments_fast(&frame, &cal).unwrap();
+    assert_eq!(fast_warm.inferred_regions, 0);
+    println!("Fast augment-only latency: cold={}ms, cached={}ms", fast_cold.latency_ms, fast_warm.latency_ms);
 
 
     let catalog = TftCatalog::load_bundled().expect("load bundled Set 19 catalog");

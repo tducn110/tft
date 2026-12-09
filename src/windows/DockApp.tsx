@@ -254,10 +254,10 @@ export default function DockApp() {
   };
   const pinComp = (slug: string | null) => safeIpc<OverlaySnapshot>("pin_comp", { slug }, "Không ghim được bài", setSnapshot);
 
-  const runRiotSync = async (preSave?: { riotId: string; region: string; apiKey: string }) => {
+  const runRiotSync = async (preSave?: { riotId: string; region: string; apiKey: string; clearApiKey?: boolean }) => {
     setRiotSyncing(true); setStatus(null);
     try {
-      if (preSave) setSnapshot(await invoke<OverlaySnapshot>("set_riot_player", { riotId: preSave.riotId, region: preSave.region || null, apiKey: preSave.apiKey.trim() || null }));
+      if (preSave) setSnapshot(await invoke<OverlaySnapshot>("set_riot_player", { riotId: preSave.riotId, region: preSave.region || null, apiKey: preSave.clearApiKey ? null : (preSave.apiKey.trim() || null), clearApiKey: preSave.clearApiKey ?? false }));
       const synced = await invoke<OverlaySnapshot>("sync_riot_player");
       setSnapshot(synced);
       reportInfo(synced.state.player?.statusMessage || `Đã đồng bộ Riot API cho ${synced.state.player?.riotId ?? normalized.player.riotId}`);
@@ -293,7 +293,8 @@ export default function DockApp() {
     );
   }
 
-  const { clickThrough, boardGuide = true } = snapshot;
+  const { clickThrough, debugBoxes = false, boardGuide = true } = snapshot;
+  const decisionCraftableItems = craftableItems.map((it) => ({ id: it.id, name: it.name, isBis: pinnedBisItemIds.has(it.id) }));
   const itemsTabProps = {
     componentItems: catalog?.componentItems ?? [], bagComponents, craftableItems, filteredItems, pinnedBisItemIds, itemById, itemQuery,
     onAddComponent: (id: string) => bagComponents.length < 10 && setBagComponents((prev) => [...prev, id]),
@@ -308,7 +309,9 @@ export default function DockApp() {
         snapshot={snapshot} normalized={normalized} context={context} onContextChange={setContext} collapsed={collapsed}
         riotPanelOpen={riotPanelOpen} onToggleRiotPanel={() => setRiotPanelOpen((v) => !v)}
         riotSyncing={riotSyncing} onSaveAndSyncRiot={(riotId, region, apiKey) => runRiotSync({ riotId, region, apiKey })} onSyncRiot={() => runRiotSync()}
+        onClearApiKey={() => runRiotSync({ riotId: normalized.player.riotId, region: normalized.player.region, apiKey: "", clearApiKey: true })}
         statusMsg={status?.text ?? null} statusIsError={status?.isError ?? false} onDismissStatus={() => setStatus(null)}
+        onToggleDebugBoxes={() => safeIpc("set_debug_boxes", { enabled: !debugBoxes }, "Không đổi được khung kiểm tra HUD")}
         onToggleBoardGuide={() => safeIpc("set_board_guide", { enabled: !boardGuide }, "Không đổi được Ghost Hex")}
         onToggleClickThrough={() => safeIpc("set_click_through", { enabled: !clickThrough }, "Không đổi được xuyên chuột")}
         onToggleCollapsed={async () => { const next = !collapsed; try { if (isTauriRuntime()) await invoke("set_overlay_collapsed", { collapsed: next }); setCollapsed(next); } catch (e) { reportError(`Không đổi được kích thước cửa sổ: ${String(e)}`); } }}
@@ -341,7 +344,7 @@ export default function DockApp() {
                       onUpdateOpponent={updateOpponent} onAssignInspectedToOpponent={(o) => stampOpponentBoard(o, true)} onStampOpponentRound={(o) => stampOpponentBoard(o, false)}
                       onResetOpponents={resetOpponents} onOpenRiotPanel={() => setRiotPanelOpen(true)} onCompareLobbyBoards={() => { setCompareOverrideBoards(null); setCompareMode("lobby"); setContext("library"); setLibraryTab("compare"); }} />
                   )}
-                  {liveTab === "decision" && <DecisionWorkspace snapshot={snapshot} normalized={normalized} statusMsg={status?.isError ? status.text : null} riotSyncing={riotSyncing} onOpenOpponents={() => { setLiveTab("stats"); setStatsSubTab("opponents"); }} onOpenRiotPanel={() => setRiotPanelOpen(true)} onSyncRiot={() => runRiotSync()} />}
+                  {liveTab === "decision" && <DecisionWorkspace snapshot={snapshot} normalized={normalized} statusMsg={status?.isError ? status.text : null} riotSyncing={riotSyncing} bagComponents={bagComponents} craftableItems={decisionCraftableItems} onOpenOpponents={() => { setLiveTab("stats"); setStatsSubTab("opponents"); }} onOpenRiotPanel={() => setRiotPanelOpen(true)} onSyncRiot={() => runRiotSync()} />}
                   {liveTab === "history" && <MatchHistoryPanel matchHistory={matchHistory} player={normalized.player} catalog={catalog} loading={matchLoading} errorMsg={matchError} onRefresh={handleRefreshMatchHistory} onOpenRiotPanel={() => setRiotPanelOpen(true)} onCompareMatchBoards={openMatchCompare} />}
                 </div>
               </main>
@@ -380,7 +383,7 @@ export default function DockApp() {
                       liveTraits={normalized.board.observedTraits.map((t) => ({ name: t.name, count: t.count }))}
                       seenChampionsInMatch={seenChampionsInMatch}
                       liveAugments={normalized.augments.items.map((a) => a.name).filter((n): n is string => Boolean(n))}
-                      liveShopUnits={normalized.shop.items.map((s) => s.apiName).filter((n): n is string => Boolean(n))}
+                      liveShopUnits={normalized.shop.items.map((s) => s.apiName).filter((n): n is string => Boolean(n))} liveItems={normalized.board.observedItems.map((i) => i.id)}
                       onResetMatchSeen={() => setSeenChampionsInMatch([])} />
                   )}
                   {libraryTab === "items" && <ItemsTab {...itemsTabProps} />}

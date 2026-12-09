@@ -1,6 +1,6 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
-const { join } = require("node:path");
+const { existsSync, readFileSync } = require("node:fs");
+const { dirname, join, resolve } = require("node:path");
 const { test } = require("node:test");
 const ts = require("typescript");
 const data = require("../crates/tft-core/data/tft_vi_set19.json");
@@ -14,7 +14,16 @@ function loadTs(absPath) {
     },
   }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", code)(require, mod, mod.exports);
+  const localRequire = (spec) => {
+    if (spec.startsWith("./") || spec.startsWith("../")) {
+      const base = resolve(dirname(absPath), spec);
+      for (const ext of ["", ".ts", ".tsx"]) {
+        if (existsSync(base + ext)) return loadTs(base + ext);
+      }
+    }
+    return require(spec);
+  };
+  new Function("require", "module", "exports", code)(localRequire, mod, mod.exports);
   return mod.exports;
 }
 
@@ -391,4 +400,65 @@ test("resolves default pinned Riot identity (tducn#2111 · vn2) and merges real 
   assert.equal(merged.items[1].lobbySource, "live_api");
   assert.equal(merged.items[2].isDead, true);
   assert.equal(merged.items[2].lobbySource, "riot_spectator");
+
+  // OCR right-sidebar HP flows straight into opponent rows & Decision Support emits item-craft-guide.
+  const ocrSnap = makeSnapshot({
+    pinnedComp: data.comps[0],
+    state: {
+      lobbyPlayers: [
+        { riotId: "RivalOCR", isSelf: false, isDead: false, hp: 58, level: null, source: "ocr_sidebar" },
+      ],
+      board: {
+        occupiedHexes: [{ index: 4, stars: 2 }],
+        benchSlots: [],
+        observedTraits: [],
+        inspectedUnit: null,
+        knownUnits: [],
+        itemBenchCount: 3,
+        observedItems: [{ id: "TFT_Item_SpearOfShojin", name: "Ngọn Giáo Shojin", iconUrl: "", isComponent: false }],
+        positioning: null,
+      },
+    },
+  });
+  const ocrOpps = resolveOpponentScouting(ocrSnap, []);
+  assert.equal(ocrOpps.status, "recognized");
+  assert.equal(ocrOpps.items[0].hp, 58);
+  assert.match(ocrOpps.detail, /Overlay OCR cột 8 nhà/);
+
+  const itemRecs = deriveDecisionRecommendations(ocrSnap, data.comps[0], {
+    bagComponents: ["TFT_Item_BFSword", "TFT_Item_TearOfTheGoddess"],
+    craftableItems: [{ id: "TFT_Item_SpearOfShojin", name: "Ngọn Giáo Shojin", isBis: true }],
+  });
+  const itemCard = itemRecs.find((r) => r.id === "item-craft-guide");
+  assert.ok(itemCard);
+  assert.equal(itemCard.priority, "high");
+  assert.ok(itemCard.supportingData.some((d) => d.value.includes("3/10")));
+  assert.ok(itemCard.supportingData.some((d) => d.value.includes("Ngọn Giáo Shojin")));
+
+  // Wrong unit positioned on target hex must elevate positioning card to priority: "high"
+  const wrongSnap = makeSnapshot({
+    pinnedComp: data.comps[0],
+    state: {
+      board: {
+        occupiedHexes: [{ index: 0, stars: 2 }],
+        benchSlots: [],
+        observedTraits: [],
+        inspectedUnit: null,
+        knownUnits: [],
+        positioning: {
+          matchedCount: 0,
+          targetCount: 1,
+          misplacedIndices: [],
+          summary: "Sai tướng tại H1-Ô1: đang là Gnar, bài ghim cần Ahri",
+          markers: [
+            { boardIndex: 0, apiName: "DA_19_Ahri", name: "Ahri", iconUrl: "", cost: 4, isCarry: true, occupied: true, matchStatus: "wrong_unit", detectedUnitName: "Gnar" },
+          ],
+        },
+      },
+    },
+  });
+  const wrongRec = deriveDecisionRecommendations(wrongSnap, data.comps[0]).find((r) => r.id === "board-positioning");
+  assert.ok(wrongRec);
+  assert.equal(wrongRec.priority, "high");
+  assert.match(wrongRec.title, /Đặt sai tướng/);
 });

@@ -49,6 +49,10 @@ export function buildItemById(catalog: CatalogSummary | null): Map<string, ItemI
   return map;
 }
 
+export function normalizeSearchText(value: string): string {
+  return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").trim();
+}
+
 export function filterMetaComps(
   catalog: CatalogSummary | null,
   compQuery: string,
@@ -58,7 +62,7 @@ export function filterMetaComps(
   championByApi: Map<string, ChampionInfo>,
 ): MetaComp[] {
   if (!catalog) return [];
-  const q = compQuery.trim().toLowerCase();
+  const q = normalizeSearchText(compQuery);
   return catalog.comps
     .filter((c) => {
       if (tierFilter === "FAV" && !favorites.has(c.slug)) return false;
@@ -66,14 +70,14 @@ export function filterMetaComps(
       if (!matchesStyleFilter(c.style, styleFilter)) return false;
       if (!q) return true;
       return (
-        c.title.toLowerCase().includes(q) ||
-        c.style.toLowerCase().includes(q) ||
+        normalizeSearchText(c.title).includes(q) ||
+        normalizeSearchText(c.style).includes(q) ||
         c.coreUnits.some((u) => {
-          if (u.name.toLowerCase().includes(q)) return true;
+          if (normalizeSearchText(u.name).includes(q)) return true;
           const info = championByApi.get(u.apiName.toLowerCase());
-          return info ? info.traits.some((t) => t.toLowerCase().includes(q)) : false;
+          return info ? info.traits.some((t) => normalizeSearchText(t).includes(q)) : false;
         }) ||
-        c.augments.some((a) => a.toLowerCase().includes(q))
+        c.augments.some((a) => normalizeSearchText(a).includes(q))
       );
     })
     .slice(0, 30);

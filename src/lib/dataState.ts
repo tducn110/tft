@@ -1,26 +1,11 @@
+import { DEFAULT_PLAYER_IDENTITY } from "../types";
 import type {
   BoardPositioningAdvice, CatalogSummary, ChampionInfo, CompSuggestion,
-  InspectedUnit, LobbyPlayer, MetaComp, OccupiedSlot, OcrDiagnostic,
+  InspectedUnit, LobbyPlayer, MetaComp, ObservedItem, OccupiedSlot, OcrDiagnostic,
   OverlaySnapshot, PlayerIdentity, PlayerIdentitySource, RoundInfo, TraitInfo,
 } from "../types";
 
-export const DEFAULT_PLAYER_IDENTITY: PlayerIdentity = {
-  riotId: "tducn#2111",
-  gameName: "tducn",
-  tagLine: "2111",
-  region: "vn2",
-  source: "pinned_default",
-  puuid: null,
-  tier: null,
-  rank: null,
-  leaguePoints: null,
-  wins: null,
-  losses: null,
-  inActiveGame: null,
-  activeGameId: null,
-  apiKeyConfigured: false,
-  statusMessage: null,
-};
+export { DEFAULT_PLAYER_IDENTITY };
 
 export const PLAYER_SOURCE_LABEL: Record<PlayerIdentitySource, string> = {
   live_client_api: "Live API",
@@ -79,7 +64,8 @@ export interface NormalizedTrait {
 export interface NormalizedBoardState {
   status: DataStatus; detail: string; occupiedHexes: OccupiedSlot[]; benchSlots: OccupiedSlot[];
   observedTraits: NormalizedTrait[]; inspectedUnit: InspectedUnit | null;
-  knownUnits: InspectedUnit[]; positioning: BoardPositioningAdvice | null;
+  knownUnits: InspectedUnit[]; itemBenchCount: number; observedItems: ObservedItem[];
+  positioning: BoardPositioningAdvice | null;
 }
 
 export interface OpponentScoutingEntry {
@@ -135,7 +121,7 @@ export function resolveOpponentScouting(
       return {
         id: stableId,
         name: lp.riotId,
-        hp: matched?.hp ?? null,
+        hp: lp.hp ?? matched?.hp ?? null,
         level: lp.level ?? matched?.level ?? null,
         traits: matched?.traits ?? [],
         contested: lp.isSelf ? false : Boolean(matched?.contested),
@@ -146,11 +132,16 @@ export function resolveOpponentScouting(
         lobbySource: lp.source,
       };
     });
-    const srcLabel = liveLobby.some((p) => p.source === "live_api") ? "Live Client API" : "Riot Spectator API";
+    const srcLabel = liveLobby.some((p) => p.source === "live_api")
+      ? "Live Client API"
+      : liveLobby.some((p) => p.source === "riot_spectator")
+        ? "Riot Spectator API"
+        : "Overlay OCR cột 8 nhà";
+    const hpCount = merged.filter((p) => p.hp !== null).length;
     return {
       items: merged,
       status: snapshot?.state.source === "mock" ? "demo" : "recognized",
-      detail: `Đã nhận ${liveLobby.length} người chơi từ ${srcLabel} (tộc/hệ & tranh bài vẫn ghi chú thủ công).`,
+      detail: `Đã nhận ${liveLobby.length} người chơi từ ${srcLabel}${hpCount > 0 ? ` (${hpCount} nhà có máu trực tiếp)` : ""} (tộc/hệ & tranh bài vẫn ghi chú thủ công).`,
     };
   }
 
@@ -260,7 +251,7 @@ export function normalizeSnapshot(
       round: emptyField(), gold: emptyField(), hp: emptyField(), level: emptyField(), ocrLatencyMs: emptyField(),
       shop: { items: [], status: "missing", detail: "Chưa có dữ liệu Cửa hàng." },
       augments: { items: [], status: "missing", detail: "Chưa có dữ liệu Lõi công nghệ." },
-      board: { status: "missing", detail: "Chưa có dữ liệu bàn cờ.", occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], positioning: null },
+      board: { status: "missing", detail: "Chưa có dữ liệu bàn cờ.", occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], itemBenchCount: 0, observedItems: [], positioning: null },
       opponents,
     };
   }
@@ -325,8 +316,10 @@ export function normalizeSnapshot(
     const nextBreakpoint = tr.count !== null ? (breakpoints.find((bp) => bp > tr.count!) ?? null) : (breakpoints[0] ?? null);
     return { id: tr.id, name: tr.name, iconUrl: tr.iconUrl || info?.iconUrl, count: tr.count, breakpoints, activeTierIndex, nextBreakpoint, status: tr.count === null ? "uncertain" : okStatus };
   });
+  const itemBenchCount = rawBoard?.itemBenchCount ?? 0;
+  const observedItems = rawBoard?.observedItems ?? [];
   const hasBoardSignals = Boolean(
-    rawBoard && (rawBoard.occupiedHexes.length || rawBoard.benchSlots.length || observedTraits.length || rawBoard.inspectedUnit || rawBoard.knownUnits.length || rawBoard.positioning),
+    rawBoard && (rawBoard.occupiedHexes.length || rawBoard.benchSlots.length || observedTraits.length || rawBoard.inspectedUnit || rawBoard.knownUnits.length || itemBenchCount > 0 || observedItems.length || rawBoard.positioning),
   );
   const hasUncertainBoard = Boolean(
     rawBoard && ((rawBoard.occupiedHexes.length > 0 && rawBoard.knownUnits.length === 0) || observedTraits.some((tr) => tr.count === null)),
@@ -336,13 +329,13 @@ export function normalizeSnapshot(
     ? {
         status: "missing",
         detail: !rawBoard ? "Snapshot hiện tại không chứa dữ liệu bàn cờ." : "Chưa phát hiện đơn vị hoặc tộc/hệ nào trên sân từ CV/OCR.",
-        occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], positioning: null,
+        occupiedHexes: [], benchSlots: [], observedTraits: [], inspectedUnit: null, knownUnits: [], itemBenchCount: 0, observedItems: [], positioning: null,
       }
     : {
         status: boardStatus,
-        detail: `${rawBoard.occupiedHexes.length} ô sân · ${rawBoard.benchSlots.length} ô chờ · ${observedTraits.length} tộc/hệ`,
+        detail: `${rawBoard.occupiedHexes.length} ô sân · ${rawBoard.benchSlots.length} ô chờ · ${observedTraits.length} tộc/hệ${itemBenchCount > 0 ? ` · ${itemBenchCount} ô khay đồ` : ""}`,
         occupiedHexes: rawBoard.occupiedHexes, benchSlots: rawBoard.benchSlots, observedTraits,
-        inspectedUnit: rawBoard.inspectedUnit, knownUnits: rawBoard.knownUnits, positioning: rawBoard.positioning,
+        inspectedUnit: rawBoard.inspectedUnit, knownUnits: rawBoard.knownUnits, itemBenchCount, observedItems, positioning: rawBoard.positioning,
       };
 
   const seenSet = new Set<string>(options?.seenChampionsInMatch ?? []);
@@ -369,7 +362,8 @@ export interface DecisionRecommendation {
 }
 export interface CustomDecisionNotes {
   contestedUnits?: string[]; contestedComps?: string[]; opponentEntries?: OpponentScoutingEntry[];
-  seenChampionsInMatch?: string[]; note?: string;
+  seenChampionsInMatch?: string[]; bagComponents?: string[];
+  craftableItems?: { id: string; name: string; isBis: boolean }[]; note?: string;
 }
 
 const ECON_ACTION_MAP: Record<OverlaySnapshot["economy"]["action"], DecisionAction> = {
@@ -474,17 +468,76 @@ export function deriveDecisionRecommendations(
   }
 
   const pos = state.board?.positioning;
-  if (pos && (pos.matchedCount < pos.targetCount || pos.misplacedIndices.length > 0)) {
+  const markers = pos?.markers ?? [];
+  const wrongMarkers = markers.filter((m) => m.matchStatus === "wrong_unit");
+  const exactCount = markers.filter((m) => m.matchStatus === "exact").length;
+  if (pos && (wrongMarkers.length > 0 || pos.matchedCount < pos.targetCount || pos.misplacedIndices.length > 0)) {
+    const positioningPriority: DecisionPriority = wrongMarkers.length > 0 ? "high" : pos.misplacedIndices.length > 0 ? "medium" : "low";
+    const supportingPos: DecisionSupportingItem[] = [
+      { label: "Khớp vị trí", value: `${pos.matchedCount}/${pos.targetCount} ô mục tiêu`, status: wrongMarkers.length > 0 ? "uncertain" : n.board.status },
+      { label: "Số tướng trên sân", value: `${state.board?.occupiedHexes.length ?? 0} ô có đơn vị`, status: n.board.status },
+    ];
+    if (exactCount > 0 || wrongMarkers.length > 0) {
+      supportingPos.push({ label: "Xác minh tên tướng", value: `${exactCount} đúng · ${wrongMarkers.length} sai ô`, status: wrongMarkers.length > 0 ? "uncertain" : n.board.status });
+    }
     out.push({
-      id: "board-positioning", action: "Stabilize", priority: pos.misplacedIndices.length > 0 ? "medium" : "low",
-      title: "Điều chỉnh vị trí đội hình trên sân", reasoning: pos.summary,
-      supportingData: [
-        { label: "Khớp vị trí", value: `${pos.matchedCount}/${pos.targetCount} ô mục tiêu`, status: n.board.status },
-        { label: "Số tướng trên sân", value: `${state.board?.occupiedHexes.length ?? 0} ô có đơn vị`, status: n.board.status },
-      ],
+      id: "board-positioning", action: "Stabilize", priority: positioningPriority,
+      title: wrongMarkers.length > 0 ? `Đặt sai tướng tại ${wrongMarkers.length} ô mục tiêu` : "Điều chỉnh vị trí đội hình trên sân",
+      reasoning: pos.summary,
+      supportingData: supportingPos,
       changeConditions: ["Đổi góc xếp chủ lực khi bạn tự soi thấy đối thủ đặt khống chế hoặc sát thủ cùng phía."],
       status: n.board.status,
-      confidenceNote: "CV chỉ phát hiện ô có đơn vị và cấp sao, chưa đọc chính xác tên từng tướng trên mỗi ô nếu không soi.",
+      confidenceNote: exactCount > 0 || wrongMarkers.length > 0
+        ? "Kết hợp CV thanh máu và định danh đa tín hiệu (mua Shop, kéo ô, soi tướng, tộc/hệ)."
+        : "CV chỉ phát hiện ô có đơn vị và cấp sao, chưa đọc chính xác tên từng tướng trên mỗi ô nếu không soi.",
+    });
+  }
+
+  const craftable = customNotes?.craftableItems ?? [];
+  const obsItems = n.board.observedItems;
+  if (craftable.length > 0 || obsItems.length > 0 || n.board.itemBenchCount > 0) {
+    const bisCraft = craftable.filter((it) => it.isBis);
+    const hasManualBag = (customNotes?.bagComponents?.length ?? 0) > 0;
+    const itemStatus: DataStatus = obsItems.length > 0 || n.board.itemBenchCount > 0
+      ? (hasManualBag ? "manual" : n.board.status)
+      : "manual";
+    const supporting: DecisionSupportingItem[] = [];
+    if (n.board.itemBenchCount > 0) {
+      supporting.push({ label: "Khay trang bị (CV)", value: `${n.board.itemBenchCount}/10 ô có mảnh đồ`, status: n.board.status });
+    }
+    if (obsItems.length > 0) {
+      supporting.push({ label: "Đồ soi qua OCR", value: obsItems.slice(0, 4).map((i) => i.name).join(", "), status: n.board.status });
+    }
+    if (bisCraft.length > 0) {
+      supporting.push({ label: "Ghép chuẩn bài ghim", value: bisCraft.slice(0, 3).map((i) => i.name).join(", "), status: "manual" });
+    } else if (craftable.length > 0) {
+      supporting.push({ label: "Có thể ghép ngay", value: craftable.slice(0, 3).map((i) => i.name).join(", "), status: "manual" });
+    }
+    out.push({
+      id: "item-craft-guide",
+      action: "Stabilize",
+      priority: bisCraft.length > 0 ? "high" : "medium",
+      title: bisCraft.length > 0
+        ? `Ghép ngay đồ chuẩn: ${bisCraft[0].name}`
+        : craftable.length > 0
+          ? `Có ${craftable.length} món có thể ghép giữ máu`
+          : `Phát hiện ${n.board.itemBenchCount || obsItems.length} trang bị trên overlay`,
+      reasoning: bisCraft.length > 0
+        ? `Túi mảnh đồ hiện tại ghép được ${bisCraft.length} trang bị chuẩn cho bài đang ghim (${activePinned?.title ?? "bài ghim"}).`
+        : obsItems.length > 0
+          ? `OCR đã ghi nhận ${obsItems.length} trang bị khi soi; hãy đối chiếu với chủ lực bài ghim để ghép giữ máu.`
+          : `CV phát hiện ${n.board.itemBenchCount} ô có trang bị ở khay đồ bên trái; chọn mảnh ở mục 02 — Thống kê > Trang bị để xem công thức ghép.`,
+      supportingData: supporting,
+      changeConditions: [
+        "Giữ mảnh nếu sắp tới vòng đi chợ hoặc chỉ còn thiếu 1 mảnh cho đồ chuẩn chủ lực.",
+        "Ưu tiên ghép đồ phòng thủ cho tuyến trước khi đang bị mất nhiều máu.",
+      ],
+      status: itemStatus,
+      confidenceNote: obsItems.length > 0
+        ? "Kết hợp nhận diện OCR từ khung soi và túi mảnh đồ thủ công (chưa nhận diện tự động từng icon trên khay khi chưa soi)."
+        : hasManualBag
+          ? "Tính từ danh sách mảnh đồ bạn chọn trong túi đồ; chưa tự nhận diện icon mảnh đồ trên khay."
+          : "CV mới đếm số ô có mảnh đồ trên khay bên trái; cần soi hoặc nhập mảnh để gợi ý công thức.",
     });
   }
 

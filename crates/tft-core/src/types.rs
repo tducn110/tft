@@ -36,6 +36,8 @@ pub struct PlayerIdentity {
     pub in_active_game: Option<bool>,
     pub active_game_id: Option<u64>,
     pub api_key_configured: bool,
+    #[serde(default)]
+    pub api_access_mode: String,
     pub status_message: Option<String>,
 }
 
@@ -56,6 +58,7 @@ impl PlayerIdentity {
             in_active_game: None,
             active_game_id: None,
             api_key_configured: false,
+            api_access_mode: "none".to_string(),
             status_message: None,
         }
     }
@@ -73,6 +76,8 @@ pub struct LobbyPlayer {
     pub riot_id: String,
     pub is_self: bool,
     pub is_dead: bool,
+    #[serde(default)]
+    pub hp: Option<u8>,
     pub level: Option<u8>,
     pub source: String,
 }
@@ -127,10 +132,54 @@ pub struct AugmentChoiceState {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HexIdentitySource {
+    CursorInspect,
+    ShopBuyTrack,
+    DragMoveTrack,
+    TraitSolver,
+    VisualClassifier,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SlotIdentity {
+    pub api_name: String,
+    pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
+    pub cost: u8,
+    pub source: HexIdentitySource,
+    pub confidence: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OccupiedSlot {
     pub index: u8,
     pub stars: u8,
+    #[serde(default)]
+    pub unit: Option<SlotIdentity>,
+}
+
+impl OccupiedSlot {
+    pub fn cv(index: u8, stars: u8) -> Self {
+        Self {
+            index,
+            stars,
+            unit: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum HexMatchStatus {
+    Exact,
+    WrongUnit,
+    OccupiedUnverified,
+    #[default]
+    Empty,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -164,6 +213,10 @@ pub struct TargetHexMarker {
     pub cost: u8,
     pub is_carry: bool,
     pub occupied: bool,
+    #[serde(default)]
+    pub match_status: HexMatchStatus,
+    #[serde(default)]
+    pub detected_unit_name: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -174,6 +227,17 @@ pub struct BoardPositioningAdvice {
     pub misplaced_indices: Vec<u8>,
     pub markers: Vec<TargetHexMarker>,
     pub summary: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ObservedItem {
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub icon_url: String,
+    #[serde(default)]
+    pub is_component: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -189,6 +253,10 @@ pub struct BoardState {
     pub inspected_unit: Option<InspectedUnit>,
     #[serde(default)]
     pub known_units: Vec<InspectedUnit>,
+    #[serde(default)]
+    pub item_bench_count: usize,
+    #[serde(default)]
+    pub observed_items: Vec<ObservedItem>,
     #[serde(default)]
     pub positioning: Option<BoardPositioningAdvice>,
 }
@@ -311,15 +379,17 @@ pub struct HudCalibration {
     pub trait_panel: NormalizedRect,
     #[serde(default = "default_inspect_panel")]
     pub inspect_panel: NormalizedRect,
+    #[serde(default = "default_item_bench_slots")]
+    pub item_bench_slots: [NormalizedRect; 10],
 }
 
 pub fn default_augment_slots() -> [NormalizedRect; 3] {
     const W: f32 = 1920.0;
     const H: f32 = 1080.0;
     [
-        NormalizedRect::new(417.0 / W, 550.0 / H, 270.0 / W, 36.0 / H),
-        NormalizedRect::new(825.0 / W, 550.0 / H, 270.0 / W, 36.0 / H),
-        NormalizedRect::new(1230.0 / W, 550.0 / H, 270.0 / W, 36.0 / H),
+        NormalizedRect::new(417.0 / W, 524.0 / H, 270.0 / W, 56.0 / H),
+        NormalizedRect::new(825.0 / W, 524.0 / H, 270.0 / W, 56.0 / H),
+        NormalizedRect::new(1230.0 / W, 524.0 / H, 270.0 / W, 56.0 / H),
     ]
 }
 
@@ -333,8 +403,8 @@ pub fn default_board_hexes() -> [NormalizedRect; 28] {
         while col < 7 {
             let stagger = if row % 2 == 1 { 58.0 } else { 0.0 };
             let x = (532.0 + col as f32 * 116.0 + stagger) / W;
-            let y = (428.0 + row as f32 * 82.0) / H;
-            out[row * 7 + col] = NormalizedRect::new(x, y, 86.0 / W, 56.0 / H);
+            let y = (342.0 + row as f32 * 78.0) / H;
+            out[row * 7 + col] = NormalizedRect::new(x, y, 86.0 / W, 58.0 / H);
             col += 1;
         }
         row += 1;
@@ -348,7 +418,7 @@ pub fn default_bench_slots() -> [NormalizedRect; 9] {
     let mut out = [NormalizedRect::new(0.0, 0.0, 0.05, 0.05); 9];
     let mut i = 0usize;
     while i < 9 {
-        out[i] = NormalizedRect::new((422.0 + i as f32 * 118.0) / W, 746.0 / H, 96.0 / W, 54.0 / H);
+        out[i] = NormalizedRect::new((356.0 + i as f32 * 122.0) / W, 672.0 / H, 98.0 / W, 62.0 / H);
         i += 1;
     }
     out
@@ -360,6 +430,21 @@ pub fn default_trait_panel() -> NormalizedRect {
 
 pub fn default_inspect_panel() -> NormalizedRect {
     NormalizedRect::new(1680.0 / 1920.0, 188.0 / 1080.0, 224.0 / 1920.0, 596.0 / 1080.0)
+}
+
+// shortcut: 1080p item bench slots estimated for standard 16:9 TFT left shelf, calibrate on real VN screenshots in Milestone 4
+pub fn default_item_bench_slots() -> [NormalizedRect; 10] {
+    const W: f32 = 1920.0;
+    const H: f32 = 1080.0;
+    let mut out = [NormalizedRect::new(0.0, 0.0, 0.02, 0.02); 10];
+    let mut i = 0usize;
+    while i < 10 {
+        let x = (314.0 - i as f32 * 5.5) / W;
+        let y = (548.0 + i as f32 * 26.0) / H;
+        out[i] = NormalizedRect::new(x, y, 36.0 / W, 24.0 / H);
+        i += 1;
+    }
+    out
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

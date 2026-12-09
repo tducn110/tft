@@ -138,8 +138,8 @@ fn comp_suggestions_prioritize_known_roster_and_active_traits_over_shop() {
         &["Ahri", "Gnar", "Vayne", "Taric", "Graves"].map(str::to_string),
         &cat,
     );
-    let field = vec![OccupiedSlot { index: 4, stars: 2 }];
-    let bench = vec![OccupiedSlot { index: 0, stars: 1 }];
+    let field = vec![OccupiedSlot::cv(4, 2)];
+    let bench = vec![OccupiedSlot::cv(0, 1)];
     let inspected_field = build_board_state(
         None, false, field.clone(), bench.clone(), "1/2 Biên Đạo", "Leona", &cat,
     );
@@ -219,4 +219,57 @@ fn corrupt_and_incompatible_caches_fall_back_without_overwriting_user_file() {
     bad = cat.dataset.clone(); bad.champions.push(bad.champions[0].clone()); assert!(bad.validate().is_err());
     bad = cat.dataset.clone(); bad.items[0].recipe[0] = "unknown".into(); assert!(bad.validate().is_err());
     bad = cat.dataset.clone(); bad.comps[0].core_units[0].board_index = Some(28); assert!(bad.validate().is_err());
+}
+
+#[test]
+fn ocr_matching_and_numeric_parsers_survive_borders_cost_badges_and_ocr_confusables() {
+    let cat = TftCatalog::load_bundled().unwrap();
+    assert_eq!(cat.match_champion("| Zac 4").map(|m| m.champion.name), Some("Zac".into()));
+    assert_eq!(cat.match_champion("| Vi 1").map(|m| m.champion.name), Some("Vi".into()));
+    assert_eq!(cat.match_champion("Ahr1").map(|m| m.champion.name), Some("Ahri".into()));
+    assert_eq!(cat.match_augment("Th Rèn Gy Il").map(|m| m.augment.name), Some("Thợ Rèn Gậy II".into()));
+    assert_eq!(cat.match_augment("Tui D C D1").map(|m| m.augment.name), Some("Túi Đồ Cỡ Đại".into()));
+
+    assert_eq!(parse_uint_text("| 46", 0, 255), Some(46));
+    assert_eq!(parse_uint_text("12/20 Cấp 6", 1, MAX_LEVEL), Some(6));
+    assert_eq!(parse_uint_text("E L", 1, MAX_LEVEL), None);
+    assert_eq!(parse_uint_text("|", 0, 255), None);
+    assert_eq!(parse_stage_text("Vòng 3 2"), Some(RoundInfo { stage: 3, round: 2 }));
+    assert_eq!(parse_stage_text("54 6"), None);
+}
+
+#[test]
+fn reroll_economy_checks_carry_target_level_and_suggest_comps_credits_observed_items() {
+    let mut cat = TftCatalog::load_bundled().unwrap();
+    let mut comp = cat.dataset.comps[0].clone();
+    comp.style = "Reroll".into();
+    comp.core_units[0].cost = 3;
+    comp.core_units[0].stars = 3;
+    let mut state = MockReader::new().step();
+    state.round = RoundInfo { stage: 3, round: 2 };
+    state.gold = Some(54);
+    state.level = Some(5);
+    assert_eq!(advise_economy(&state, Some(&comp)).action, EconomyAction::LevelUp);
+    state.level = Some(7);
+    assert_eq!(advise_economy(&state, Some(&comp)).action, EconomyAction::Roll);
+
+    // Observed items break ties or surface a matching comp when no board/shop overlap exists.
+    let target = cat.dataset.comps.iter()
+        .find(|c| c.core_units.iter().any(|u| !u.items.is_empty()))
+        .unwrap()
+        .clone();
+    let item = target.core_units.iter().flat_map(|u| &u.items).next().unwrap().clone();
+    cat.dataset.comps.retain(|c| c.slug == target.slug);
+    let mut item_state = LiveGameState::disconnected();
+    item_state.connected = true;
+    item_state.hp = Some(80);
+    item_state.board.observed_items = vec![ObservedItem {
+        id: item.id.clone(),
+        name: item.name.clone(),
+        icon_url: String::new(),
+        is_component: false,
+    }];
+    let recs = suggest_comps(&item_state, &cat, 3);
+    assert_eq!(recs.len(), 1);
+    assert_eq!(recs[0].slug, target.slug);
 }

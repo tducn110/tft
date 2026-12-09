@@ -55,8 +55,29 @@ pub fn advise_economy(state: &LiveGameState, pinned_comp: Option<&MetaComp>) -> 
     }
 
     let style = pinned_comp.map(|c| c.style.to_lowercase()).unwrap_or_default();
+    let is_reroll = style.contains("reroll");
+    let reroll_target = if is_reroll {
+        pinned_comp.and_then(reroll_target_level)
+    } else {
+        None
+    };
+
+    if gold >= 54 && is_reroll && reroll_target.is_some_and(|target| level < target) && state.round.stage >= 3 {
+        let target = reroll_target.unwrap_or(6);
+        return EconomyAdvice {
+            action: EconomyAction::LevelUp,
+            action_label: format!("Đẩy cấp {target} giữ 50 vàng"),
+            reason: format!(
+                "Bài Reroll cần slow-roll ở cấp {target} (đang cấp {level} với {gold} vàng): mua XP trên mốc 50 vàng"
+            ),
+            tempo_note,
+            next_interest_threshold: next_threshold,
+            gold_to_interest,
+        };
+    }
+
     if gold >= 54 && (level < 8 || (style.contains("fast 9") && level < 9))
-        && state.round.stage >= 3 && !style.contains("reroll") {
+        && state.round.stage >= 3 && !is_reroll {
         return EconomyAdvice {
             action: EconomyAction::LevelUp,
             action_label: "Mua XP giữ 50 vàng".to_string(),
@@ -70,7 +91,7 @@ pub fn advise_economy(state: &LiveGameState, pinned_comp: Option<&MetaComp>) -> 
         };
     }
 
-    if gold >= 52 && (level >= 8 || style.contains("reroll")) {
+    if gold >= 52 && (level >= 8 || is_reroll) {
         return EconomyAdvice {
             action: EconomyAction::Roll,
             action_label: "Slow-roll trên 50 vàng".to_string(),
@@ -114,12 +135,31 @@ fn next_interest_info(gold: u8) -> (u8, u8) {
     (50, 0)
 }
 
+fn reroll_target_level(comp: &MetaComp) -> Option<u8> {
+    let carry_cost = comp
+        .core_units
+        .iter()
+        .filter(|u| u.stars >= 3 && !u.items.is_empty())
+        .map(|u| u.cost)
+        .min()
+        .or_else(|| comp.core_units.iter().filter(|u| u.stars >= 3).map(|u| u.cost).min())?;
+    Some(match carry_cost {
+        0..=1 => 5,
+        2 => 6,
+        3 => 7,
+        _ => 8,
+    })
+}
+
 fn tempo_checkpoint(state: &LiveGameState, pinned_comp: Option<&MetaComp>, gold: u8, level: u8) -> String {
     let style = pinned_comp.map(|c| c.style.to_lowercase()).unwrap_or_default();
     if style.contains("reroll") {
-        return match state.round.stage {
-            1 | 2 => "Bài Reroll: giữ kinh tế, không mua XP sớm trừ khi giữ chuỗi thắng".to_string(),
-            3 => "Vòng 3-2: lên cấp 6 nếu bài cần roll 2★ 2 vàng, giữ trên 50 vàng".to_string(),
+        let target = pinned_comp.and_then(reroll_target_level);
+        return match (state.round.stage, target) {
+            (1 | 2, _) => "Bài Reroll: giữ kinh tế, không mua XP sớm trừ khi giữ chuỗi thắng".to_string(),
+            (3, Some(t)) if level < t => format!("Bài Reroll (mục tiêu cấp {t}): tích trên 50 vàng và đẩy lên cấp {t}"),
+            (_, Some(t)) => format!("Slow-roll ở cấp {t} trên 50 vàng, đẩy cấp khi đã 3★ chủ lực"),
+            (3, None) => "Vòng 3-2: lên cấp 6 nếu bài cần roll 2★ 2 vàng, giữ trên 50 vàng".to_string(),
             _ => "Slow-roll đúng cấp mục tiêu trên 50 vàng, đẩy cấp khi đã 3★ chủ lực".to_string(),
         };
     }
@@ -129,6 +169,9 @@ fn tempo_checkpoint(state: &LiveGameState, pinned_comp: Option<&MetaComp>, gold:
         (2, 5..=7) if level < 5 => "Nhịp chuẩn 2-5: lên cấp 5 tự nhiên hoặc sau vòng đi chợ".to_string(),
         (3, 2) if level < 6 => "Mốc 3-2: lên cấp 6 và roll nhẹ nếu bàn quá yếu".to_string(),
         (4, 1..=2) if level < 8 => "Mốc 4-1/4-2: chuẩn bị lên cấp 8 giải ngân tìm carry 4 vàng".to_string(),
+        (4, 5..=7) | (5, 1) if style.contains("fast 9") && level < 9 => {
+            "Mốc Fast 9: giữ máu và lên cấp 9 xoay quanh chủ lực 5 vàng".to_string()
+        }
         _ => format!("Vòng {} • Cấp {} • {} vàng", state.round.label(), level, gold),
     }
 }
@@ -306,6 +349,24 @@ pub fn suggest_comps(
         })
         .collect();
 
+    let item_recipes: HashMap<&str, &[String]> = catalog
+        .dataset
+        .items
+        .iter()
+        .filter(|i| !i.is_component && i.recipe.len() == 2)
+        .map(|i| (i.id.as_str(), i.recipe.as_slice()))
+        .collect();
+    let observed_items: Vec<_> = state
+        .board
+        .observed_items
+        .iter()
+        .fold(BTreeSet::new(), |mut acc, it| {
+            acc.insert((it.id.clone(), it.is_component));
+            acc
+        })
+        .into_iter()
+        .collect();
+
     let champ_traits: HashMap<_, _> = catalog
         .dataset
         .champions
@@ -358,11 +419,31 @@ pub fn suggest_comps(
                 }
             }
 
+            let bis_ids: BTreeSet<&str> = comp
+                .core_units
+                .iter()
+                .flat_map(|u| u.items.iter().map(|it| it.id.as_str()))
+                .collect();
+            let mut item_score = 0.0_f32;
+            for (item_id, is_comp) in &observed_items {
+                if !is_comp && bis_ids.contains(item_id.as_str()) {
+                    item_score += 0.8;
+                } else if *is_comp
+                    && bis_ids.iter().any(|bis| {
+                        item_recipes
+                            .get(bis)
+                            .is_some_and(|rec| rec.iter().any(|c| c == item_id))
+                    })
+                {
+                    item_score += 0.35;
+                }
+            }
+
             let augment_score = augments
                 .iter()
                 .filter(|name| comp.augments.iter().any(|a| normalize_vi_text(a) == **name))
                 .count() as f32 * 2.2;
-            if roster_score + shop_score + augment_score == 0.0 {
+            if roster_score + shop_score + augment_score + item_score == 0.0 {
                 return None;
             }
 
@@ -376,7 +457,7 @@ pub fn suggest_comps(
                 title: comp.title.clone(),
                 tier: comp.tier.clone(),
                 style: comp.style.clone(),
-                score: roster_score + shop_score + augment_score + tier_score,
+                score: roster_score + shop_score + augment_score + item_score + tier_score,
                 matched_units,
                 matched_owned_units,
                 matched_shop_units,

@@ -4,6 +4,7 @@ fn main() {
     if std::env::args().any(|arg| arg == "--self-test") {
         let result = tft_core::TftCatalog::load_bundled().and_then(|catalog| {
             let engine = tft_core::TftOcrEngine::new()?;
+            eprintln!("Self-test OCR backend: {}", engine.backend_label());
             let mut frame = image::load_from_memory(include_bytes!(
                 "../../crates/tft-core/tests/fixtures/hud_mock_1080p.png"
             ))?

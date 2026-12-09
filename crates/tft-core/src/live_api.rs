@@ -50,12 +50,24 @@ impl RiotLiveApiClient {
     }
 
     pub fn poll(&self) -> LiveApiPoll {
-        for url in LIVE_API_URLS {
-            if let Ok(resp) = self.client.get(url).send().and_then(reqwest::blocking::Response::error_for_status) {
-                if let Ok(json) = resp.json::<Value>() {
-                    if other_game(&json) { return LiveApiPoll::OtherGame; }
-                    if let Ok(snapshot) = parse_allgamedata_json(&json) {
-                        return LiveApiPoll::Snapshot(snapshot);
+        for (idx, url) in LIVE_API_URLS.iter().enumerate() {
+            match self.client.get(*url).send() {
+                Ok(resp) => {
+                    if let Ok(ok_resp) = resp.error_for_status() {
+                        if let Ok(json) = ok_resp.json::<Value>() {
+                            if other_game(&json) {
+                                return LiveApiPoll::OtherGame;
+                            }
+                            if let Ok(snapshot) = parse_allgamedata_json(&json) {
+                                return LiveApiPoll::Snapshot(snapshot);
+                            }
+                        }
+                    }
+                }
+                Err(err) => {
+                    // When port 2999 is closed (no match running), skip redundant HTTP fallback.
+                    if idx == 0 && (err.is_connect() || err.is_timeout()) {
+                        return LiveApiPoll::Unavailable;
                     }
                 }
             }
@@ -205,6 +217,7 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
                 riot_id,
                 is_self,
                 is_dead,
+                hp: None,
                 level: player_level,
                 source: "live_api".to_string(),
             });
@@ -296,6 +309,7 @@ mod tests {
             riot_id: "TDUCN#2111".to_string(),
             is_self: true,
             is_dead: false,
+            hp: None,
             level: Some(7),
             source: "live_api".to_string(),
         });

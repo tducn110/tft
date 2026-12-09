@@ -11,11 +11,21 @@ import { UNKNOWN_DISPLAY, type NormalizedGameState } from "../../lib/dataState";
 import type {
   ChampionInfo,
   CompUnit,
+  HexIdentitySource,
   ItemInfo,
+  OccupiedSlot,
   OverlaySnapshot,
   TargetHexMarker,
   TraitInfo,
 } from "../../types";
+
+const IDENTITY_SOURCE_LABEL: Record<HexIdentitySource, string> = {
+  cursor_inspect: "Soi chuột phải",
+  shop_buy_track: "Theo dõi mua Shop",
+  drag_move_track: "Theo dõi kéo thả",
+  trait_solver: "Giải tộc/hệ",
+  visual_classifier: "Nhận diện hình ảnh",
+};
 
 export interface BoardWorkspaceProps {
   snapshot: OverlaySnapshot;
@@ -38,8 +48,8 @@ export default function BoardWorkspace({
   const { pinnedComp } = snapshot;
   const board = normalized.board;
 
-  const occupiedMap = useMemo(() => new Map(board.occupiedHexes.map((s) => [s.index, s.stars])), [board.occupiedHexes]);
-  const benchMap = useMemo(() => new Map(board.benchSlots.map((s) => [s.index, s.stars])), [board.benchSlots]);
+  const occupiedMap = useMemo(() => new Map<number, OccupiedSlot>(board.occupiedHexes.map((s) => [s.index, s])), [board.occupiedHexes]);
+  const benchMap = useMemo(() => new Map<number, OccupiedSlot>(board.benchSlots.map((s) => [s.index, s])), [board.benchSlots]);
   const markerMap = useMemo(
     () => new Map<number, TargetHexMarker>((board.positioning?.markers ?? []).map((m) => [m.boardIndex, m])),
     [board.positioning],
@@ -53,11 +63,13 @@ export default function BoardWorkspace({
   }, [pinnedComp]);
   const misplacedSet = useMemo(() => new Set<number>(board.positioning?.misplacedIndices ?? []), [board.positioning]);
 
+  const selSlot = selectedHex !== null ? occupiedMap.get(selectedHex) : undefined;
   const sel = selectedHex !== null
     ? {
         row: Math.floor(selectedHex / 7) + 1,
         col: (selectedHex % 7) + 1,
-        liveStars: occupiedMap.get(selectedHex),
+        liveStars: selSlot?.stars,
+        liveUnit: selSlot?.unit ?? null,
         marker: markerMap.get(selectedHex),
         core: coreByIndex.get(selectedHex),
         misplaced: misplacedSet.has(selectedHex),
@@ -134,10 +146,12 @@ export default function BoardWorkspace({
                 <div key={row} className={`grid grid-cols-7 gap-1 ${row % 2 === 1 ? "pl-3 sm:pl-5" : "pr-3 sm:pr-5"}`}>
                   {[0, 1, 2, 3, 4, 5, 6].map((col) => {
                     const index = row * 7 + col;
-                    const liveStars = occupiedMap.get(index);
+                    const liveSlot = occupiedMap.get(index);
+                    const liveStars = liveSlot?.stars;
+                    const liveUnit = liveSlot?.unit ?? null;
                     const marker = markerMap.get(index);
                     const core = coreByIndex.get(index);
-                    const targetApi = marker?.apiName ?? core?.apiName;
+                    const targetApi = liveUnit?.apiName ?? marker?.apiName ?? core?.apiName;
                     const info = targetApi ? championByApi.get(targetApi.toLowerCase()) : undefined;
                     const targetItems = (core?.items ?? []).map((it) => ({
                       id: it.id,
@@ -145,21 +159,22 @@ export default function BoardWorkspace({
                       iconUrl: itemById.get(it.id)?.iconUrl,
                     }));
                     const isCarry = marker?.isCarry ?? Boolean(core && core.items.length > 0);
+                    const isWrongUnit = marker?.matchStatus === "wrong_unit";
 
                     return (
                       <BoardHexCell
                         key={index}
                         index={index}
-                        championName={marker?.name ?? core?.name ?? null}
-                        iconUrl={marker?.iconUrl || info?.iconUrl}
-                        cost={marker?.cost ?? core?.cost ?? info?.cost ?? null}
+                        championName={liveUnit?.name ?? marker?.name ?? core?.name ?? null}
+                        iconUrl={liveUnit?.iconUrl || marker?.iconUrl || info?.iconUrl}
+                        cost={liveUnit?.cost ?? marker?.cost ?? core?.cost ?? info?.cost ?? null}
                         stars={liveStars ?? 0}
                         items={targetItems}
                         role={isCarry ? "C" : core && index < 14 ? "T" : null}
                         occupied={liveStars !== undefined || Boolean(marker?.occupied)}
                         isGhostTarget={Boolean(marker || core)}
                         isCarry={isCarry}
-                        misplaced={misplacedSet.has(index)}
+                        misplaced={misplacedSet.has(index) || isWrongUnit}
                         selected={selectedHex === index}
                         onClick={() => setSelectedHex((prev) => (prev === index ? null : index))}
                       />
@@ -172,7 +187,7 @@ export default function BoardWorkspace({
             <p className="mt-2.5 flex items-start gap-1.5 text-[11px] text-[#5A555C]">
               <Info size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
               <span>
-                CV phát hiện ô có đơn vị và cấp sao trên sân (không tự đọc tên từng tướng nếu không soi). Chân dung trên ô là vị trí mục tiêu của bài ghim.
+                Định danh tướng từng ô tự động cập nhật khi bạn mua từ Shop, kéo thả, chuột phải soi hoặc giải ràng buộc Tộc/Hệ; ô chưa rõ tên hiển thị theo mục tiêu bài ghim.
               </span>
             </p>
 
@@ -181,15 +196,25 @@ export default function BoardWorkspace({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="ctrl-num font-semibold text-[#191719]">Ô H{sel.row}-Ô{sel.col}</span>
                   <DataStatusBadge
-                    status={sel.liveStars !== undefined ? (sel.marker || sel.core ? board.status : "uncertain") : "missing"}
+                    status={
+                      sel.marker?.matchStatus === "wrong_unit"
+                        ? "failed"
+                        : sel.liveUnit
+                          ? "recognized"
+                          : sel.liveStars !== undefined
+                            ? (sel.marker || sel.core ? board.status : "uncertain")
+                            : "missing"
+                    }
                     label={
-                      sel.liveStars !== undefined
-                        ? sel.marker || sel.core
-                          ? `CV ${sel.liveStars}★ · Khớp mục tiêu`
-                          : `CV ${sel.liveStars}★ (chưa rõ tên)`
-                        : sel.marker || sel.core
-                          ? "Ô mục tiêu đang trống"
-                          : "Ô trống"
+                      sel.liveUnit
+                        ? `${sel.liveUnit.name} ${sel.liveStars ?? 1}★ · ${IDENTITY_SOURCE_LABEL[sel.liveUnit.source]}`
+                        : sel.liveStars !== undefined
+                          ? sel.marker || sel.core
+                            ? `CV ${sel.liveStars}★ · Ô mục tiêu`
+                            : `CV ${sel.liveStars}★ (chưa rõ tên)`
+                          : sel.marker || sel.core
+                            ? "Ô mục tiêu đang trống"
+                            : "Ô trống"
                     }
                   />
                 </div>
@@ -219,17 +244,21 @@ export default function BoardWorkspace({
             </div>
             <div className="grid grid-cols-9 gap-1">
               {Array.from({ length: 9 }, (_, i) => {
-                const stars = benchMap.get(i);
+                const slot = benchMap.get(i);
+                const stars = slot?.stars;
                 const occupied = stars !== undefined;
+                const unitName = slot?.unit?.name;
                 return (
                   <div
                     key={i}
-                    aria-label={`Hàng chờ ô ${i + 1}: ${occupied ? `có tướng ${stars} sao` : "trống"}`}
+                    aria-label={`Hàng chờ ô ${i + 1}: ${occupied ? `${unitName ?? "tướng"} ${stars} sao` : "trống"}`}
                     className={`flex min-h-[38px] flex-col items-center justify-center rounded-[4px] border px-1 py-1 text-center ${
                       occupied ? "border-[#191719] bg-white text-[#191719]" : "border-dashed border-[#DEDADD] bg-[#EFEEEC]/70 text-[#5A555C]"
                     }`}
                   >
-                    <span className="ctrl-num text-[11px] font-medium text-[#5A555C]">#{i + 1}</span>
+                    <span className="ctrl-num max-w-full truncate text-[10px] font-medium text-[#5A555C]">
+                      {unitName ?? `#${i + 1}`}
+                    </span>
                     <span className="ctrl-num text-[11px] font-bold">{occupied ? `${stars}★` : UNKNOWN_DISPLAY}</span>
                   </div>
                 );

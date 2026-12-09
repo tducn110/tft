@@ -415,6 +415,9 @@ test("SpatialHudCanvas preserves transparent root, non-occluding anchors, and da
   };
   const html = renderToStaticMarkup(React.createElement(spatialHudExports.SpatialHudCanvas, { snapshot: spatialSnap }));
   assert.match(html, /class="spatial-hud-root pointer-events-none/);
+  assert.match(html, /data-spatial-pill="true"/);
+  assert.match(html, /Vòng 3-2/);
+  assert.match(html, /F8 Lõi/);
   assert.equal((html.match(/data-spatial-augment="/g) ?? []).length, 3);
   assert.equal((html.match(/data-spatial-shop="/g) ?? []).length, 1);
   assert.match(html, /NÊN CHỌN/);
@@ -509,4 +512,127 @@ test("reference catalog searches Vietnamese names without accents and uses only 
 
   const refHtml = render(snapshot, { context: "library", libraryTab: "reference" }).html;
   assert.doesNotMatch(refHtml, /role="tab"[^>]*aria-pressed=/, "role=tab buttons must not set aria-pressed");
+});
+
+test("LiveHudStrip exposes HUD wireframe toggle + Riot Proxy mode, and SpatialHudCanvas renders 10 item bench boxes", () => {
+  const proxySnap = {
+    ...snapshot,
+    debugBoxes: true,
+    state: {
+      ...snapshot.state,
+      player: { ...snapshot.state.player, apiKeyConfigured: true, apiAccessMode: "proxy" },
+      board: {
+        occupiedHexes: [],
+        benchSlots: [],
+        observedTraits: [],
+        inspectedUnit: null,
+        knownUnits: [],
+        itemBenchCount: 2,
+        observedItems: [{ id: "TFT_Item_BFSword", name: "Kiếm B.F.", iconUrl: "", isComponent: true }],
+        positioning: null,
+      },
+    },
+  };
+  const hudStripHtml = render(proxySnap, { context: "live", riotPanelOpen: true }).html;
+  assert.match(hudStripHtml, /aria-label="Kiểm tra khung HUD và vùng OCR"/);
+  assert.match(hudStripHtml, /Riot Proxy sẵn sàng/);
+
+  const personalKeySnap = {
+    ...proxySnap,
+    state: {
+      ...proxySnap.state,
+      player: { ...proxySnap.state.player, apiKeyConfigured: true, apiAccessMode: "personal_key" },
+    },
+  };
+  const keyHtml = render(personalKeySnap, { context: "live", riotPanelOpen: true }).html;
+  assert.match(keyHtml, /API Key cá nhân/);
+  assert.match(keyHtml, /Dùng Riot Proxy/);
+
+  const itemsHtml = render(proxySnap, { context: "live", liveTab: "stats", statsSubTab: "items" }).html;
+  assert.match(itemsHtml, /Overlay CV: 2\/10 ô khay đồ/);
+  assert.match(itemsHtml, /Kiếm B\.F\./);
+
+  const debugHtml = renderToStaticMarkup(
+    React.createElement(spatialHudExports.SpatialHudCanvas, { snapshot: proxySnap }),
+  );
+  assert.match(debugHtml, /ĐỒ 1/);
+  assert.match(debugHtml, /ĐỒ 10/);
+
+  // SpatialHudCanvas renders all 4 Ghost Hex matchStatus states (exact, wrong_unit, occupied_unverified, empty)
+  const hexStateHtml = renderToStaticMarkup(
+    React.createElement(spatialHudExports.SpatialHudCanvas, {
+      snapshot: {
+        ...snapshot,
+        pinnedComp: data.comps[0],
+        boardGuide: true,
+        state: {
+          ...snapshot.state,
+          board: {
+            occupiedHexes: [],
+            benchSlots: [],
+            observedTraits: [],
+            inspectedUnit: null,
+            knownUnits: [],
+            positioning: {
+              matchedCount: 2,
+              targetCount: 4,
+              misplacedIndices: [],
+              summary: "Sai tướng tại H1-Ô2",
+              markers: [
+                { boardIndex: 0, apiName: "DA_19_Ahri", name: "Ahri", cost: 4, isCarry: true, occupied: true, matchStatus: "exact", detectedUnitName: "Ahri" },
+                { boardIndex: 1, apiName: "DA_Alune19", name: "Alune", cost: 4, isCarry: true, occupied: true, matchStatus: "wrong_unit", detectedUnitName: "Gnar" },
+                { boardIndex: 2, apiName: "DA_Garen19", name: "Garen", cost: 4, isCarry: false, occupied: true, matchStatus: "occupied_unverified", detectedUnitName: null },
+                { boardIndex: 3, apiName: "DA_Leona19", name: "Leona", cost: 2, isCarry: false, occupied: false, matchStatus: "empty", detectedUnitName: null },
+              ],
+            },
+          },
+        },
+      },
+    }),
+  );
+  assert.match(hexStateHtml, /data-hex-status="exact"/);
+  assert.match(hexStateHtml, /data-hex-status="wrong_unit"/);
+  assert.match(hexStateHtml, /Sai: Gnar/);
+  assert.match(hexStateHtml, /data-hex-status="occupied_unverified"/);
+  assert.match(hexStateHtml, /data-hex-status="empty"/);
+
+  // Diacritic-insensitive filterMetaComps and PivotFinder augment/item matching
+  const { filterMetaComps, buildChampionByApi } = defaultLoad(join(__dirname, "../src/features/comps/catalogSelectors.ts"));
+  const unaccentedHits = filterMetaComps(data, "phap su", "ALL", "ALL", new Set(), buildChampionByApi(data));
+  assert.ok(unaccentedHits.length > 0);
+  const { rankPivots } = pivotExports;
+  const augTarget = data.comps.find((c) => c.augments.some((a) => /[àáạảãâăđêôơư]/i.test(a)));
+  const strippedAug = augTarget.augments.find((a) => /[àáạảãâăđêôơư]/i.test(a))
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
+  const pivotHits = rankPivots([augTarget], { champions: [], items: [], augments: [strippedAug] });
+  assert.equal(pivotHits.length, 1);
+
+  // Linear height-anchored projection matches stretch on 16:9 and shifts centered/left/right panels on 16:10 & 4:3
+  const { projectAnchoredRect, shopOverlayStyle, augmentOverlayStyle, boardHexOverlayStyle } = coordsExports;
+  const cal169 = {
+    offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1,
+    stage: { x: 742 / 1920, y: 8 / 1080, w: 150 / 1920, h: 32 / 1080 },
+    gold: { x: 864 / 1920, y: 880 / 1080, w: 76 / 1920, h: 32 / 1080 },
+    level: { x: 260 / 1920, y: 880 / 1080, w: 96 / 1920, h: 32 / 1080 },
+    shopSlots: [{ x: 482 / 1920, y: 1039 / 1080, w: 134 / 1920, h: 29 / 1080 }],
+    augmentSlots: [{ x: 417 / 1920, y: 524 / 1080, w: 270 / 1920, h: 56 / 1080 }],
+    traitPanel: { x: 6 / 1920, y: 185 / 1080, w: 210 / 1920, h: 495 / 1080 },
+    inspectPanel: { x: 1680 / 1920, y: 188 / 1080, w: 224 / 1920, h: 596 / 1080 },
+  };
+  const same1080 = projectAnchoredRect(cal169.shopSlots[0], cal169, [1920, 1080], "center");
+  assert.ok(Math.abs(same1080.x - cal169.shopSlots[0].x) < 1e-6);
+  const shop1610 = projectAnchoredRect(cal169.shopSlots[0], cal169, [1440, 900], "center");
+  assert.ok(Math.abs(shop1610.x * 1440 - 321.667) < 1 && Math.abs(shop1610.w * 1440 - 111.667) < 1);
+  const lvl43 = projectAnchoredRect(cal169.level, cal169, [1024, 768], "center");
+  assert.ok(Math.abs(lvl43.x * 1024 - 14.222) < 1 && Math.abs(lvl43.w * 1024 - 68.267) < 1);
+  const trait1610 = projectAnchoredRect(cal169.traitPanel, cal169, [1440, 900], "left");
+  assert.ok(Math.abs(trait1610.x * 1440 - 5) < 0.5);
+  const inspect1610 = projectAnchoredRect(cal169.inspectPanel, cal169, [1440, 900], "right");
+  assert.ok(Math.abs(inspect1610.x * 1440 - 1240) < 0.5);
+  const shopStyle1610 = shopOverlayStyle(cal169.shopSlots[0], cal169, [1440, 900]);
+  const augStyle1610 = augmentOverlayStyle(cal169.augmentSlots[0], cal169, [1440, 900]);
+  const hexStyle1610 = boardHexOverlayStyle(27, cal169, [1440, 900]);
+  assert.ok(parseFloat(shopStyle1610.left) < parseFloat(shopOverlayStyle(cal169.shopSlots[0], cal169, [1920, 1080]).left));
+  assert.ok(parseFloat(augStyle1610.left) < parseFloat(augmentOverlayStyle(cal169.augmentSlots[0], cal169, [1920, 1080]).left));
+  assert.ok(parseFloat(hexStyle1610.left) > 50);
 });

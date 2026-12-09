@@ -8,6 +8,44 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const DEFAULT_RIOT_ID: &str = "tducn#2111";
 pub const DEFAULT_PLATFORM: &str = "vn2";
+pub const DEFAULT_RIOT_PROXY_URL: &str = "https://tft-overlay-vn-riot-proxy.tft-overlay-vn.workers.dev";
+
+/// Resolve the active Riot Proxy URL:
+/// 1. Runtime `TFT_RIOT_PROXY_URL` env var (`off`/`none`/`disabled` explicitly disables proxy)
+/// 2. Compile-time `TFT_RIOT_PROXY_URL` env var
+/// 3. Built-in public `DEFAULT_RIOT_PROXY_URL` so downloaded Windows builds work out of the box.
+pub fn resolve_riot_proxy_url() -> Option<String> {
+    let raw = match std::env::var("TFT_RIOT_PROXY_URL") {
+        Ok(val) => {
+            let t = val.trim();
+            if t.eq_ignore_ascii_case("off")
+                || t.eq_ignore_ascii_case("none")
+                || t.eq_ignore_ascii_case("disabled")
+            {
+                return None;
+            }
+            if !t.is_empty() {
+                Some(t.to_string())
+            } else {
+                None
+            }
+        }
+        Err(_) => None,
+    }
+    .or_else(|| {
+        option_env!("TFT_RIOT_PROXY_URL")
+            .map(str::trim)
+            .filter(|v| !v.is_empty())
+            .map(str::to_string)
+    })
+    .unwrap_or_else(|| DEFAULT_RIOT_PROXY_URL.to_string());
+
+    let url = reqwest::Url::parse(&raw).ok()?;
+    if url.scheme() != "https" || url.host_str().is_none() || !url.username().is_empty() || url.password().is_some() {
+        return None;
+    }
+    Some(url.as_str().trim_end_matches('/').to_string())
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LcuLockfile {
@@ -472,6 +510,7 @@ pub fn parse_spectator_tft_v5_json(
                 riot_id,
                 is_self,
                 is_dead: false,
+                hp: None,
                 level: None,
                 source: "riot_spectator".to_string(),
             });
@@ -724,27 +763,14 @@ impl RiotApiClient {
         let client = reqwest::blocking::Client::builder()
             .timeout(Duration::from_secs(6))
             .connect_timeout(Duration::from_secs(3))
-            .user_agent("tft-overlay-vn/0.2")
+            .user_agent("tft-overlay-vn/0.3")
             .build()?;
-        let configured_proxy = std::env::var("TFT_RIOT_PROXY_URL")
-            .ok()
-            .filter(|value| !value.trim().is_empty())
-            .or_else(|| {
-                option_env!("TFT_RIOT_PROXY_URL")
-                    .filter(|value| !value.trim().is_empty())
-                    .map(str::to_string)
-            });
-        let proxy_url = configured_proxy
-            .map(|value| {
-                let url = reqwest::Url::parse(value.trim())?;
-                anyhow::ensure!(
-                    url.scheme() == "https" && url.host_str().is_some() && url.username().is_empty() && url.password().is_none(),
-                    "TFT_RIOT_PROXY_URL phải là URL HTTPS hợp lệ"
-                );
-                Ok::<_, anyhow::Error>(url.as_str().trim_end_matches('/').to_string())
-            })
-            .transpose()?;
+        let proxy_url = resolve_riot_proxy_url();
         Ok(Self { client, proxy_url })
+    }
+
+    pub fn has_proxy(&self) -> bool {
+        self.proxy_url.is_some()
     }
 
     fn proxy_json(&self, path: &str, riot_id: &str, platform: &str, extra: &[(&str, String)]) -> anyhow::Result<Value> {
@@ -765,6 +791,99 @@ impl RiotApiClient {
             });
         }
         response.json().map_err(|e| anyhow::anyhow!("Lỗi đọc dữ liệu Riot Proxy: {e}"))
+    }
+
+    fn fetch_account_v1(
+        &self,
+        game_name: &str,
+        tag_line: &str,
+        regional: &str,
+        api_key: &str,
+    ) -> anyhow::Result<(String, String, String)> {
+        let account_url = format!(
+            "https://{regional}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{}/{}",
+            percent_encode_path_segment(game_name),
+            percent_encode_path_segment(tag_line),
+        );
+        let account_resp = self
+            .client
+            .get(&account_url)
+            .header("X-Riot-Token", api_key)
+            .send()
+            .map_err(|e| anyhow::anyhow!("Không thể kết nối Riot Account API: {e}"))?;
+        if !account_resp.status().is_success() {
+            return Err(describe_riot_http_error(
+                account_resp.status(),
+                &format!("Không tìm thấy Riot ID '{game_name}#{tag_line}' trên cụm {regional}"),
+            ));
+        }
+        let account_json: Value = account_resp
+            .json()
+            .map_err(|e| anyhow::anyhow!("Lỗi đọc dữ liệu Riot Account API: {e}"))?;
+        parse_account_v1_json(&account_json)
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_sync_result(
+        canon_game: String,
+        canon_tag: String,
+        platform: String,
+        puuid: String,
+        league_entry: Option<TftLeagueEntry>,
+        in_active_game: Option<bool>,
+        active_game_id: Option<u64>,
+        lobby_players: Vec<LobbyPlayer>,
+        spectator_note: Option<String>,
+        access_mode: &str,
+    ) -> RiotApiSyncResult {
+        let prefix = if access_mode == "proxy" {
+            "Đã đồng bộ qua Riot Proxy"
+        } else {
+            "Đã đồng bộ Riot API"
+        };
+        let status_message = if let Some(note) = spectator_note {
+            Some(format!("{prefix} · {note}"))
+        } else if in_active_game == Some(true) {
+            Some(format!(
+                "{prefix} · Đang trong trận ({} người chơi)",
+                lobby_players.len()
+            ))
+        } else if league_entry.is_some() {
+            Some(format!("{prefix} · Hiện không trong trận"))
+        } else {
+            Some(format!("{prefix} · Chưa có hạng TFT mùa này"))
+        };
+        let (tier, rank, league_points, wins, losses) = match league_entry {
+            Some(e) => (
+                Some(e.tier),
+                (!e.rank.is_empty()).then_some(e.rank),
+                Some(e.league_points),
+                Some(e.wins),
+                Some(e.losses),
+            ),
+            None => (None, None, None, None, None),
+        };
+        RiotApiSyncResult {
+            identity: PlayerIdentity {
+                riot_id: format!("{canon_game}#{canon_tag}"),
+                game_name: canon_game,
+                tag_line: canon_tag,
+                region: platform,
+                source: PlayerIdentitySource::RiotApi,
+                puuid: Some(puuid),
+                tier,
+                rank,
+                league_points,
+                wins,
+                losses,
+                in_active_game,
+                active_game_id,
+                api_key_configured: true,
+                api_access_mode: access_mode.to_string(),
+                status_message,
+            },
+            lobby_players,
+        }
     }
 
     fn sync_player_via_proxy(&self, riot_id: &str, platform: &str) -> anyhow::Result<RiotApiSyncResult> {
@@ -794,31 +913,10 @@ impl RiotApiClient {
             429 => Some("Spectator API tạm giới hạn tốc độ (429)".to_string()),
             status => Some(format!("Spectator API HTTP {status}")),
         };
-        let status_message = if let Some(note) = spectator_note {
-            Some(format!("Đã đồng bộ qua Riot Proxy · {note}"))
-        } else if in_active_game == Some(true) {
-            Some(format!("Đã đồng bộ qua Riot Proxy · Đang trong trận ({} người chơi)", lobby_players.len()))
-        } else if league_entry.is_some() {
-            Some("Đã đồng bộ qua Riot Proxy · Hiện không trong trận".to_string())
-        } else {
-            Some("Đã đồng bộ qua Riot Proxy · Chưa có hạng TFT mùa này".to_string())
-        };
-        let (tier, rank, league_points, wins, losses) = match league_entry {
-            Some(entry) => (Some(entry.tier), (!entry.rank.is_empty()).then_some(entry.rank), Some(entry.league_points), Some(entry.wins), Some(entry.losses)),
-            None => (None, None, None, None, None),
-        };
-        Ok(RiotApiSyncResult {
-            identity: PlayerIdentity {
-                riot_id: canon_riot_id,
-                game_name: canon_game,
-                tag_line: canon_tag,
-                region: platform.to_string(),
-                source: PlayerIdentitySource::RiotApi,
-                puuid: Some(puuid), tier, rank, league_points, wins, losses,
-                in_active_game, active_game_id, api_key_configured: true, status_message,
-            },
-            lobby_players,
-        })
+        Ok(Self::build_sync_result(
+            canon_game, canon_tag, platform.to_string(), puuid, league_entry,
+            in_active_game, active_game_id, lobby_players, spectator_note, "proxy",
+        ))
     }
 
     fn fetch_match_history_via_proxy(&self, riot_id: &str, platform: &str, cached_matches: &[MatchRecord], count: u8) -> anyhow::Result<MatchHistoryPayload> {
@@ -879,27 +977,8 @@ impl RiotApiClient {
         let regional = regional_host_for_platform(&platform);
 
         // 1. Account-v1: resolve Riot ID -> puuid + canonical casing.
-        let account_url = format!(
-            "https://{regional}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{}/{}",
-            percent_encode_path_segment(&game_name),
-            percent_encode_path_segment(&tag_line),
-        );
-        let account_resp = self
-            .client
-            .get(&account_url)
-            .header("X-Riot-Token", api_key)
-            .send()
-            .map_err(|e| anyhow::anyhow!("Không thể kết nối Riot Account API: {e}"))?;
-        if !account_resp.status().is_success() {
-            return Err(describe_riot_http_error(
-                account_resp.status(),
-                &format!("Không tìm thấy Riot ID '{game_name}#{tag_line}' trên cụm {regional}"),
-            ));
-        }
-        let account_json: Value = account_resp
-            .json()
-            .map_err(|e| anyhow::anyhow!("Lỗi đọc dữ liệu Riot Account API: {e}"))?;
-        let (puuid, canon_game, canon_tag) = parse_account_v1_json(&account_json)?;
+        let (puuid, canon_game, canon_tag) =
+            self.fetch_account_v1(&game_name, &tag_line, regional, api_key)?;
         let canon_riot_id = format!("{canon_game}#{canon_tag}");
 
         // 2. TFT-League-v1: ranked tier / LP / W-L.
@@ -971,50 +1050,10 @@ impl RiotApiClient {
             }
         }
 
-        let status_message = if let Some(note) = spectator_note {
-            Some(format!("Đã đồng bộ Riot API · {note}"))
-        } else if in_active_game == Some(true) {
-            Some(format!(
-                "Đã đồng bộ Riot API · Đang trong trận ({} người chơi)",
-                lobby_players.len()
-            ))
-        } else if league_entry.is_some() {
-            Some("Đã đồng bộ Riot API · Hiện không trong trận".to_string())
-        } else {
-            Some("Đã đồng bộ Riot API · Chưa có hạng TFT mùa này".to_string())
-        };
-
-        let (tier, rank, league_points, wins, losses) = match league_entry {
-            Some(e) => (
-                Some(e.tier),
-                (!e.rank.is_empty()).then_some(e.rank),
-                Some(e.league_points),
-                Some(e.wins),
-                Some(e.losses),
-            ),
-            None => (None, None, None, None, None),
-        };
-
-        Ok(RiotApiSyncResult {
-            identity: PlayerIdentity {
-                riot_id: canon_riot_id,
-                game_name: canon_game,
-                tag_line: canon_tag,
-                region: platform,
-                source: PlayerIdentitySource::RiotApi,
-                puuid: Some(puuid),
-                tier,
-                rank,
-                league_points,
-                wins,
-                losses,
-                in_active_game,
-                active_game_id,
-                api_key_configured: true,
-                status_message,
-            },
-            lobby_players,
-        })
+        Ok(Self::build_sync_result(
+            canon_game, canon_tag, platform, puuid, league_entry,
+            in_active_game, active_game_id, lobby_players, spectator_note, "personal_key",
+        ))
     }
 
     /// Fetch official Riot `tft-match-v1` match history for a player, reusing already-cached matches.
@@ -1041,27 +1080,8 @@ impl RiotApiClient {
         let limit = count.clamp(1, 15);
 
         // 1. Account-v1: resolve Riot ID -> puuid.
-        let account_url = format!(
-            "https://{account_regional}.api.riotgames.com/riot/account/v1/accounts/by-riot-id/{}/{}",
-            percent_encode_path_segment(&game_name),
-            percent_encode_path_segment(&tag_line),
-        );
-        let account_resp = self
-            .client
-            .get(&account_url)
-            .header("X-Riot-Token", api_key)
-            .send()
-            .map_err(|e| anyhow::anyhow!("Không thể kết nối Riot Account API: {e}"))?;
-        if !account_resp.status().is_success() {
-            return Err(describe_riot_http_error(
-                account_resp.status(),
-                &format!("Không tìm thấy Riot ID '{game_name}#{tag_line}' trên cụm {account_regional}"),
-            ));
-        }
-        let account_json: Value = account_resp
-            .json()
-            .map_err(|e| anyhow::anyhow!("Lỗi đọc dữ liệu Riot Account API: {e}"))?;
-        let (puuid, canon_game, canon_tag) = parse_account_v1_json(&account_json)?;
+        let (puuid, canon_game, canon_tag) =
+            self.fetch_account_v1(&game_name, &tag_line, account_regional, api_key)?;
         let canon_riot_id = format!("{canon_game}#{canon_tag}");
 
         // 2. tft-match-v1: fetch recent match IDs on the match regional host (`sea` for vn2).
@@ -1211,7 +1231,9 @@ mod tests {
         assert!(!request.to_ascii_lowercase().contains("x-riot-token"));
         assert_eq!(result.identity.puuid.as_deref(), Some("p1"));
         assert_eq!(result.identity.api_key_configured, true);
+        assert_eq!(result.identity.api_access_mode, "proxy");
         assert_eq!(result.identity.in_active_game, Some(false));
+        assert!(resolve_riot_proxy_url().is_some_and(|u| u.starts_with("https://")));
     }
 
     #[test]

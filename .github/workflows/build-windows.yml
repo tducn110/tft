@@ -11,7 +11,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      TFT_RIOT_PROXY_URL: ${{ vars.TFT_RIOT_PROXY_URL }}
+      TFT_RIOT_PROXY_URL: ${{ vars.TFT_RIOT_PROXY_URL || 'https://tft-overlay-vn-riot-proxy.tft-overlay-vn.workers.dev' }}
     permissions:
       contents: write
     steps:
@@ -45,6 +45,16 @@ jobs:
       - name: Run Tauri overlay library tests
         shell: pwsh
         run: ./scripts/build-windows.ps1 -Stage overlay-test
+
+      - name: Verify Riot proxy health for tagged Windows releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TFT_RIOT_PROXY_URL)) { throw "TFT_RIOT_PROXY_URL is required for tagged Windows releases" }
+          $uri = [Uri]$env:TFT_RIOT_PROXY_URL
+          if ($uri.Scheme -ne "https" -or !$uri.Host -or $uri.UserInfo) { throw "Proxy URL must be HTTPS without credentials" }
+          $health = Invoke-RestMethod -Uri ($env:TFT_RIOT_PROXY_URL.TrimEnd('/') + '/health') -TimeoutSec 15
+          if (!$health.ok -or !$health.keyConfigured) { throw "Riot proxy is not ready" }
 
       - name: Build Tauri Windows binary
         shell: pwsh

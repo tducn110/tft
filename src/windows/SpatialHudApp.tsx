@@ -4,14 +4,16 @@ import { listen } from "@tauri-apps/api/event";
 import { Check, Star } from "lucide-react";
 import AssetIcon, { TIER_BADGE } from "../components/ui/AssetIcon";
 import {
-  adjustNormalizedRect,
   augmentOverlayStyle,
   boardHexOverlayStyle,
   defaultBoardHexRect,
   defaultInspectPanelRect,
+  defaultItemBenchSlotRect,
+  projectAnchoredRect,
   rectToPercentStyle,
   shopOverlayStyle,
 } from "../coords";
+import type { HudAnchor } from "../coords";
 import type {
   AugmentChoiceState,
   OverlaySnapshot,
@@ -28,32 +30,65 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
     return <div className="spatial-hud-root pointer-events-none h-screen w-screen overflow-hidden" />;
   }
 
-  const { state, calibration, debugBoxes, pinnedComp, boardGuide = true } = snapshot;
+  const { state, economy, calibration, debugBoxes, pinnedComp, boardGuide = true } = snapshot;
   const activeBuys = state.shop.filter((s) => s.shouldBuy);
   const positioning = state.board?.positioning;
   const showGhostHexes = Boolean(
     boardGuide && pinnedComp && positioning && state.augments.length === 0,
   );
+  const showMiniPill = Boolean(state.windowAttached || state.connected || debugBoxes);
+  const roundLabel = state.round.stage > 0 && state.round.round > 0 ? `${state.round.stage}-${state.round.round}` : "--";
+  const statusTag = state.ocrActive ? `OCR ${state.ocrLatencyMs}ms` : state.liveApiConnected ? "LIVE API" : "CHỜ OCR";
 
   return (
     <div
       aria-label="TFT Spatial HUD"
       className="spatial-hud-root pointer-events-none relative h-screen w-screen overflow-hidden select-none"
     >
+      {/* Compact Always-On Mini Live HUD Pill in top-left dead margin (never overlaps Stage or Trait Tracker) */}
+      {showMiniPill && (
+        <div
+          data-spatial-pill="true"
+          style={{ left: "0.8%", top: "0.8%" }}
+          className="ctrl-num absolute flex items-center gap-2 rounded-[4px] border border-[#5A555C] bg-[#191719]/90 px-2.5 py-1 text-[11px] font-semibold text-white shadow-[0_4px_12px_rgba(25,23,25,0.28)]"
+        >
+          <span className="rounded-[2px] bg-[#B82035] px-1.5 py-0.5 text-[10px] font-bold tracking-[0.04em]">
+            TFT OVERLAY
+          </span>
+          <span>Vòng {roundLabel}</span>
+          <span>Cấp {state.level ?? "--"}</span>
+          <span>{state.gold ?? "--"}g</span>
+          <span>{state.hp ?? "--"} HP</span>
+          <span className="text-[#FBEAEC]">{economy.actionLabel}</span>
+          {pinnedComp && (
+            <span className="max-w-[140px] truncate rounded-[2px] border border-[#5A555C] bg-[#29262A] px-1.5 py-0.5 text-[10px]">
+              {pinnedComp.title}
+            </span>
+          )}
+          <span className="text-[#DEDADD]">{statusTag} · F8 Lõi</span>
+        </div>
+      )}
       {/* Ghost Hex Board Positioning Markers (hidden while 3-Augment modal is open) */}
       {showGhostHexes &&
         positioning?.markers.map((marker: TargetHexMarker) => {
-          const pos = boardHexOverlayStyle(marker.boardIndex, calibration);
-          const markerStyle = marker.occupied
-            ? "border-[#477B5C] bg-[#EDF5F0]/95 text-[#2C563D]"
-            : marker.isCarry
-              ? "spatial-hud-card-priority text-[#191719]"
-              : "spatial-hud-card text-[#191719]";
+          const pos = boardHexOverlayStyle(marker.boardIndex, calibration, state.windowSize);
+          const status = marker.matchStatus ?? (marker.occupied ? "occupied_unverified" : "empty");
+          const markerStyle =
+            status === "exact"
+              ? "border-[#477B5C] bg-[#EDF5F0]/95 text-[#2C563D]"
+              : status === "wrong_unit"
+                ? "border-[#C23838] bg-[#FDECEC]/95 text-[#8F2222]"
+                : status === "occupied_unverified"
+                  ? "border-[#52779B] bg-[#EDF3F8]/95 text-[#32506D]"
+                  : marker.isCarry
+                    ? "spatial-hud-card-priority text-[#191719]"
+                    : "spatial-hud-card text-[#191719]";
 
           return (
             <div
               key={`hex-${marker.boardIndex}`}
               data-spatial-hex={marker.boardIndex}
+              data-hex-status={status}
               style={pos}
               className={`absolute -translate-x-1/2 flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 ${markerStyle}`}
             >
@@ -64,10 +99,19 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
                 size="xs"
                 rounded="sm"
               />
-              {marker.occupied ? (
+              {status === "exact" ? (
                 <span className="inline-flex items-center gap-0.5 text-[11px] font-bold">
                   <Check size={11} aria-hidden="true" />
-                  <span>OK</span>
+                  <span className="max-w-[72px] truncate">{marker.name}</span>
+                </span>
+              ) : status === "wrong_unit" ? (
+                <span className="max-w-[96px] truncate text-[11px] font-bold">
+                  Sai: {marker.detectedUnitName ?? "?"}
+                </span>
+              ) : status === "occupied_unverified" ? (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold">
+                  <Check size={11} aria-hidden="true" />
+                  <span>CV</span>
                 </span>
               ) : (
                 <>
@@ -89,7 +133,7 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {state.augments.map((aug: AugmentChoiceState) => {
         const slotRect = calibration.augmentSlots[aug.slot];
         if (!slotRect) return null;
-        const pos = augmentOverlayStyle(slotRect, calibration);
+        const pos = augmentOverlayStyle(slotRect, calibration, state.windowSize);
         const title = aug.matchedAugment || aug.rawText || "--";
         return (
           <div
@@ -154,7 +198,7 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {activeBuys.map((slot: ShopSlotState) => {
         const slotRect = calibration.shopSlots[slot.slot];
         if (!slotRect) return null;
-        const pos = shopOverlayStyle(slotRect, calibration);
+        const pos = shopOverlayStyle(slotRect, calibration, state.windowSize);
         const isCore = Boolean(slot.highlightReason?.includes("chủ lực"));
         const champName = slot.matchedChampion || slot.rawText || "--";
         return (
@@ -190,29 +234,38 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {debugBoxes && (
         <div data-spatial-debug="true" className="absolute inset-0">
           {[
-            { r: calibration.stage, label: "VÒNG", color: "outline-[#52779B]" },
-            { r: calibration.gold, label: "VÀNG", color: "outline-[#B27B28]" },
-            { r: calibration.level, label: "CẤP", color: "outline-[#191719]" },
+            { r: calibration.stage, label: "VÒNG", color: "outline-[#52779B]", anchor: "center" as HudAnchor },
+            { r: calibration.gold, label: "VÀNG", color: "outline-[#B27B28]", anchor: "center" as HudAnchor },
+            { r: calibration.level, label: "CẤP", color: "outline-[#191719]", anchor: "center" as HudAnchor },
             ...(calibration.traitPanel
-              ? [{ r: calibration.traitPanel, label: "TỘC/HỆ", color: "outline-[#477B5C]" }]
+              ? [{ r: calibration.traitPanel, label: "TỘC/HỆ", color: "outline-[#477B5C]", anchor: "left" as HudAnchor }]
               : []),
             ...calibration.augmentSlots.map((r, i) => ({
               r,
               label: `LÕI ${i + 1}`,
               color: "outline-[#B82035]",
+              anchor: "center" as HudAnchor,
             })),
             ...calibration.shopSlots.map((r, i) => ({
               r,
               label: `SHOP ${i + 1}`,
               color: "outline-[#477B5C]",
+              anchor: "center" as HudAnchor,
             })),
             ...Array.from({ length: 28 }, (_, i) => ({
               r: calibration.boardHexes?.[i] ?? defaultBoardHexRect(i),
               label: `H${i + 1}`,
               color: "outline-[#B27B28]/80",
+              anchor: "center" as HudAnchor,
+            })),
+            ...Array.from({ length: 10 }, (_, i) => ({
+              r: calibration.itemBenchSlots?.[i] ?? defaultItemBenchSlotRect(i),
+              label: `ĐỒ ${i + 1}`,
+              color: "outline-[#52779B]/85",
+              anchor: "center" as HudAnchor,
             })),
           ].map((box, idx) => {
-            const adj = adjustNormalizedRect(box.r, calibration);
+            const adj = projectAnchoredRect(box.r, calibration, state.windowSize, box.anchor);
             return (
               <div
                 key={`dbg-${idx}`}
@@ -229,7 +282,12 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
           <div
             data-spatial-inspect="8-players"
             style={rectToPercentStyle(
-              adjustNormalizedRect(calibration.inspectPanel ?? defaultInspectPanelRect(), calibration),
+              projectAnchoredRect(
+                calibration.inspectPanel ?? defaultInspectPanelRect(),
+                calibration,
+                state.windowSize,
+                "right",
+              ),
             )}
             className="absolute bg-transparent outline-2 outline-offset-1 outline-[#B82035]"
           >
@@ -263,15 +321,21 @@ export default function SpatialHudApp() {
 
     (async () => {
       try {
-        const snap = await invoke<OverlaySnapshot>("get_snapshot");
-        if (disposed) return;
-        setSnapshot(snap);
+        let received = false;
         unlisten = await listen<OverlaySnapshot>("overlay:snapshot", (ev) => {
-          setSnapshot(ev.payload);
+          if (!disposed) {
+            received = true;
+            setSnapshot(ev.payload);
+          }
         });
-        if (disposed) unlisten();
-      } catch {
-        // Spatial HUD is non-interactive; DockApp surfaces IPC startup errors.
+        if (disposed) {
+          unlisten();
+          return;
+        }
+        const snap = await invoke<OverlaySnapshot>("get_snapshot");
+        if (!disposed && !received) setSnapshot(snap);
+      } catch (err) {
+        console.error("Spatial HUD IPC initialization failed", err);
       }
     })();
 

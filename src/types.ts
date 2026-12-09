@@ -28,10 +28,29 @@ export interface AugmentChoiceState {
   reason: string | null;
 }
 
+export type HexIdentitySource =
+  | "cursor_inspect"
+  | "shop_buy_track"
+  | "drag_move_track"
+  | "trait_solver"
+  | "visual_classifier";
+
+export interface SlotIdentity {
+  apiName: string;
+  name: string;
+  iconUrl?: string;
+  cost: number;
+  source: HexIdentitySource;
+  confidence: number;
+}
+
 export interface OccupiedSlot {
   index: number;
   stars: number;
+  unit?: SlotIdentity | null;
 }
+
+export type HexMatchStatus = "exact" | "wrong_unit" | "occupied_unverified" | "empty";
 
 export interface ObservedTrait {
   id: string;
@@ -55,6 +74,8 @@ export interface TargetHexMarker {
   cost: number;
   isCarry: boolean;
   occupied: boolean;
+  matchStatus?: HexMatchStatus;
+  detectedUnitName?: string | null;
 }
 
 export interface BoardPositioningAdvice {
@@ -65,12 +86,21 @@ export interface BoardPositioningAdvice {
   summary: string;
 }
 
+export interface ObservedItem {
+  id: string;
+  name: string;
+  iconUrl?: string;
+  isComponent: boolean;
+}
+
 export interface BoardState {
   occupiedHexes: OccupiedSlot[];
   benchSlots: OccupiedSlot[];
   observedTraits: ObservedTrait[];
   inspectedUnit: InspectedUnit | null;
   knownUnits: InspectedUnit[];
+  itemBenchCount?: number;
+  observedItems?: ObservedItem[];
   positioning: BoardPositioningAdvice | null;
 }
 
@@ -95,6 +125,7 @@ export interface PlayerIdentity {
   inActiveGame?: boolean | null;
   activeGameId?: number | null;
   apiKeyConfigured: boolean;
+  apiAccessMode?: "proxy" | "personal_key" | "none" | string;
   statusMessage?: string | null;
 }
 
@@ -102,6 +133,7 @@ export interface LobbyPlayer {
   riotId: string;
   isSelf: boolean;
   isDead: boolean;
+  hp?: number | null;
   level?: number | null;
   source: string;
 }
@@ -121,6 +153,7 @@ export const DEFAULT_PLAYER_IDENTITY: PlayerIdentity = {
   inActiveGame: null,
   activeGameId: null,
   apiKeyConfigured: false,
+  apiAccessMode: "proxy",
   statusMessage: null,
 };
 
@@ -199,6 +232,7 @@ export interface HudCalibration {
   benchSlots?: NormalizedRect[];
   traitPanel?: NormalizedRect;
   inspectPanel?: NormalizedRect;
+  itemBenchSlots?: NormalizedRect[];
 }
 
 export interface CompUnitItem {
