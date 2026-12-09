@@ -310,6 +310,7 @@ export default function DockApp() {
         riotSyncing={riotSyncing} onSaveAndSyncRiot={(riotId, region, apiKey) => runRiotSync({ riotId, region, apiKey })} onSyncRiot={() => runRiotSync()}
         statusMsg={status?.text ?? null} statusIsError={status?.isError ?? false} onDismissStatus={() => setStatus(null)}
         onToggleBoardGuide={() => safeIpc("set_board_guide", { enabled: !boardGuide }, "Không đổi được Ghost Hex")}
+         onToggleDebugBoxes={() => safeIpc("set_debug_boxes", { enabled: !snapshot.debugBoxes }, "Không đổi được khung kiểm tra HUD")}
         onToggleClickThrough={() => safeIpc("set_click_through", { enabled: !clickThrough }, "Không đổi được xuyên chuột")}
         onToggleCollapsed={async () => { const next = !collapsed; try { if (isTauriRuntime()) await invoke("set_overlay_collapsed", { collapsed: next }); setCollapsed(next); } catch (e) { reportError(`Không đổi được kích thước cửa sổ: ${String(e)}`); } }}
         onHideOverlay={() => safeIpc("hide_overlay", undefined, "Không ẩn được Overlay")}

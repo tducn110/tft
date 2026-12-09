@@ -30,6 +30,7 @@ export interface LiveHudStripProps {
   statusIsError?: boolean;
   onDismissStatus?: () => void;
   onToggleBoardGuide: () => void;
+  onToggleDebugBoxes: () => void;
   onToggleClickThrough: () => void;
   onToggleCollapsed: () => void;
   onHideOverlay: () => void;
@@ -46,7 +47,7 @@ export default function LiveHudStrip({
   snapshot, normalized, context, onContextChange, collapsed,
   riotPanelOpen, onToggleRiotPanel, riotSyncing, onSaveAndSyncRiot, onSyncRiot,
   statusMsg, statusIsError = false, onDismissStatus,
-  onToggleBoardGuide, onToggleClickThrough, onToggleCollapsed, onHideOverlay,
+  onToggleBoardGuide, onToggleDebugBoxes, onToggleClickThrough, onToggleCollapsed, onHideOverlay,
 }: LiveHudStripProps) {
   const { economy, clickThrough, boardGuide = true, pinnedComp } = snapshot;
   const player = normalized.player;
@@ -114,6 +115,9 @@ export default function LiveHudStrip({
             <span className="hidden text-[11px] text-[#DEDADD] md:inline">· {sourceTag}</span>
           </button>
 
+          <button type="button" onClick={onToggleDebugBoxes} aria-label="Kiểm tra khung HUD" aria-pressed={snapshot.debugBoxes} title="Bật/tắt khung kiểm tra HUD và OCR (chỉ hiện khi game ở foreground)" className={iconBtn(snapshot.debugBoxes)}>
+            <ScanSearch size={13} aria-hidden="true" />
+          </button>
           <button type="button" onClick={onToggleBoardGuide} aria-label="Bật/tắt Ghost Hex hướng dẫn vị trí trên sân" aria-pressed={boardGuide} title="Bật/Tắt Ghost Hex hướng dẫn vị trí xếp bài trên sân" className={iconBtn(boardGuide)}>
             <Hexagon size={13} aria-hidden="true" />
           </button>

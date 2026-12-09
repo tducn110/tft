@@ -126,7 +126,7 @@ pub struct AppState {
     click_through: AtomicBool,
     debug_boxes: AtomicBool,
     board_guide: AtomicBool,
-    reattach: AtomicBool,
+    overlays_hidden: AtomicBool,
     force_augment_scan: AtomicBool,
 }
 
@@ -168,7 +168,7 @@ impl AppState {
             click_through: AtomicBool::new(false),
             debug_boxes: AtomicBool::new(false),
             board_guide: AtomicBool::new(true),
-            reattach: AtomicBool::new(false),
+            overlays_hidden: AtomicBool::new(false),
             force_augment_scan: AtomicBool::new(false),
         }
     }
@@ -718,9 +718,27 @@ fn load_riot_player_config(path: &Path) -> RiotPlayerConfig {
     cfg
 }
 
+fn log_window_error(context: &str, err: impl std::fmt::Display) {
+    use std::io::Write;
+    eprintln!("{context}: {err}");
+    let dir = data_dir();
+    if std::fs::create_dir_all(&dir).is_err() { return; }
+    let path = dir.join("overlay-runtime.log");
+    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 256 * 1024) {
+        let _ = std::fs::remove_file(&path);
+    }
+    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs()).unwrap_or_default();
+        let _ = writeln!(file, "{now} {context}: {err}");
+    }
+}
+
 fn configure_spatial_hud(app: &AppHandle) {
     if let Some(hud) = app.get_webview_window("hud") {
-        let _ = hud.set_ignore_cursor_events(true);
+        if let Err(err) = hud.set_ignore_cursor_events(true) {
+            log_window_error("HUD click-through setup", err);
+        }
         #[cfg(target_os = "windows")]
         if let Ok(hwnd) = hud.hwnd() {
             win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
@@ -736,40 +754,50 @@ fn sync_spatial_hud(
     let Some(hud) = app.get_webview_window("hud") else {
         return;
     };
-    let dock_visible = app
-        .get_webview_window("overlay")
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(true);
+    let state = app.state::<AppState>();
+    let overlays_enabled = !state.overlays_hidden.load(Ordering::Relaxed);
     let has_items = snap.debug_boxes
         || !snap.state.augments.is_empty()
         || snap.state.shop.iter().any(|s| s.should_buy)
-        || (snap.board_guide && snap.pinned_comp.is_some());
-    let foreground_ok = win_rect.is_some_and(win_overlay::is_tft_or_self_foreground);
+        || (snap.board_guide && snap.pinned_comp.is_some()
+            && snap.state.augments.is_empty()
+            && snap.state.board.positioning.as_ref().is_some_and(|p| !p.markers.is_empty()));
+    let foreground_ok = win_rect.is_some_and(win_overlay::is_tft_foreground);
 
     if !win_overlay::should_show_spatial_hud(
         snap.state.source,
-        dock_visible,
+        overlays_enabled,
         foreground_ok,
         has_items,
     ) {
-        if hud.is_visible().unwrap_or(false) {
-            let _ = hud.hide();
+        if hud.is_visible().unwrap_or(true) {
+            if let Err(err) = hud.hide() { log_window_error("HUD hide", err); }
         }
         return;
     }
 
     if let Some((x, y, w, h)) = win_rect.and_then(|r| r.hud_bounds()) {
-        let _ = hud.set_position(PhysicalPosition::new(x, y));
-        let _ = hud.set_size(PhysicalSize::new(w, h));
+        let pos = PhysicalPosition::new(x, y);
+        let size = PhysicalSize::new(w, h);
+        if hud.outer_position().ok() != Some(pos) {
+            if let Err(err) = hud.set_position(pos) { log_window_error("HUD position", err); return; }
+        }
+        if hud.inner_size().ok() != Some(size) {
+            if let Err(err) = hud.set_size(size) { log_window_error("HUD size", err); return; }
+        }
     }
 
-    let _ = hud.set_ignore_cursor_events(true);
+    if let Err(err) = hud.set_ignore_cursor_events(true) {
+        log_window_error("HUD click-through", err);
+        return;
+    }
     #[cfg(target_os = "windows")]
     if let Ok(hwnd) = hud.hwnd() {
         win_overlay::apply_win32_noactivate_clickthrough(hwnd.0);
     }
     if !hud.is_visible().unwrap_or(false) {
-        let _ = hud.show();
+        if state.overlays_hidden.load(Ordering::Relaxed) { return; }
+        if let Err(err) = hud.show() { log_window_error("HUD show", err); }
     }
 }
 
@@ -932,13 +960,22 @@ fn set_click_through(
 }
 
 #[tauri::command]
-fn hide_overlay(app: AppHandle) {
-    if let Some(win) = app.get_webview_window("overlay") {
-        let _ = win.hide();
+fn hide_overlay(app: AppHandle) -> Result<(), String> {
+    hide_overlay_windows(&app)
+}
+
+fn hide_overlay_windows(app: &AppHandle) -> Result<(), String> {
+    app.state::<AppState>().overlays_hidden.store(true, Ordering::Relaxed);
+    let mut errors = Vec::new();
+    for label in ["overlay", "hud"] {
+        if let Some(window) = app.get_webview_window(label) {
+            if let Err(err) = window.hide() {
+                log_window_error(label, &err);
+                errors.push(format!("{label}: {err}"));
+            }
+        }
     }
-    if let Some(hud) = app.get_webview_window("hud") {
-        let _ = hud.hide();
-    }
+    if errors.is_empty() { Ok(()) } else { Err(errors.join("; ")) }
 }
 
 #[tauri::command]
@@ -1137,20 +1174,16 @@ fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Resu
 }
 
 fn toggle_overlay_visibility(app: &AppHandle) {
-    if let Some(win) = app.get_webview_window("overlay") {
-        if win.is_visible().unwrap_or(true) {
-            let _ = win.hide();
-            if let Some(hud) = app.get_webview_window("hud") {
-                let _ = hud.hide();
+    let state = app.state::<AppState>();
+    if !state.overlays_hidden.load(Ordering::Relaxed) {
+        let _ = hide_overlay_windows(app);
+    } else if let Some(win) = app.get_webview_window("overlay") {
+        match win.show() {
+            Ok(()) => {
+                state.overlays_hidden.store(false, Ordering::Relaxed);
+                sync_spatial_hud(app, &state.build_snapshot(), win_overlay::find_tft_client_rect());
             }
-        } else {
-            let _ = win.show();
-            let state = app.state::<AppState>();
-            sync_spatial_hud(
-                app,
-                &state.build_snapshot(),
-                win_overlay::find_tft_client_rect(),
-            );
+            Err(err) => log_window_error("Dock show", err),
         }
     }
 }
@@ -1189,18 +1222,19 @@ fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
                 "toggle_vis" => toggle_overlay_visibility(app),
                 "toggle_lock" => {
                     let cur = state.click_through.load(Ordering::Relaxed);
-                    let _ = apply_click_through(app, &state, !cur);
+                    if let Err(err) = apply_click_through(app, &state, !cur) {
+                        log_window_error("Tray click-through", err);
+                    }
                 }
                 "reset_pos" => {
                     if let Some(win) = app.get_webview_window("overlay") {
-                        state.reattach.store(true, Ordering::Relaxed);
-                        let rect = win_overlay::find_tft_client_rect();
-                        let pos = rect
-                            .and_then(|r| r.overlay_position(None, None))
-                            .unwrap_or((16, 60));
-                        let _ = win.set_position(PhysicalPosition::new(pos.0, pos.1));
-                        let _ = win.show();
-                        sync_spatial_hud(app, &state.build_snapshot(), rect);
+                        if let Err(err) = win.center() { log_window_error("Dock reset position", err); }
+                        if let Err(err) = win.show() {
+                            log_window_error("Dock reset show", err);
+                        } else {
+                            state.overlays_hidden.store(false, Ordering::Relaxed);
+                            sync_spatial_hud(app, &state.build_snapshot(), win_overlay::find_tft_client_rect());
+                        }
                     }
                 }
                 "quit" => app.exit(0),
@@ -1232,11 +1266,13 @@ fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
             if event.state == ShortcutState::Pressed {
                 let state = app.state::<AppState>();
                 let cur = state.click_through.load(Ordering::Relaxed);
-                let _ = apply_click_through(app, &state, !cur);
+                if let Err(err) = apply_click_through(app, &state, !cur) {
+                    log_window_error("F9 click-through", err);
+                }
             }
         })
     {
-        eprintln!("Warning: could not register F9 hotkey: {err}");
+        log_window_error("Register F9 hotkey", err);
     }
 
     if let Err(err) = app
@@ -1247,7 +1283,7 @@ fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
             }
         })
     {
-        eprintln!("Warning: could not register Ctrl+Shift+T hotkey: {err}");
+        log_window_error("Register Ctrl+Shift+T hotkey", err);
     }
 
     Ok(())
@@ -1257,7 +1293,6 @@ fn spawn_polling_loop(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         let mut ticker = tokio::time::interval(std::time::Duration::from_millis(900));
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        let mut origin = None;
         let mut tick_count: u64 = 0;
         loop {
             ticker.tick().await;
@@ -1286,26 +1321,8 @@ fn spawn_polling_loop(app: AppHandle) {
             if state.state_cache.ticket().0 != generation {
                 continue;
             }
-            if state.reattach.swap(false, Ordering::Relaxed) {
-                origin = None;
-            }
+            // Only the spatial HUD follows the game. The dock is user-positioned.
             let win_rect = win_overlay::find_tft_client_rect();
-            if snap.state.window_attached {
-                if let Some(rect) = win_rect {
-                    if let Some(win) = app.get_webview_window("overlay") {
-                        if origin != Some((rect.left, rect.top)) {
-                            let current = win.outer_position().ok().map(|p| (p.x, p.y));
-                            if let Some((x, y)) = rect.overlay_position(origin, current) {
-                                if win.set_position(PhysicalPosition::new(x, y)).is_ok() {
-                                    origin = Some((rect.left, rect.top));
-                                }
-                            }
-                        }
-                    }
-                }
-            } else {
-                origin = None;
-            }
 
             if state.state_cache.ticket().0 == generation {
                 sync_spatial_hud(&app, &snap, win_rect);
@@ -1349,11 +1366,10 @@ pub fn run() {
         })
         .on_window_event(|window, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                let _ = window.hide();
                 if window.label() == "overlay" {
-                    if let Some(hud) = window.app_handle().get_webview_window("hud") {
-                        let _ = hud.hide();
-                    }
+                    let _ = hide_overlay_windows(window.app_handle());
+                } else if let Err(err) = window.hide() {
+                    log_window_error("Close HUD", err);
                 }
                 api.prevent_close();
             }

@@ -263,15 +263,15 @@ export default function SpatialHudApp() {
 
     (async () => {
       try {
-        const snap = await invoke<OverlaySnapshot>("get_snapshot");
-        if (disposed) return;
-        setSnapshot(snap);
+        let received = false;
         unlisten = await listen<OverlaySnapshot>("overlay:snapshot", (ev) => {
-          setSnapshot(ev.payload);
+          if (!disposed) { received = true; setSnapshot(ev.payload); }
         });
-        if (disposed) unlisten();
-      } catch {
-        // Spatial HUD is non-interactive; DockApp surfaces IPC startup errors.
+        if (disposed) { unlisten(); return; }
+        const snap = await invoke<OverlaySnapshot>("get_snapshot");
+        if (!disposed && !received) setSnapshot(snap);
+      } catch (err) {
+        console.error("Spatial HUD IPC initialization failed", err);
       }
     })();
 

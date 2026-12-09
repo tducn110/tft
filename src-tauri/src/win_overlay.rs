@@ -44,11 +44,11 @@ impl TftWindowRect {
 /// Decide whether the full-client spatial `hud` window should be visible.
 pub fn should_show_spatial_hud(
     mode: DataSourceMode,
-    dock_visible: bool,
+    overlays_enabled: bool,
     foreground_ok: bool,
     has_spatial_items: bool,
 ) -> bool {
-    if !dock_visible || !has_spatial_items {
+    if !overlays_enabled || !has_spatial_items {
         return false;
     }
     match mode {
@@ -58,18 +58,13 @@ pub fn should_show_spatial_hud(
 }
 
 #[cfg(target_os = "windows")]
-pub fn is_tft_or_self_foreground(rect: TftWindowRect) -> bool {
-    use windows::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, GetWindowThreadProcessId};
-    unsafe {
-        let foreground = GetForegroundWindow();
-        let mut foreground_pid = 0;
-        GetWindowThreadProcessId(foreground, Some(&mut foreground_pid));
-        foreground == rect.hwnd || foreground_pid == std::process::id()
-    }
+pub fn is_tft_foreground(rect: TftWindowRect) -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::GetForegroundWindow;
+    unsafe { GetForegroundWindow() == rect.hwnd }
 }
 
 #[cfg(not(target_os = "windows"))]
-pub fn is_tft_or_self_foreground(_rect: TftWindowRect) -> bool {
+pub fn is_tft_foreground(_rect: TftWindowRect) -> bool {
     false
 }
 
@@ -191,7 +186,7 @@ pub fn capture_client_rect(rect: TftWindowRect) -> anyhow::Result<RgbaImage> {
     let w = i32::try_from(rect.width)?;
     let h = i32::try_from(rect.height)?;
 
-    anyhow::ensure!(is_tft_or_self_foreground(rect),
+    anyhow::ensure!(is_tft_foreground(rect),
         "TFT is not in the foreground; desktop pixels would be unreliable");
 
     unsafe {
@@ -312,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn spatial_hud_visibility_tracks_foreground_dock_and_active_items() {
+    fn spatial_hud_visibility_tracks_foreground_user_intent_and_active_items() {
         assert!(should_show_spatial_hud(DataSourceMode::Mock, true, false, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Mock, false, false, true));
         assert!(!should_show_spatial_hud(DataSourceMode::Mock, true, false, false));

@@ -69,9 +69,9 @@ impl TftOcrEngine {
         let started = Instant::now();
         let mut result = self.scan_frame_opts(frame, cal, false)?;
         if force_augments || result.round.is_some_and(|r| matches!((r.stage, r.round), (2, 1) | (3, 2) | (4, 2))) {
-            let inferred_regions = result.inferred_regions;
-            result = self.scan_frame(frame, cal)?;
-            result.inferred_regions += inferred_regions;
+            let augments = self.scan_selected_regions(frame, cal, false, true)?;
+            result.augment_texts = augments.augment_texts;
+            result.inferred_regions += augments.inferred_regions;
         }
         result.latency_ms = started.elapsed().as_millis() as u64;
         Ok(result)
@@ -85,10 +85,20 @@ impl TftOcrEngine {
         cal: &HudCalibration,
         include_augments: bool,
     ) -> anyhow::Result<HudOcrResult> {
+        self.scan_selected_regions(frame, cal, true, include_augments)
+    }
+
+    fn scan_selected_regions(
+        &self,
+        frame: &RgbaImage,
+        cal: &HudCalibration,
+        include_base: bool,
+        include_augments: bool,
+    ) -> anyhow::Result<HudOcrResult> {
         let started = Instant::now();
         cal.validate()?;
         anyhow::ensure!(frame.width() >= 16 && frame.height() >= 16, "Captured frame is too small");
-        let mut keys = vec![
+        let mut keys = if include_base { vec![
             ("stage", cal.stage),
             ("gold", cal.gold),
             ("level", cal.level),
@@ -99,7 +109,7 @@ impl TftOcrEngine {
             ("shop_2", cal.shop_slots[2]),
             ("shop_3", cal.shop_slots[3]),
             ("shop_4", cal.shop_slots[4]),
-        ];
+        ] } else { Vec::new() };
         if include_augments {
             keys.push(("aug_0", cal.augment_slots[0]));
             keys.push(("aug_1", cal.augment_slots[1]));
