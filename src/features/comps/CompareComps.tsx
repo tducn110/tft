@@ -10,19 +10,6 @@ function unitLabel(unit: CompUnit): string {
     + (items.length ? " · " + items.join(" / ") : "");
 }
 
-function unitList(units: CompUnit[]) {
-  if (!units.length) return <span className="text-slate-500">Không có</span>;
-  return (
-    <div className="space-y-1">
-      {units.map((unit) => (
-        <div key={unit.apiName} className="rounded bg-slate-950/70 px-1.5 py-1 text-[10px] text-slate-200">
-          {unitLabel(unit)}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function textList(values: string[]) {
   return values.length
     ? <span>{values.join(" · ")}</span>
