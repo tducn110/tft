@@ -716,6 +716,7 @@ fn describe_riot_http_error(status: StatusCode, context: &str) -> anyhow::Error 
 /// Official Riot Games REST API client (Account-v1, TFT-League-v1, Spectator-TFT-v5).
 pub struct RiotApiClient {
     client: reqwest::blocking::Client,
+    proxy_url: Option<String>,
 }
 
 impl RiotApiClient {
@@ -725,25 +726,156 @@ impl RiotApiClient {
             .connect_timeout(Duration::from_secs(3))
             .user_agent("tft-overlay-vn/0.2")
             .build()?;
-        Ok(Self { client })
+        let configured_proxy = std::env::var("TFT_RIOT_PROXY_URL")
+            .ok()
+            .filter(|value| !value.trim().is_empty())
+            .or_else(|| {
+                option_env!("TFT_RIOT_PROXY_URL")
+                    .filter(|value| !value.trim().is_empty())
+                    .map(str::to_string)
+            });
+        let proxy_url = configured_proxy
+            .map(|value| {
+                let url = reqwest::Url::parse(value.trim())?;
+                anyhow::ensure!(
+                    url.scheme() == "https" && url.host_str().is_some() && url.username().is_empty() && url.password().is_none(),
+                    "TFT_RIOT_PROXY_URL phải là URL HTTPS hợp lệ"
+                );
+                Ok::<_, anyhow::Error>(url.as_str().trim_end_matches('/').to_string())
+            })
+            .transpose()?;
+        Ok(Self { client, proxy_url })
+    }
+
+    fn proxy_json(&self, path: &str, riot_id: &str, platform: &str, extra: &[(&str, String)]) -> anyhow::Result<Value> {
+        let base = self.proxy_url.as_deref().ok_or_else(|| anyhow::anyhow!("Riot Proxy chưa cấu hình"))?;
+        let mut request = self.client.get(format!("{base}{path}")).query(&[("riotId", riot_id), ("region", platform)]);
+        for (key, value) in extra {
+            request = request.query(&[(key, value)]);
+        }
+        let response = request.send().map_err(|e| anyhow::anyhow!("Không thể kết nối Riot Proxy: {e}"))?;
+        if !response.status().is_success() {
+            let status = response.status();
+            let body = response.json::<Value>().unwrap_or(Value::Null);
+            let message = body.get("error").and_then(Value::as_str).unwrap_or("Riot Proxy trả về lỗi");
+            return Err(match status {
+                StatusCode::TOO_MANY_REQUESTS => anyhow::anyhow!("Riot Proxy đang giới hạn lưu lượng (429). Vui lòng thử lại sau ít giây."),
+                StatusCode::NOT_FOUND => anyhow::anyhow!("Không tìm thấy Riot ID trên Riot API."),
+                _ => anyhow::anyhow!("{message} (Riot Proxy HTTP {})", status.as_u16()),
+            });
+        }
+        response.json().map_err(|e| anyhow::anyhow!("Lỗi đọc dữ liệu Riot Proxy: {e}"))
+    }
+
+    fn sync_player_via_proxy(&self, riot_id: &str, platform: &str) -> anyhow::Result<RiotApiSyncResult> {
+        let data = self.proxy_json("/v1/player", riot_id, platform, &[])?;
+        let account = data.get("account").ok_or_else(|| anyhow::anyhow!("Riot Proxy thiếu dữ liệu account"))?;
+        let (puuid, canon_game, canon_tag) = parse_account_v1_json(account)?;
+        let canon_riot_id = format!("{canon_game}#{canon_tag}");
+        let league = data.get("league").cloned().unwrap_or(Value::Array(Vec::new()));
+        let league_entry = parse_tft_league_v1_json(&league)?;
+        let spectator_status = data.get("spectatorStatus").and_then(Value::as_u64).unwrap_or(502);
+        let mut in_active_game = None;
+        let mut active_game_id = None;
+        let mut lobby_players = Vec::new();
+        let spectator_note = match spectator_status {
+            200 => {
+                if let Some(spectator) = data.get("spectator") {
+                    if let Ok((gid, players)) = parse_spectator_tft_v5_json(spectator, &puuid, &canon_riot_id) {
+                        in_active_game = Some(true);
+                        active_game_id = Some(gid);
+                        lobby_players = players;
+                    }
+                }
+                None
+            }
+            404 => { in_active_game = Some(false); None }
+            403 => Some("API key phía Riot Proxy không có quyền spectator-tft-v5".to_string()),
+            429 => Some("Spectator API tạm giới hạn tốc độ (429)".to_string()),
+            status => Some(format!("Spectator API HTTP {status}")),
+        };
+        let status_message = if let Some(note) = spectator_note {
+            Some(format!("Đã đồng bộ qua Riot Proxy · {note}"))
+        } else if in_active_game == Some(true) {
+            Some(format!("Đã đồng bộ qua Riot Proxy · Đang trong trận ({} người chơi)", lobby_players.len()))
+        } else if league_entry.is_some() {
+            Some("Đã đồng bộ qua Riot Proxy · Hiện không trong trận".to_string())
+        } else {
+            Some("Đã đồng bộ qua Riot Proxy · Chưa có hạng TFT mùa này".to_string())
+        };
+        let (tier, rank, league_points, wins, losses) = match league_entry {
+            Some(entry) => (Some(entry.tier), (!entry.rank.is_empty()).then_some(entry.rank), Some(entry.league_points), Some(entry.wins), Some(entry.losses)),
+            None => (None, None, None, None, None),
+        };
+        Ok(RiotApiSyncResult {
+            identity: PlayerIdentity {
+                riot_id: canon_riot_id,
+                game_name: canon_game,
+                tag_line: canon_tag,
+                region: platform.to_string(),
+                source: PlayerIdentitySource::RiotApi,
+                puuid: Some(puuid), tier, rank, league_points, wins, losses,
+                in_active_game, active_game_id, api_key_configured: true, status_message,
+            },
+            lobby_players,
+        })
+    }
+
+    fn fetch_match_history_via_proxy(&self, riot_id: &str, platform: &str, cached_matches: &[MatchRecord], count: u8) -> anyhow::Result<MatchHistoryPayload> {
+        let cached_by_id: HashMap<&str, &MatchRecord> = cached_matches.iter().map(|m| (m.match_id.as_str(), m)).collect();
+        let exclude = cached_by_id.keys().copied().collect::<Vec<_>>().join(",");
+        let extra = [("count", count.clamp(1, 10).to_string()), ("exclude", exclude)];
+        let data = self.proxy_json("/v1/matches", riot_id, platform, &extra)?;
+        let match_ids = data.get("matchIds").and_then(Value::as_array).ok_or_else(|| anyhow::anyhow!("Riot Proxy thiếu danh sách trận"))?;
+        let raw_matches = data.get("matches").and_then(Value::as_array).cloned().unwrap_or_default();
+        let raw_by_id: HashMap<String, Value> = raw_matches.into_iter().filter_map(|entry| {
+            Some((entry.get("matchId")?.as_str()?.to_string(), entry.get("raw")?.clone()))
+        }).collect();
+        let mut matches = Vec::with_capacity(match_ids.len());
+        let mut newly_fetched = 0usize;
+        for id in match_ids.iter().filter_map(Value::as_str) {
+            if let Some(cached) = cached_by_id.get(id) {
+                matches.push((*cached).clone());
+            } else if let Some(raw) = raw_by_id.get(id) {
+                matches.push(parse_match_v1_json(id, raw)?);
+                newly_fetched += 1;
+            }
+        }
+        matches.sort_by(|a, b| b.game_datetime.cmp(&a.game_datetime));
+        let rate_limited = data.get("rateLimited").and_then(Value::as_bool).unwrap_or(false);
+        let status_message = Some(if rate_limited {
+            format!("Đã tải {} trận TFT qua Riot Proxy (tạm dừng do Riot API giới hạn tốc độ 429)", matches.len())
+        } else if matches.is_empty() {
+            "Chưa có trận TFT gần đây trên Riot API".to_string()
+        } else {
+            format!("Đã đồng bộ {} trận TFT qua Riot Proxy ({} mới tải)", matches.len(), newly_fetched)
+        });
+        Ok(MatchHistoryPayload {
+            riot_id: data.get("riotId").and_then(Value::as_str).unwrap_or(riot_id).to_string(),
+            region: platform.to_string(),
+            puuid: data.get("puuid").and_then(Value::as_str).map(str::to_string),
+            matches,
+            last_synced_ms: SystemTime::now().duration_since(UNIX_EPOCH).ok().map(|d| d.as_millis() as u64),
+            status_message,
+        })
     }
 
     pub fn sync_player(
         &self,
         riot_id: &str,
         platform: &str,
-        api_key: &str,
+        api_key: Option<&str>,
     ) -> anyhow::Result<RiotApiSyncResult> {
-        let api_key = api_key.trim();
-        anyhow::ensure!(
-            !api_key.is_empty(),
-            "Chưa cấu hình Riot API Key (RGAPI-...). Hãy nhập key hoặc đặt biến môi trường RIOT_API_KEY."
-        );
-
         let (game_name, tag_line) = parse_riot_id(riot_id).ok_or_else(|| {
             anyhow::anyhow!("Riot ID không hợp lệ. Hãy nhập dạng Ten#Tag (ví dụ: tducn#2111).")
         })?;
         let platform = normalize_platform(platform)?;
+        if self.proxy_url.is_some() && api_key.map(str::trim).filter(|key| !key.is_empty()).is_none() {
+            return self.sync_player_via_proxy(riot_id, &platform);
+        }
+        let api_key = api_key.map(str::trim).filter(|key| !key.is_empty()).ok_or_else(|| {
+            anyhow::anyhow!("Chưa cấu hình Riot API Key hoặc Riot Proxy. Hãy nhập key hoặc đặt TFT_RIOT_PROXY_URL.")
+        })?;
         let regional = regional_host_for_platform(&platform);
 
         // 1. Account-v1: resolve Riot ID -> puuid + canonical casing.
@@ -890,20 +1022,20 @@ impl RiotApiClient {
         &self,
         riot_id: &str,
         platform: &str,
-        api_key: &str,
+        api_key: Option<&str>,
         cached_matches: &[MatchRecord],
         count: u8,
     ) -> anyhow::Result<MatchHistoryPayload> {
-        let api_key = api_key.trim();
-        anyhow::ensure!(
-            !api_key.is_empty(),
-            "Chưa cấu hình Riot API Key (RGAPI-...). Hãy nhập key hoặc đặt biến môi trường RIOT_API_KEY."
-        );
-
         let (game_name, tag_line) = parse_riot_id(riot_id).ok_or_else(|| {
             anyhow::anyhow!("Riot ID không hợp lệ. Hãy nhập dạng Ten#Tag (ví dụ: tducn#2111).")
         })?;
         let platform = normalize_platform(platform)?;
+        if self.proxy_url.is_some() && api_key.map(str::trim).filter(|key| !key.is_empty()).is_none() {
+            return self.fetch_match_history_via_proxy(riot_id, &platform, cached_matches, count);
+        }
+        let api_key = api_key.map(str::trim).filter(|key| !key.is_empty()).ok_or_else(|| {
+            anyhow::anyhow!("Chưa cấu hình Riot API Key hoặc Riot Proxy. Hãy nhập key hoặc đặt TFT_RIOT_PROXY_URL.")
+        })?;
         let account_regional = regional_host_for_platform(&platform);
         let match_regional = match_regional_host_for_platform(&platform);
         let limit = count.clamp(1, 15);
@@ -1040,6 +1172,65 @@ impl RiotApiClient {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread;
+
+    fn local_proxy(body: &'static str) -> (String, thread::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = [0; 4096];
+            let size = stream.read(&mut request).unwrap();
+            let request = String::from_utf8_lossy(&request[..size]).to_string();
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}",
+                body.len(),
+                body
+            )
+            .unwrap();
+            request
+        });
+        (format!("http://{address}"), server)
+    }
+
+    #[test]
+    fn riot_proxy_sync_works_without_a_local_api_key() {
+        let (proxy_url, server) = local_proxy(
+            r#"{"account":{"puuid":"p1","gameName":"tducn","tagLine":"2111"},"league":[],"spectatorStatus":404,"spectator":null}"#,
+        );
+        let client = RiotApiClient {
+            client: reqwest::blocking::Client::new(),
+            proxy_url: Some(proxy_url),
+        };
+        let result = client.sync_player("tducn#2111", "vn2", None).unwrap();
+        let request = server.join().unwrap();
+        assert!(request.starts_with("GET /v1/player?riotId=tducn%232111&region=vn2 "));
+        assert!(!request.to_ascii_lowercase().contains("x-riot-token"));
+        assert_eq!(result.identity.puuid.as_deref(), Some("p1"));
+        assert_eq!(result.identity.api_key_configured, true);
+        assert_eq!(result.identity.in_active_game, Some(false));
+    }
+
+    #[test]
+    fn riot_proxy_match_history_parses_cached_protocol_without_a_local_key() {
+        let (proxy_url, server) = local_proxy(
+            r#"{"puuid":"p1","riotId":"tducn#2111","matchIds":["VN2_1"],"matches":[{"matchId":"VN2_1","raw":{"metadata":{"match_id":"VN2_1"},"info":{"game_datetime":1,"game_length":120.0,"queue_id":1100,"tft_set_number":19,"tft_game_type":"standard","participants":[]}}}],"rateLimited":false}"#,
+        );
+        let client = RiotApiClient {
+            client: reqwest::blocking::Client::new(),
+            proxy_url: Some(proxy_url),
+        };
+        let payload = client.fetch_match_history("tducn#2111", "vn2", None, &[], 10).unwrap();
+        let request = server.join().unwrap();
+        assert!(request.starts_with("GET /v1/matches?riotId=tducn%232111&region=vn2&count=10&exclude= "));
+        assert!(!request.to_ascii_lowercase().contains("x-riot-token"));
+        assert_eq!(payload.puuid.as_deref(), Some("p1"));
+        assert_eq!(payload.matches.len(), 1);
+        assert_eq!(payload.matches[0].match_id, "VN2_1");
+    }
 
     #[test]
     fn parses_riot_id_and_rejects_malformed() {

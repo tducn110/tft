@@ -10,6 +10,8 @@ on:
 jobs:
   build-windows:
     runs-on: windows-latest
+    env:
+      TFT_RIOT_PROXY_URL: ${{ vars.TFT_RIOT_PROXY_URL }}
     permissions:
       contents: write
     steps:

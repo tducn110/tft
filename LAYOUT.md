@@ -17,13 +17,14 @@ tft/
 ├── Cargo.toml, package.json, vite.config.ts   Workspace and Vite/React/Tailwind manifests
 ├── README.md, COACHINGTFT-SCOPE.md            Architecture, limits, and CoachingTFT scope map
 ├── docs/CONTROL_HCI_DESIGN.md                 CONTROL Design System HCI audit, 7-state DataStatus contract, and IA blueprint
-├── .github/workflows/build-windows.yml        CI workflow building Portable and Setup `.exe`
+├── .github/workflows/build-windows.yml        CI workflow building Portable and Setup `.exe`, embeds the public Riot Proxy URL from Actions variables
+├── workers/riot-proxy/                        Cloudflare Worker that keeps `RIOT_API_KEY` server-side and proxies account, league, spectator, and match-history requests
 ├── public/fonts/                              Self-hosted Inter Variable `.woff2` (Vietnamese, Latin, Latin-ext; CSP `'self'`)
 ├── crates/tft-core/
 │   ├── data/tft_vi_set19.json                 Bundled Set 19 `vi_VN` dataset (schema v3, DataDragon icons, 53 comps)
 │   ├── models/                                Embedded PP-OCRv5 mobile det/rec ONNX + dict
 │   ├── src/{types,coords,board,ocr}.rs        Domain types (`PlayerIdentity`, `LobbyPlayer`), built-in 16:9 HUD/8-player `inspect_panel`/hex rects, Hybrid Board CV, PaddleOCR
-│   ├── src/{live_api,riot_api,data,advisor}.rs  Live API `:2999` (`riotId` & `lobby_players`), LCU lockfile & Riot REST API (`account-v1`/`tft-league-v1`/`spectator-tft-v5`/`tft-match-v1` via `sea`), catalog/sync, advisors
+│   ├── src/{live_api,riot_api,data,advisor}.rs  Live API `:2999` (`riotId` & `lobby_players`), LCU lockfile & Riot REST API (direct key or `TFT_RIOT_PROXY_URL`), catalog/sync, advisors
 │   ├── src/{mock_reader,persistence,lib}.rs   Test fixture reader, atomic JSON IO, crate exports
 │   └── tests/                                 Rust unit/integration/OCR/latency tests and 1080p/sync fixtures
 ├── src-tauri/
@@ -39,8 +40,8 @@ tft/
 │   ├── features/comps/{CompsTab,CompareComps,PinnedCompCard,ReferenceTab,catalogSelectors,compare}.tsx/.ts  Comp Library browser, comparison, detail, catalog reference, selectors
 │   ├── features/items/ItemsTab.tsx            Manual component bag & craftable item recipes
 │   └── {PivotFinder,BoardBuilder}.tsx         Live-OCR + seen-in-match pivot ranker and custom 7x4 portrait board editor (inline confirmations)
-├── scripts/                                   Dataset v3 builder, ONNX model fetchers, Windows NSIS packager
-└── tests/{ui,compare,dataState,matchStats}.test.cjs  Node SSR & logic tests for CONTROL DockApp, Riot ID/API, MatchHistory/tactics.tools stats, 8-player CompareComps, Live-OCR PivotFinder, SpatialHudCanvas, BoardBuilder, ReferenceTab
+├── scripts/                                   Dataset v3 builder, ONNX model fetchers, Windows NSIS packager (reads local proxy URL from ignored `.tmb/secrets.env`)
+└── tests/{ui,compare,dataState,matchStats,riotProxy}.test.cjs  Node SSR & logic tests for CONTROL DockApp, Riot API/proxy, MatchHistory/tactics.tools stats, 8-player CompareComps, Live-OCR PivotFinder, SpatialHudCanvas, BoardBuilder, ReferenceTab
 ```
 
 ## Components
@@ -54,10 +55,12 @@ tft/
 | `CONTROL Foundation & DataState` | `src/styles.css`, `src/lib/dataState.ts`, `src/components/ui/` | Self-hosted Inter Variable, 60/30/10 CONTROL tokens, `PlayerIdentity` & `lobbyPlayers` normalization, 7-state `DataStatus`, honest 5-part decision derivation, 14 accessible UI primitives + hook-free `AssetIcon` | `react`, `lucide-react`, `OverlaySnapshot` |
 | `Spatial HUD & Live Overlay` | `src/windows/`, `src/features/{hud,live}/` | Transparent click-through `hud` (Augments/Shop/Ghost-Hex/8-player wireframe); `overlay` hosts `LIVE OVERLAY` (`01 — BOARD`, `02 — STATISTICS`, `03 — DECISION SUPPORT`), `COMP LIBRARY`, and Riot ID/API header panel | `react`, `@tauri-apps/api`, `dataState` |
 | `Comp Library & Tools` | `src/features/{comps,items}/`, `src/{BoardBuilder,PivotFinder}.tsx` | Master-detail comp browser + `Cập nhật Patch`, structural `CompareComps`, `PinnedCompCard`, `ReferenceTab`, shared manual `ItemsTab`, `PivotFinder`, and 7x4 `BoardBuilder` | `CatalogSummary`, `MetaComp`, `ControlPrimitives` |
+| `Riot Proxy` | `workers/riot-proxy/`, `crates/tft-core/src/riot_api.rs`, `.github/workflows/build-windows.yml` | Server-side Riot token storage, rate-limited REST proxy, optional compile-time/runtime URL so Windows builds work without a locally entered API key | Cloudflare Workers secret `RIOT_API_KEY`, `TFT_RIOT_PROXY_URL` |
 
 **Flows**
 - Poll & Identity: `lib.rs:spawn_polling_loop` → `win_overlay` + `RiotLiveApiClient::poll` + `detect_lcu_player` + synced `RiotApiClient` profile (fallback `tducn#2111` / `vn2`) → `scan_board_and_bench_cv` + `TftOcrEngine::scan_live_frame` → `build_board_state` → `StateCache::publish` → `sync_spatial_hud` + `emit("overlay:snapshot")` → `SpatialHudApp` & `DockApp` → `dataState::normalizeSnapshot` + `deriveDecisionRecommendations`.
 - Riot Sync / Pin / Patch Sync: `DockApp` → `lib.rs:{set_riot_player,sync_riot_player,pin_comp,sync_dataset}` → `riot_api::RiotApiClient::sync_player` / `advisor::*` / `data::sync_latest_dataset`.
+- Riot API Proxy: Windows workflow embeds public `TFT_RIOT_PROXY_URL` → `RiotApiClient` uses `/v1/player` and `/v1/matches` when no local key is configured → Worker applies limits and adds server-held `RIOT_API_KEY` to Riot requests.
 
 ## Database
 

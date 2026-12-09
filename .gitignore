@@ -4,6 +4,7 @@ dist-windows/
 target/
 src-tauri/target/
 src-tauri/gen/
+.tmb/
 crates/tft-core/models/*.onnx
 crates/tft-core/models/*.txt
 .DS_Store

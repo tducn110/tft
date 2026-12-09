@@ -110,7 +110,7 @@ export default function MatchHistoryPanel({
           {!player.apiKeyConfigured && (
             <button type="button" onClick={onOpenRiotPanel} className="ctrl-btn min-h-[28px] px-2.5 text-[11px]">
               <User size={12} aria-hidden="true" />
-              <span>Nhập Riot API Key</span>
+              <span>Cấu hình Riot API hoặc Proxy</span>
             </button>
           )}
           <button type="button" disabled={loading} onClick={onRefresh} className="ctrl-btn ctrl-btn-primary min-h-[28px] px-2.5 text-[11px]">
@@ -182,7 +182,7 @@ export default function MatchHistoryPanel({
         <EmptyState
           status="missing"
           title="Chưa có dữ liệu lịch sử đấu từ Riot API"
-          description="Cấu hình Riot API Key (RGAPI-...) cho tài khoản tducn#2111 rồi bấm “Làm mới từ Riot API” để tải lịch sử Set 19 và thống kê tactics.tools thật."
+          description="Có thể dùng Riot Proxy đã cấu hình sẵn trong bản phát hành hoặc nhập Riot API Key cá nhân để tải lịch sử Set 19."
           action={
             <button type="button" onClick={player.apiKeyConfigured ? onRefresh : onOpenRiotPanel} className="ctrl-btn ctrl-btn-primary min-h-[28px] px-3 text-[11px]">
               {player.apiKeyConfigured ? "Tải lịch sử ngay" : "Mở cấu hình Riot API"}

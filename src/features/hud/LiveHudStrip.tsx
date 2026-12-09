@@ -166,7 +166,7 @@ export default function LiveHudStrip({
             </div>
             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5A555C]">
               <ShieldCheck size={12} aria-hidden="true" />
-              <span>{player.apiKeyConfigured ? "Đã cấu hình Riot API Key" : "Chưa có Riot API Key"}</span>
+              <span>{player.apiKeyConfigured ? "Riot API đã sẵn sàng" : "Chưa cấu hình Riot API"}</span>
             </span>
           </div>
 
@@ -184,8 +184,8 @@ export default function LiveHudStrip({
               </select>
             </label>
             <label htmlFor="riot-api-key" className="flex flex-col gap-0.5 text-[11px] font-medium text-[#29262A]">
-              <span>Riot API Key (lưu cục bộ)</span>
-              <input id="riot-api-key" name="apiKey" type="password" autoComplete="off" value={draftApiKey} onChange={(e) => setDraftApiKey(e.target.value)} placeholder={player.apiKeyConfigured ? "Để trống để giữ key đã lưu" : "RGAPI-..."} className="ctrl-input min-h-[28px] text-[12px]" />
+              <span>Riot API Key (chỉ cần nếu chưa có Proxy)</span>
+              <input id="riot-api-key" name="apiKey" type="password" autoComplete="off" value={draftApiKey} onChange={(e) => setDraftApiKey(e.target.value)} placeholder={player.apiKeyConfigured ? "Để trống để giữ cấu hình hiện tại" : "RGAPI-..."} className="ctrl-input min-h-[28px] text-[12px]" />
             </label>
             <div className="flex items-end gap-1.5">
               <button type="submit" disabled={riotSyncing} className="ctrl-btn ctrl-btn-primary min-h-[30px] px-2.5 text-[11px]">

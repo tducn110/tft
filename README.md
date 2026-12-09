@@ -37,6 +37,19 @@ Hai gói được tạo bởi `scripts/build-windows.ps1`. Script kiểm tra DLL
 
 Portable vẫn dùng WebView2 của Windows; bootstrapper trong Setup cần Internet nếu máy chưa có WebView2. Không gọi một binary chưa qua build/test Windows là bản phát hành đã kiểm chứng.
 
+## Riot API Proxy (tùy chọn)
+
+Để bản Windows dùng hạng và lịch sử đấu mà không yêu cầu người chơi nhập API key, deploy Worker trong `workers/riot-proxy/`, đặt secret `RIOT_API_KEY` bằng Wrangler, rồi thêm GitHub Actions variable `TFT_RIOT_PROXY_URL` với URL Worker. Workflow Windows nhúng URL này vào binary; key Riot chỉ được lưu trong Cloudflare. Worker giới hạn lưu lượng công khai (20 đơn vị/phút trên mỗi Cloudflare location, `/v1/matches` tính 5 đơn vị) và tối đa 10 trận mỗi lần. Giới hạn Cloudflare là xấp xỉ theo location; không thay thế quota Riot.
+
+```bash
+cd workers/riot-proxy
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put RIOT_API_KEY
+```
+
+Sau deploy, thêm URL Worker vào `Settings → Secrets and variables → Actions → Variables`. Bản đang chạy tại `https://tft-overlay-vn-riot-proxy.tft-overlay-vn.workers.dev`; URL cùng credentials nằm trong `.tmb/secrets.env` local (mode `600`, bị Git ignore, không được đưa lên repo). `scripts/build-windows.ps1` chỉ đọc `TFT_RIOT_PROXY_URL` từ file local, còn CI đọc Actions variable. API key cá nhân đã nhập vẫn được lưu cục bộ và được ưu tiên dùng trực tiếp.
+
 ## Kiểm thử local trên Linux / Windows
 
 ```bash

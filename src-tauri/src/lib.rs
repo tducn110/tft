@@ -99,6 +99,12 @@ impl RiotPlayerConfig {
                     .filter(|s| !s.is_empty())
             })
     }
+
+    fn has_riot_api_access(&self) -> bool {
+        self.effective_api_key().is_some()
+            || std::env::var("TFT_RIOT_PROXY_URL").ok().is_some_and(|url| !url.trim().is_empty())
+            || option_env!("TFT_RIOT_PROXY_URL").is_some_and(|url| !url.trim().is_empty())
+    }
 }
 
 pub struct AppState {
@@ -167,12 +173,11 @@ impl AppState {
         }
     }
 
-    fn has_api_key(&self) -> bool {
+    fn has_riot_api_access(&self) -> bool {
         self.riot_config
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .effective_api_key()
-            .is_some()
+            .has_riot_api_access()
     }
 
     fn catalog_summary(&self) -> CatalogSummary {
@@ -214,7 +219,7 @@ impl AppState {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .clone();
-            let api_key_configured = config.effective_api_key().is_some();
+            let api_key_configured = config.has_riot_api_access();
             merge_player_identity(
                 &mut game_state,
                 &config,
@@ -400,15 +405,16 @@ impl AppState {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone();
-        let Some(api_key) = cfg.effective_api_key() else {
-            let msg = "Chưa có Riot API Key (RGAPI-...). Hãy nhập key để đồng bộ hạng & trạng thái trận từ Riot API."
+        if !cfg.has_riot_api_access() {
+            let msg = "Chưa cấu hình Riot API Key hoặc Riot Proxy. Hãy nhập key hoặc đặt TFT_RIOT_PROXY_URL để đồng bộ hạng & trạng thái trận."
                 .to_string();
             *self
                 .riot_status_message
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = Some(msg.clone());
             return Err(msg);
-        };
+        }
+        let api_key = cfg.effective_api_key();
         let Some(client) = self.riot_api.as_ref() else {
             let msg = "Không thể khởi tạo Riot API HTTP client".to_string();
             *self
@@ -417,7 +423,7 @@ impl AppState {
                 .unwrap_or_else(|e| e.into_inner()) = Some(msg.clone());
             return Err(msg);
         };
-        match client.sync_player(&cfg.riot_id, &cfg.region, &api_key) {
+        match client.sync_player(&cfg.riot_id, &cfg.region, api_key.as_deref()) {
             Ok(result) => {
                 let note = result.identity.status_message.clone();
                 *self.riot_synced.lock().unwrap_or_else(|e| e.into_inner()) = Some(result);
@@ -465,12 +471,13 @@ impl AppState {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .clone();
-        let Some(api_key) = cfg.effective_api_key() else {
+        if !cfg.has_riot_api_access() {
             return Err(
-                "Chưa có Riot API Key (RGAPI-...). Hãy nhập key để tải lịch sử trận TFT từ Riot API."
+                "Chưa cấu hình Riot API Key hoặc Riot Proxy. Hãy nhập key hoặc đặt TFT_RIOT_PROXY_URL để tải lịch sử trận TFT."
                     .to_string(),
             );
-        };
+        }
+        let api_key = cfg.effective_api_key();
         let Some(client) = self.riot_api.as_ref() else {
             return Err("Không thể khởi tạo Riot API HTTP client".to_string());
         };
@@ -487,7 +494,7 @@ impl AppState {
             .unwrap_or_default();
 
         let payload = client
-            .fetch_match_history(&cfg.riot_id, &cfg.region, &api_key, &cached_matches, count)
+            .fetch_match_history(&cfg.riot_id, &cfg.region, api_key.as_deref(), &cached_matches, count)
             .map_err(|e| e.to_string())?;
         save_json_atomic(&match_history_cache_path(), &payload).map_err(|e| e.to_string())?;
         *self.match_history.lock().unwrap_or_else(|e| e.into_inner()) = Some(payload.clone());
@@ -1309,7 +1316,7 @@ fn spawn_polling_loop(app: AppHandle) {
 }
 
 fn spawn_initial_riot_sync(app: AppHandle) {
-    if !app.state::<AppState>().has_api_key() {
+    if !app.state::<AppState>().has_riot_api_access() {
         return;
     }
     tauri::async_runtime::spawn(async move {

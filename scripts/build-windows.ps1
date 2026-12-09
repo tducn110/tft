@@ -7,6 +7,14 @@ $ErrorActionPreference = "Stop"
 if ($env:OS -ne "Windows_NT") { throw "Run this script on Windows x64 with Rust MSVC and Node.js installed." }
 Set-Location (Split-Path $PSScriptRoot -Parent)
 
+if (!$env:TFT_RIOT_PROXY_URL) {
+    $localSecrets = Join-Path (Get-Location) ".tmb/secrets.env"
+    if (Test-Path $localSecrets) {
+        $proxySetting = Get-Content $localSecrets | Where-Object { $_.StartsWith("TFT_RIOT_PROXY_URL=") } | Select-Object -First 1
+        if ($proxySetting) { $env:TFT_RIOT_PROXY_URL = $proxySetting.Substring("TFT_RIOT_PROXY_URL=".Length) }
+    }
+}
+
 function Test-Stage([string]$Name) {
     return $Stage -eq "all" -or $Stage -eq $Name
 }
