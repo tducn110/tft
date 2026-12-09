@@ -53,13 +53,32 @@ const coordsExports = defaultLoad(join(__dirname, "../src/coords.ts"));
 const spatialHudExports = defaultLoad(join(__dirname, "../src/windows/SpatialHudApp.tsx"));
 const assetIconExports = defaultLoad(join(__dirname, "../src/components/ui/AssetIcon.tsx"));
 
-// Render DockApp (`src/App.tsx`) with seeded IPC state; no browser or extra test framework.
-function render(snapshot, tab = "comps") {
+// Render DockApp (`src/windows/DockApp.tsx`) with seeded React state; no browser or extra framework.
+function render(
+  snapshot,
+  {
+    context = "live",
+    liveTab = "board",
+    statsSubTab = "champions",
+    libraryTab = "comps",
+    collapsed = false,
+    riotPanelOpen = false,
+  } = {},
+) {
   const hooks = [];
   let stateIndex = 0;
-  const seeded = [snapshot, { ...data, componentItems: data.items.filter(i => i.isComponent) }, tab];
+  const seeded = [
+    snapshot,
+    { ...data, componentItems: data.items.filter((i) => i.isComponent) },
+    context,
+    liveTab,
+    statsSubTab,
+    libraryTab,
+    collapsed,
+    riotPanelOpen,
+  ];
   const react = { ...React };
-  for (const name of ["useState", "useEffect", "useMemo"]) {
+  for (const name of ["useState", "useEffect", "useMemo", "useCallback"]) {
     react[name] = (...args) => {
       hooks.push(name);
       if (name === "useState") {
@@ -99,59 +118,193 @@ function render(snapshot, tab = "comps") {
 const rect = { x: 0, y: 0, w: 0.1, h: 0.1 };
 const snapshot = {
   state: {
-    source: "mock", connected: true, liveApiConnected: false, ocrActive: false,
-    windowAttached: false, windowSize: [1920, 1080], gameTimeSecs: 495,
+    source: "live", connected: true, liveApiConnected: true, ocrActive: true,
+    windowAttached: true, windowSize: [1920, 1080], gameTimeSecs: 495,
     round: { stage: 3, round: 2 }, gold: 46, hp: 76, level: 6,
-    shop: [], augments: [], ocrLatencyMs: 0,
+    shop: [], augments: [], ocrLatencyMs: 65,
+    player: {
+      riotId: "tducn#2111", gameName: "tducn", tagLine: "2111", region: "vn2",
+      source: "pinned_default", puuid: null, tier: null, rank: null, leaguePoints: null,
+      wins: null, losses: null, inActiveGame: null, activeGameId: null,
+      apiKeyConfigured: false, statusMessage: null,
+    },
+    lobbyPlayers: [],
   },
-  economy: { actionLabel: "Giữ vàng", reason: "Test", tempoNote: "Test", nextInterestThreshold: 50, goldToInterest: 4 },
+  economy: {
+    action: "save",
+    actionLabel: "Giữ vàng",
+    reason: "Tích thêm 4 vàng lên mốc 50",
+    tempoNote: "Nhịp 3-2",
+    nextInterestThreshold: 50,
+    goldToInterest: 4,
+  },
   rollOdds: { level: 6, odds: [30, 40, 25, 5, 0] },
-  pinnedComp: null, suggestedComps: [], clickThrough: false, debugBoxes: false,
-  calibration: { offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1, stage: rect, gold: rect, level: rect, shopSlots: Array(5).fill(rect), augmentSlots: Array(3).fill(rect) },
+  pinnedComp: null,
+  suggestedComps: [],
+  clickThrough: false,
+  debugBoxes: false,
+  calibration: {
+    offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1,
+    stage: rect, gold: rect, level: rect,
+    shopSlots: Array(5).fill(rect),
+    augmentSlots: Array(3).fill(rect),
+  },
 };
 
-test("HUD preserves hook order from loading through IPC initialization and pinning", () => {
+test("DockApp has ONLY LIVE OVERLAY and COMP LIBRARY contexts (no CALIBRATE or Demo UI) and preserves hook order", () => {
+  assert.equal(existsSync(join(__dirname, "../src/features/calibrate/CalibrateTab.tsx")), false, "CalibrateTab.tsx must be deleted");
+
   const loading = render(null);
   assert.match(loading.html, /TFT Overlay VN/);
+
   for (const pinnedComp of [null, data.comps[0]]) {
-    const result = render({ ...snapshot, pinnedComp });
-    assert.deepEqual(result.hooks, loading.hooks, "React hook order changed after loading");
-    assert.match(result.html, /VÀNG/);
+    const live = render({ ...snapshot, pinnedComp }, { context: "live", liveTab: "board" });
+    assert.deepEqual(live.hooks, loading.hooks, "React hook order changed after loading");
+    assert.match(live.html, /LIVE OVERLAY/);
+    assert.match(live.html, /COMP LIBRARY/);
+    assert.doesNotMatch(live.html, />CALIBRATE</, "CALIBRATE tab must be removed");
+    assert.doesNotMatch(live.html, /Đổi vòng Demo|DEMO\s+\d/, "Demo UI controls must be removed");
+    assert.match(live.html, /01.*BOARD/);
+    assert.match(live.html, /02.*STATISTICS/);
+    assert.match(live.html, /03.*DECISION SUPPORT/);
+    assert.match(live.html, /tducn#2111/);
+    assert.match(live.html, /VÀNG/);
     if (pinnedComp) {
-      assert.ok(result.html.includes(pinnedComp.title));
-      assert.match(result.html, /https:\/\/ddragon\.leagueoflegends\.com\/cdn\//);
+      assert.ok(live.html.includes(pinnedComp.title));
+      assert.match(live.html, /https:\/\/ddragon\.leagueoflegends\.com\/cdn\//);
     }
   }
+
+  for (const cfg of [
+    { context: "live", liveTab: "stats", statsSubTab: "champions" },
+    { context: "live", liveTab: "stats", statsSubTab: "traits" },
+    { context: "live", liveTab: "stats", statsSubTab: "items" },
+    { context: "live", liveTab: "stats", statsSubTab: "opponents" },
+    { context: "live", liveTab: "decision" },
+    { context: "live", liveTab: "board", riotPanelOpen: true },
+    { context: "library", libraryTab: "comps" },
+    { context: "library", libraryTab: "compare" },
+    { context: "library", libraryTab: "pivot" },
+    { context: "library", libraryTab: "board" },
+    { context: "library", libraryTab: "items" },
+    { context: "library", libraryTab: "reference" },
+  ]) {
+    const result = render(snapshot, cfg);
+    assert.deepEqual(result.hooks, loading.hooks, `Hook order drifted on ${JSON.stringify(cfg)}`);
+    assert.ok(result.html.length > 800);
+  }
+});
+
+test("LiveHudStrip isolates data-tauri-drag-region and renders tducn#2111 Riot API config panel", () => {
+  const { html } = render(snapshot, { context: "live", riotPanelOpen: true });
+  const dragMatches = [...html.matchAll(/<div[^>]*data-tauri-drag-region="true"[^>]*>([\s\S]*?)<\/div>/g)];
+  assert.equal(dragMatches.length, 1, "Expected exactly one drag region container");
+  assert.doesNotMatch(dragMatches[0][1], /<button\b/, "data-tauri-drag-region must not wrap interactive buttons");
+  assert.match(html, /role="toolbar" aria-label="Điều khiển cửa sổ"/);
+  assert.match(html, /aria-label="Cấu hình Riot ID và Riot API"/);
+  assert.match(html, /id="riot-player-id"/);
+  assert.match(html, /value="tducn#2111"/);
+  assert.match(html, /id="riot-player-region"/);
+  assert.match(html, /id="riot-api-key"/);
+  assert.match(html, /Lưu &amp; Đồng bộ/);
+  assert.match(html, /Đồng bộ lại/);
+});
+
+test("LIVE OVERLAY workspaces render live lobbyPlayers in 02 Statistics and 5-part 03 Decision Support", () => {
+  const lobbySnap = {
+    ...snapshot,
+    state: {
+      ...snapshot.state,
+      lobbyPlayers: [
+        { riotId: "tducn#2111", isSelf: true, isDead: false, level: 6, source: "live_api" },
+        { riotId: "PlayerTwo#VN2", isSelf: false, isDead: false, level: 7, source: "live_api" },
+        { riotId: "PlayerThree#VN2", isSelf: false, isDead: true, level: 5, source: "riot_spectator" },
+      ],
+    },
+  };
+  const statsOpp = render(lobbySnap, { context: "live", liveTab: "stats", statsSubTab: "opponents" }).html;
+  assert.match(statsOpp, /02 — Thống kê trận đấu/);
+  assert.match(statsOpp, /Sảnh trực tiếp \(3\)/);
+  assert.match(statsOpp, />BẠN</);
+  assert.match(statsOpp, /tducn#2111/);
+  assert.match(statsOpp, /PlayerTwo#VN2/);
+  assert.match(statsOpp, /Đang sống · Live API/);
+  assert.match(statsOpp, /Bị loại · Riot API/);
+
+  const statsItems = render(snapshot, { context: "live", liveTab: "stats", statsSubTab: "items" }).html;
+  assert.match(statsItems, /Nhập thủ công/);
+
+  const decision = render(snapshot, { context: "live", liveTab: "decision" }).html;
+  assert.match(decision, /03 — Hỗ trợ quyết định/);
+  assert.match(decision, /data-recommendation-id="economy-save"/);
+  assert.match(decision, /Dữ liệu hỗ trợ/);
+  assert.match(decision, /Điều kiện thay đổi quyết định/);
+  assert.match(decision, /Chưa có dữ liệu tranh bài từ 7 đối thủ/);
+});
+
+test("COMP LIBRARY separates selection from pinning, hosts Cập nhật Patch, uses dynamic unit count, and does not invent stats", () => {
+  const { html } = render({ ...snapshot, pinnedComp: null }, { context: "library", libraryTab: "comps" });
+  assert.match(html, /aria-label="Điều hướng chính"/);
+  assert.match(html, /aria-label="Danh sách đội hình"/);
+  assert.match(html, /aria-label="Chi tiết đội hình"/);
+  assert.match(html, /aria-label="Thông tin đội hình"/);
+  assert.match(html, /Cập nhật Patch/);
+  assert.match(html, /Ghim bài/);
+  assert.match(html, /Dataset hiện chưa có số liệu trận cho bài này/);
+  assert.match(html, new RegExp(data.comps[0].title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(html, new RegExp(`${data.comps[0].coreUnits.length} tướng`));
+  assert.doesNotMatch(html, /\/\s*7<\/div>/, "CompsTab must not hardcode / 7 unit count");
 });
 
 test("comp suggestions explain active traits, owned champions, and Shop matches separately", () => {
   const comp = data.comps[0];
-  const { html } = render({
-    ...snapshot,
-    suggestedComps: [{
-      ...comp, score: 7,
-      matchedUnits: ["Ahri", "Leona"],
-      matchedOwnedUnits: ["Ahri"],
-      matchedShopUnits: ["Leona"],
-      matchedTraits: ["Biên Đạo"],
-    }],
-  });
+  const { html } = render(
+    {
+      ...snapshot,
+      suggestedComps: [{
+        ...comp, score: 7,
+        matchedUnits: ["Ahri", "Leona"],
+        matchedOwnedUnits: ["Ahri"],
+        matchedShopUnits: ["Leona"],
+        matchedTraits: ["Biên Đạo"],
+      }],
+    },
+    { context: "library", libraryTab: "comps" },
+  );
   assert.match(html, /Tộc\/hệ đang kích hoạt: Biên Đạo · Đang có: Ahri · Trong Shop: Leona/);
 });
 
-test("items and calibration tabs render Hextech icon UI with the same hook order", () => {
-  const { hooks } = render(snapshot);
-  for (const tab of ["items", "calibrate"]) {
-    const result = render(snapshot, tab);
-    assert.deepEqual(result.hooks, hooks);
-    assert.ok(result.html.length > 1000);
-  }
-  const itemsHtml = render(snapshot, "items").html;
+test("items tab renders CONTROL UI with real item icons and manual provenance", () => {
+  const itemsHtml = render(snapshot, { context: "library", libraryTab: "items" }).html;
+  assert.match(itemsHtml, /Nhập thủ công — không đọc qua OCR/);
   assert.match(itemsHtml, /Ấn Phi Thường.*Chảo Vàng \+ Nước Mắt Nữ Thần/);
   assert.match(itemsHtml, /img\/tft-item\//);
 });
 
-test("AssetIcon renders monogram fallback cleanly when offline or iconUrl is empty", () => {
+test("defaultInspectPanelRect covers 8 right-side players without overlapping board hexes, and renders in SpatialHudCanvas debugBoxes", () => {
+  const { defaultInspectPanelRect, defaultBoardHexRect } = coordsExports;
+  const panel = defaultInspectPanelRect();
+  assert.ok(panel.x >= 0 && panel.x + panel.w <= 1, "inspectPanel must stay within horizontal bounds");
+  assert.ok(panel.y >= 0 && panel.y + panel.h <= 1, "inspectPanel must stay within vertical bounds");
+  assert.ok(panel.h > 0.5, "inspectPanel must span a tall vertical 8-player column");
+  for (let i = 0; i < 28; i++) {
+    const hex = defaultBoardHexRect(i);
+    assert.ok(hex.x + hex.w <= panel.x, `board hex ${i} must not overlap inspectPanel`);
+  }
+
+  const html = renderToStaticMarkup(
+    React.createElement(spatialHudExports.SpatialHudCanvas, {
+      snapshot: { ...snapshot, debugBoxes: true },
+    }),
+  );
+  assert.match(html, /data-spatial-inspect="8-players"/);
+  assert.match(html, /SOI 8 NHÀ/);
+  for (let i = 1; i <= 8; i++) {
+    assert.match(html, new RegExp(`>P${i}</span>`), `Spatial HUD debug box missing row P${i}`);
+  }
+});
+
+test("AssetIcon renders hook-free monogram fallback cleanly when offline or iconUrl is empty", () => {
   const html = renderToStaticMarkup(
     React.createElement(assetIconExports.default, { src: "", name: "Túi Đồ", cost: 4 }),
   );
@@ -160,61 +313,57 @@ test("AssetIcon renders monogram fallback cleanly when offline or iconUrl is emp
 });
 
 test("pinned guide shows both unlock rules for champions with the same name", () => {
-  const akali = data.champions.filter(champion => champion.name === "Akali");
-  const coreUnits = akali.map(champion => ({
-    apiName: champion.id, name: champion.name, cost: champion.cost, stars: 1, items: [],
+  const akali = data.champions.filter((champion) => champion.name === "Akali");
+  const coreUnits = akali.map((champion) => ({
+    apiName: champion.id, name: champion.name, cost: champion.cost, stars: 1, items: [], boardIndex: null,
   }));
   const pinnedComp = { ...data.comps[0], coreUnits };
-  const { html } = render({ ...snapshot, pinnedComp });
+  const { html } = render({ ...snapshot, pinnedComp }, { context: "library", libraryTab: "comps" });
   assert.match(html, /12 tổng cấp sao K\/DA/);
   assert.match(html, /320 True Damage Bling/);
 });
 
-test("missing Rust observations render placeholders and omit unknown odds", () => {
-  const result = render({ ...snapshot,
-    state: { ...snapshot.state, level: null, gold: null, hp: null },
-    rollOdds: null,
-    economy: { ...snapshot.economy, nextInterestThreshold: 0 },
-  });
-  for (const label of ["CẤP", "VÀNG", "MÁU"]) {
-    assert.match(result.html, new RegExp(`${label}</div><div[^>]*>--</div>`));
+test("missing Rust observations render '--' placeholders and omit unknown odds", () => {
+  const result = render(
+    {
+      ...snapshot,
+      state: { ...snapshot.state, source: "live", connected: false, liveApiConnected: false, ocrActive: false, round: { stage: 0, round: 0 }, level: null, gold: null, hp: null },
+      rollOdds: null,
+      economy: { ...snapshot.economy, nextInterestThreshold: 0 },
+    },
+    { context: "live", liveTab: "board" },
+  );
+  for (const label of ["VÒNG", "CẤP", "VÀNG", "MÁU"]) {
+    assert.match(result.html, new RegExp(`${label}</span>[\\s\\S]{0,400}>--</div>`));
   }
+  assert.match(result.html, /BÀN CỜ: --<\/span>/);
   assert.ok(!result.html.includes("Tỷ lệ Cấp") && !result.html.includes("Mốc 0g"));
 });
 
-test("board loads saved positions and preserves invalid storage for recovery", () => {
+test("BoardBuilder uses inline confirmation (no window.confirm), loads saved boards, and preserves invalid storage", () => {
+  const boardSource = readFileSync(join(__dirname, "../src/BoardBuilder.tsx"), "utf8");
+  assert.doesNotMatch(boardSource, /window\.confirm|\bconfirm\(/, "BoardBuilder must use inline confirmation, never window.confirm");
+
   const cells = Array(28).fill(null);
   cells[27] = { champion: data.champions[0].id, stars: 3, items: [data.items[0].id, "", ""] };
   const saved = { id: "board-1", title: "Bàn thử", cells };
   try {
     globalThis.localStorage = { getItem: () => JSON.stringify([saved]) };
     assert.deepEqual(boardExports.loadBoards("test"), [saved]);
-    const { html } = render(snapshot, "board");
+    const { html } = render(snapshot, { context: "library", libraryTab: "board" });
     assert.match(html, /Bàn thử/);
     assert.equal((html.match(/aria-label="Hàng \d, ô \d:/g) ?? []).length, 28);
     globalThis.localStorage = { getItem: () => JSON.stringify([{ ...saved, cells: [] }]) };
     assert.throws(() => boardExports.loadBoards("test"), /không hợp lệ/);
-    assert.match(render(snapshot, "board").html, /Dữ liệu cũ được giữ lại/);
-  } finally {
-    delete globalThis.localStorage;
-  }
-});
-
-test("saved widget preferences hide only the selected HUD panels", () => {
-  try {
-    globalThis.localStorage = { getItem: key => key.includes("widgets") ? '["odds", "shop"]' : null };
-    const { html } = render(snapshot, "calibrate");
-    assert.match(html, /Hiển thị trên HUD/);
-    assert.match(html, /VÀNG/);
-    assert.doesNotMatch(html, /Tỷ lệ Cấp|CỬA HÀNG \(OCR\)/);
+    assert.match(render(snapshot, { context: "library", libraryTab: "board" }).html, /Dữ liệu cũ được giữ lại/);
   } finally {
     delete globalThis.localStorage;
   }
 });
 
 test("manual pivots explain all three kinds of matches without counting duplicates", () => {
-  const comp = data.comps.find(entry => entry.augments.length && entry.coreUnits.some(unit => unit.items.length));
-  const champion = comp.coreUnits.find(unit => unit.items.length);
+  const comp = data.comps.find((entry) => entry.augments.length && entry.coreUnits.some((unit) => unit.items.length));
+  const champion = comp.coreUnits.find((unit) => unit.items.length);
   const id = champion.apiName.toLowerCase();
   const item = champion.items[0].id;
   const augment = comp.augments[0];
@@ -225,7 +374,7 @@ test("manual pivots explain all three kinds of matches without counting duplicat
   assert.deepEqual([result.champions, result.items, result.augments], [[id], [item], [augment]]);
 });
 
-test("SpatialHudCanvas anchors 3 augments, shop buy highlights, and debug boxes outside OCR crops", () => {
+test("SpatialHudCanvas preserves transparent root, non-occluding anchors, and data-spatial-* attributes", () => {
   const cal = {
     offsetX: 0.01,
     offsetY: -0.01,
@@ -234,8 +383,8 @@ test("SpatialHudCanvas anchors 3 augments, shop buy highlights, and debug boxes 
     stage: { x: 742 / 1920, y: 8 / 1080, w: 150 / 1920, h: 32 / 1080 },
     gold: { x: 864 / 1920, y: 880 / 1080, w: 76 / 1920, h: 32 / 1080 },
     level: { x: 260 / 1920, y: 880 / 1080, w: 96 / 1920, h: 32 / 1080 },
-    shopSlots: [0, 1, 2, 3, 4].map(i => ({ x: (482 + i * 201) / 1920, y: 1039 / 1080, w: 134 / 1920, h: 29 / 1080 })),
-    augmentSlots: [417, 825, 1230].map(x => ({ x: x / 1920, y: 550 / 1080, w: 270 / 1920, h: 36 / 1080 })),
+    shopSlots: [0, 1, 2, 3, 4].map((i) => ({ x: (482 + i * 201) / 1920, y: 1039 / 1080, w: 134 / 1920, h: 29 / 1080 })),
+    augmentSlots: [417, 825, 1230].map((x) => ({ x: x / 1920, y: 550 / 1080, w: 270 / 1920, h: 36 / 1080 })),
   };
   const { adjustNormalizedRect, augmentOverlayStyle, shopOverlayStyle } = coordsExports;
   const augCrop = adjustNormalizedRect(cal.augmentSlots[1], cal);
@@ -265,6 +414,7 @@ test("SpatialHudCanvas anchors 3 augments, shop buy highlights, and debug boxes 
     },
   };
   const html = renderToStaticMarkup(React.createElement(spatialHudExports.SpatialHudCanvas, { snapshot: spatialSnap }));
+  assert.match(html, /class="spatial-hud-root pointer-events-none/);
   assert.equal((html.match(/data-spatial-augment="/g) ?? []).length, 3);
   assert.equal((html.match(/data-spatial-shop="/g) ?? []).length, 1);
   assert.match(html, /NÊN CHỌN/);
@@ -274,7 +424,7 @@ test("SpatialHudCanvas anchors 3 augments, shop buy highlights, and debug boxes 
   assert.match(html, /data-spatial-debug="true"/);
 });
 
-test("Hybrid board awareness renders live board traits, inspected unit, and non-occluding Ghost Hex markers", () => {
+test("Hybrid board awareness renders 01 Board workspace traits, inspected unit, and non-occluding Ghost Hex markers", () => {
   const cal = {
     offsetX: 0, offsetY: 0, scaleX: 1, scaleY: 1,
     stage: rect, gold: rect, level: rect,
@@ -305,15 +455,18 @@ test("Hybrid board awareness renders live board traits, inspected unit, and non-
     },
   };
 
-  const dockResult = render({
-    ...snapshot,
-    pinnedComp: data.comps[0],
-    boardGuide: true,
-    state: { ...snapshot.state, board },
-  });
+  const dockResult = render(
+    {
+      ...snapshot,
+      pinnedComp: data.comps[0],
+      boardGuide: true,
+      state: { ...snapshot.state, board },
+    },
+    { context: "live", liveTab: "board" },
+  );
   assert.match(dockResult.html, /BÀN CỜ: 2 tướng trên sân · 1 hàng chờ/);
   assert.match(dockResult.html, /Soi: Ahri/);
-  assert.match(dockResult.html, /4 K\/DA/);
+  assert.match(dockResult.html, /K\/DA/);
   assert.match(dockResult.html, /Còn trống ô chủ lực Alune/);
 
   const ghostHtml = renderToStaticMarkup(
@@ -342,4 +495,18 @@ test("Hybrid board awareness renders live board traits, inspected unit, and non-
   );
   assert.equal((modalHtml.match(/data-spatial-hex="/g) ?? []).length, 0);
   assert.equal((modalHtml.match(/data-spatial-augment="/g) ?? []).length, 1);
+});
+
+test("reference catalog searches Vietnamese names without accents and uses only patch data", () => {
+  const { referenceRows } = defaultLoad(join(__dirname, "../src/features/comps/ReferenceTab.tsx"));
+  const championRows = referenceRows(data, "champions", "ahri");
+  assert.ok(championRows.some((row) => row.name === "Ahri"));
+  const traitRows = referenceRows(data, "traits", "bien dao");
+  assert.ok(traitRows.some((row) => row.name === "Biên Đạo" && row.meta.includes("Mốc")));
+  const augmentRows = referenceRows(data, "augments", "tui do co dai");
+  assert.ok(augmentRows.some((row) => row.name === "Túi Đồ Cỡ Đại"));
+  assert.deepEqual(referenceRows(data, "champions", "not-a-champion"), []);
+
+  const refHtml = render(snapshot, { context: "library", libraryTab: "reference" }).html;
+  assert.doesNotMatch(refHtml, /role="tab"[^>]*aria-pressed=/, "role=tab buttons must not set aria-pressed");
 });

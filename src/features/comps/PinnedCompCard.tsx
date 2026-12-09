@@ -1,32 +1,14 @@
-import { Check, Copy, Grid, KeyRound, PinOff } from "lucide-react";
-import AssetIcon, { TIER_BADGE, costBorderClass } from "../../components/ui/AssetIcon";
-import type {
-  AugmentInfo,
-  ChampionInfo,
-  CompUnit,
-  ItemInfo,
-  MetaComp,
-  TraitInfo,
-} from "../../types";
+import {
+  BookOpen, Check, Copy, Grid, KeyRound, Pin, PinOff, Shield, Sparkles, Swords,
+} from "lucide-react";
+import AssetIcon, { TIER_BADGE } from "../../components/ui/AssetIcon";
+import { BoardHexCell, ChampionTile, ItemTile, TraitBadge } from "../../components/ui/ControlPrimitives";
+import type { AugmentInfo, ChampionInfo, CompUnit, ItemInfo, MetaComp, TraitInfo } from "../../types";
 import { formatViStyle, type TraitSummary } from "./CompsTab";
 
-export default function PinnedCompCard({
-  pinnedComp,
-  pinnedTraits,
-  pinnedUnlocks,
-  championByApi,
-  itemById,
-  augmentByName,
-  traitByName,
-  showBoard,
-  copiedSlug,
-  copiedCodeSlug,
-  onToggleBoard,
-  onPin,
-  onCopySummary,
-  onCopyTeamCode,
-}: {
+export interface PinnedCompCardProps {
   pinnedComp: MetaComp;
+  isPinned: boolean;
   pinnedTraits: TraitSummary[];
   pinnedUnlocks: { id: string; name: string; hint: string }[];
   championByApi: Map<string, ChampionInfo>;
@@ -40,194 +22,266 @@ export default function PinnedCompCard({
   onPin: (slug: string | null) => void;
   onCopySummary: (comp: MetaComp) => void;
   onCopyTeamCode: (comp: MetaComp) => void;
-}) {
+  onCompare?: (slug: string) => void;
+}
+
+function unitRoleLabel(unit: CompUnit): string | null {
+  if (unit.items.length > 0) return "Chủ lực";
+  if (unit.boardIndex !== null && unit.boardIndex >= 0 && unit.boardIndex < 14) return "Tuyến đầu";
+  return null;
+}
+
+export default function PinnedCompCard({
+  pinnedComp, isPinned, pinnedTraits, pinnedUnlocks, championByApi, itemById,
+  augmentByName, traitByName, showBoard, copiedSlug, copiedCodeSlug,
+  onToggleBoard, onPin, onCopySummary, onCopyTeamCode, onCompare,
+}: PinnedCompCardProps) {
   const sortedCoreUnits = [...pinnedComp.coreUnits].sort(
     (a, b) => b.items.length - a.items.length || b.cost - a.cost,
   );
+  const carryUnits = sortedCoreUnits.filter((u) => u.items.length > 0);
+  const tierCls = TIER_BADGE[pinnedComp.tier] ?? "border-[#C5BFC4] bg-[#EFEEEC] text-[#29262A]";
 
   return (
-    <div className="hex-card-gold rounded-lg p-2.5">
-      <div className="flex items-center justify-between gap-1.5">
-        <div className="flex min-w-0 items-center gap-1.5">
-          <span
-            className={`rounded border px-1.5 py-0.5 text-[11px] font-extrabold ${
-              TIER_BADGE[pinnedComp.tier] ?? "border-slate-600 bg-slate-800 text-slate-200"
-            }`}
-          >
-            {pinnedComp.tier}
-          </span>
-          <span className="truncate text-[13px] font-bold text-amber-100">
-            {pinnedComp.title}
-          </span>
+    <article
+      className={`rounded-[4px] border bg-white p-3 shadow-[var(--ctrl-shadow-subtle)] ${
+        isPinned ? "border-[#E6B3BC] border-l-[3px] border-l-[#B82035]" : "border-[#DEDADD]"
+      }`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className={`shrink-0 rounded-[2px] border px-1.5 py-0.5 text-[11px] font-bold leading-none ${tierCls}`}>
+              {pinnedComp.tier}
+            </span>
+            <h3 className="truncate text-[15px] font-bold text-[#191719]">{pinnedComp.title}</h3>
+            {isPinned && (
+              <span className="rounded-[2px] bg-[#FBEAEC] px-1.5 py-0.5 text-[11px] font-semibold leading-none text-[#821629]">
+                Đang ghim
+              </span>
+            )}
+          </div>
+          <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-[#5A555C]">
+            <span>{formatViStyle(pinnedComp.style)}</span>
+            <span aria-hidden="true">·</span>
+            <span>{pinnedComp.difficulty || "Chưa phân loại"}</span>
+            <span aria-hidden="true">·</span>
+            <span className="ctrl-num font-medium text-[#29262A]">
+              {pinnedComp.coreUnits.length} tướng cốt lõi
+            </span>
+            <span
+              title="Dữ liệu tham khảo tĩnh từ bộ dữ liệu bản vá, không phải tỷ lệ thắng trực tiếp."
+              className="inline-flex items-center gap-1 rounded-[4px] border border-[#DEDADD] bg-[#EFEEEC] px-1.5 py-0.5 text-[11px] font-medium text-[#5A555C]"
+            >
+              <BookOpen size={11} aria-hidden="true" />
+              <span>Dữ liệu danh mục tĩnh</span>
+            </span>
+          </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+
+        <div className="flex flex-wrap items-center gap-1.5">
           {pinnedComp.teamPlannerCode && (
             <button
+              type="button"
               onClick={() => onCopyTeamCode(pinnedComp)}
+              aria-label={`Sao chép mã Team Planner của ${pinnedComp.title}`}
               title={`Copy mã Team Planner (${pinnedComp.teamPlannerCode})`}
-              className="flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 text-[10px] font-semibold text-amber-100 hover:bg-amber-500/35"
+              className={`ctrl-btn ${copiedCodeSlug === pinnedComp.slug ? "ctrl-btn-dark" : ""}`}
             >
-              {copiedCodeSlug === pinnedComp.slug ? (
-                <>
-                  <Check size={11} className="text-emerald-300" />
-                  <span>Đã copy</span>
-                </>
-              ) : (
-                <>
-                  <KeyRound size={11} />
-                  <span>Team Code</span>
-                </>
-              )}
+              {copiedCodeSlug === pinnedComp.slug ? <Check size={13} aria-hidden="true" /> : <KeyRound size={13} aria-hidden="true" />}
+              <span>{copiedCodeSlug === pinnedComp.slug ? "Đã copy" : "Team Code"}</span>
             </button>
           )}
           <button
+            type="button"
             onClick={onToggleBoard}
+            aria-label="Ẩn/Hiện bàn cờ 7x4"
+            aria-pressed={showBoard}
             title="Ẩn/Hiện bàn cờ 7x4"
-            className={`rounded border p-1 text-[10px] ${
-              showBoard
-                ? "border-amber-400/60 bg-amber-500/25 text-amber-100"
-                : "border-slate-700 bg-slate-900 text-slate-300"
-            }`}
+            className={`ctrl-btn ${showBoard ? "ctrl-btn-dark" : ""}`}
           >
-            <Grid size={12} />
+            <Grid size={13} aria-hidden="true" />
+            <span className="hidden sm:inline">Bàn cờ</span>
           </button>
           <button
+            type="button"
             onClick={() => onCopySummary(pinnedComp)}
+            aria-label={`Sao chép tóm tắt đội hình ${pinnedComp.title}`}
             title="Sao chép tóm tắt đội hình"
-            className="rounded border border-slate-700 bg-slate-900 p-1 text-slate-300 hover:border-cyan-400/50 hover:text-cyan-200"
+            className="ctrl-btn"
           >
-            {copiedSlug === pinnedComp.slug ? (
-              <Check size={12} className="text-emerald-300" />
-            ) : (
-              <Copy size={12} />
-            )}
+            {copiedSlug === pinnedComp.slug
+              ? <Check size={13} aria-hidden="true" className="text-[#2C563D]" />
+              : <Copy size={13} aria-hidden="true" />}
+            <span className="hidden sm:inline">{copiedSlug === pinnedComp.slug ? "Đã chép" : "Tóm tắt"}</span>
           </button>
+          {onCompare && (
+            <button
+              type="button"
+              onClick={() => onCompare(pinnedComp.slug)}
+              aria-label={`So sánh ${pinnedComp.title} với đội hình khác`}
+              className="ctrl-btn"
+            >
+              <Swords size={13} aria-hidden="true" />
+              <span>So sánh</span>
+            </button>
+          )}
           <button
-            onClick={() => onPin(null)}
-            className="flex items-center gap-0.5 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300 hover:border-rose-400/60 hover:text-rose-200"
+            type="button"
+            onClick={() => onPin(isPinned ? null : pinnedComp.slug)}
+            aria-label={`${isPinned ? "Bỏ ghim" : "Ghim bài"} ${pinnedComp.title}`}
+            aria-pressed={isPinned}
+            className={`ctrl-btn ${isPinned ? "ctrl-btn-dark" : "ctrl-btn-primary"}`}
           >
-            <PinOff size={10} /> Bỏ
+            {isPinned ? <PinOff size={13} aria-hidden="true" /> : <Pin size={13} aria-hidden="true" />}
+            <span>{isPinned ? "Bỏ ghim" : "Ghim bài"}</span>
           </button>
         </div>
-      </div>
-
-      <div className="mt-1 text-[11px] text-slate-300">
-        {formatViStyle(pinnedComp.style)} · {pinnedComp.difficulty}
       </div>
 
       {pinnedTraits.length > 0 && (
-        <div className="mt-2 flex flex-wrap gap-1">
-          {pinnedTraits.map((tr) => (
-            <span
-              key={tr.name}
-              className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                tr.activeTierIdx >= 2
-                  ? "border-amber-400/70 bg-amber-500/20 text-amber-100"
-                  : tr.activeTierIdx >= 0
-                    ? "border-cyan-400/55 bg-cyan-500/15 text-cyan-100"
-                    : "border-slate-700 bg-slate-900/80 text-slate-400"
-              }`}
-            >
-              <AssetIcon
-                src={tr.iconUrl ?? traitByName.get(tr.name)?.iconUrl}
-                name={tr.name}
-                size="xs"
-                rounded="sm"
-              />
-              <span>
-                {tr.count} {tr.name}
-              </span>
-            </span>
-          ))}
-        </div>
-      )}
-
-      {showBoard && (
-        <BoardPortraitGrid units={pinnedComp.coreUnits} championByApi={championByApi} />
-      )}
-
-      <div className="mt-2 grid grid-cols-2 gap-1.5">
-        {sortedCoreUnits.map((u, idx) => {
-          const champ = championByApi.get(u.apiName.toLowerCase());
-          return (
-            <div
-              key={`${u.apiName}-${idx}`}
-              className={`flex items-center gap-1.5 rounded-md border bg-slate-950/80 px-1.5 py-1 ${costBorderClass(
-                u.cost,
-              )}`}
-            >
-              <AssetIcon src={champ?.iconUrl} name={u.name} cost={u.cost} size="md" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[11px] font-bold text-slate-100">
-                  {u.stars === 3 ? "3s " : ""}
-                  {u.name}
-                </div>
-                {u.items.length > 0 ? (
-                  <div className="mt-0.5 flex items-center gap-1">
-                    {u.items.map((it, itemIdx) => {
-                      const info = itemById.get(it.id);
-                      const tip =
-                        info && info.recipeNames.length === 2
-                          ? `${it.name} (${info.recipeNames.join(" + ")})`
-                          : it.name;
-                      return (
-                        <AssetIcon
-                          key={`${it.id}-${itemIdx}`}
-                          src={info?.iconUrl}
-                          name={tip}
-                          cost={5}
-                          size="xs"
-                          rounded="sm"
-                        />
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="truncate text-[9px] text-slate-400">
-                    {champ?.traits.join(" / ") ?? `${u.cost} vàng`}
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {pinnedComp.earlyUnits.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1 rounded bg-slate-950/70 px-2 py-1 text-[10px]">
-          <span className="font-semibold text-cyan-300">Giữ máu đầu trận:</span>
-          {pinnedComp.earlyUnits.map((u, i) => {
-            const ch = championByApi.get(u.apiName.toLowerCase());
+        <div aria-label="Tộc hệ kích hoạt" className="mt-2.5 flex flex-wrap gap-1.5">
+          {pinnedTraits.map((tr) => {
+            const info = traitByName.get(tr.name);
             return (
-              <span key={`${u.apiName}-${i}`} className="inline-flex items-center gap-1 text-slate-200">
-                <AssetIcon src={ch?.iconUrl} name={u.name} cost={u.cost} size="xs" />
-                <span>{u.name}</span>
-              </span>
+              <TraitBadge
+                key={tr.name}
+                name={tr.name}
+                iconUrl={tr.iconUrl ?? info?.iconUrl}
+                count={tr.count}
+                breakpoints={info?.breakpoints}
+                activeTierIndex={tr.activeTierIdx}
+              />
             );
           })}
         </div>
       )}
 
+      {showBoard && (
+        <ReferenceBoardGrid units={pinnedComp.coreUnits} championByApi={championByApi} itemById={itemById} />
+      )}
+
+      <div className="mt-3">
+        <div className="mb-1.5 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5A555C]">
+          <span>Đội hình cốt lõi</span>
+          <span className="ctrl-num">{sortedCoreUnits.length} tướng</span>
+        </div>
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+          {sortedCoreUnits.map((u, idx) => {
+            const champ = championByApi.get(u.apiName.toLowerCase());
+            const items = u.items.map((it) => {
+              const info = itemById.get(it.id);
+              const tip = info && info.recipeNames.length === 2 ? `${it.name} (${info.recipeNames.join(" + ")})` : it.name;
+              return { id: it.id, name: tip, iconUrl: info?.iconUrl };
+            });
+            return (
+              <ChampionTile
+                key={`${u.apiName}-${idx}`}
+                name={u.name}
+                iconUrl={champ?.iconUrl}
+                cost={u.cost}
+                stars={u.stars}
+                role={unitRoleLabel(u)}
+                subtitle={champ?.traits.join(" / ") ?? `${u.cost} vàng`}
+                items={items}
+                selected={u.items.length > 0}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {carryUnits.length > 0 && (
+        <div className="mt-3 rounded-[4px] border border-[#DEDADD] bg-[#F5F3F0] p-2.5">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5A555C]">
+            <Sparkles size={12} aria-hidden="true" className="text-[#B82035]" />
+            <span>Trang bị chuẩn ưu tiên (BiS)</span>
+          </div>
+          <div className="space-y-1.5">
+            {carryUnits.map((u, idx) => (
+              <div key={`${u.apiName}-bis-${idx}`} className="flex flex-wrap items-center gap-1.5">
+                <span className="min-w-[84px] text-[12px] font-semibold text-[#191719]">{u.name}</span>
+                <div className="flex flex-wrap gap-1">
+                  {u.items.map((it, itemIdx) => {
+                    const info = itemById.get(it.id);
+                    return (
+                      <ItemTile
+                        key={`${it.id}-${itemIdx}`}
+                        name={it.name}
+                        iconUrl={info?.iconUrl}
+                        recipeNames={info?.recipeNames}
+                        compact
+                        highlighted={idx === 0}
+                      />
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {pinnedComp.earlyUnits.length > 0 && (
+        <div className="mt-3 rounded-[4px] border border-[#DEDADD] bg-[#EFEEEC]/70 px-2.5 py-2">
+          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5A555C]">
+            <Shield size={12} aria-hidden="true" className="text-[#29262A]" />
+            <span>Giữ máu đầu trận</span>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {pinnedComp.earlyUnits.map((u, i) => {
+              const ch = championByApi.get(u.apiName.toLowerCase());
+              return (
+                <span
+                  key={`${u.apiName}-${i}`}
+                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DEDADD] bg-white px-2 py-1 text-[12px] font-medium text-[#191719]"
+                >
+                  <AssetIcon src={ch?.iconUrl} name={u.name} cost={u.cost} size="xs" />
+                  <span>{u.name}</span>
+                  <span className="ctrl-num text-[11px] text-[#5A555C]">{u.cost}v</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {pinnedComp.augments.length > 0 && (
-        <div className="mt-2 flex flex-wrap items-center gap-1 text-[10px]">
-          <span className="font-semibold text-amber-300">Lõi ưu tiên:</span>
-          {pinnedComp.augments.slice(0, 4).map((augName) => (
-            <span
-              key={augName}
-              className="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-950/75 px-1.5 py-0.5 text-slate-200"
-            >
-              <AssetIcon src={augmentByName.get(augName)?.iconUrl} name={augName} size="xs" rounded="sm" />
-              <span>{augName}</span>
-            </span>
-          ))}
+        <div className="mt-3">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5A555C]">
+            Lõi công nghệ ưu tiên
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {pinnedComp.augments.slice(0, 6).map((augName) => {
+              const info = augmentByName.get(augName);
+              return (
+                <span
+                  key={augName}
+                  title={info?.description || augName}
+                  className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#DEDADD] bg-white px-2 py-1 text-[12px] font-medium text-[#191719]"
+                >
+                  <AssetIcon src={info?.iconUrl} name={augName} size="xs" rounded="sm" />
+                  <span>{augName}</span>
+                  {info?.tier && (
+                    <span className={`rounded-[2px] border px-1 py-0.5 text-[11px] font-bold leading-none ${TIER_BADGE[info.tier] ?? "border-[#C5BFC4] bg-[#EFEEEC] text-[#29262A]"}`}>
+                      {info.tier}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {pinnedUnlocks.length > 0 && (
-        <div className="mt-2 space-y-0.5 rounded border border-amber-500/30 bg-amber-950/35 px-2 py-1 text-[10px] text-amber-100">
+        <div className="mt-3 space-y-1 rounded-[4px] border border-[#E4CFAB] border-l-[3px] border-l-[#B27B28] bg-[#FAF3E6] px-2.5 py-2 text-[12px] text-[#29262A]">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.03em] text-[#7D5415]">
+            Điều kiện mở khóa tướng
+          </div>
           {pinnedUnlocks.map((un) => (
             <div key={un.id}>
-              <span className="font-bold text-amber-300">Mở khóa {un.name}: </span>
+              <span className="font-semibold text-[#191719]">Mở khóa {un.name}: </span>
               <span>{un.hint}</span>
             </div>
           ))}
@@ -235,51 +289,77 @@ export default function PinnedCompCard({
       )}
 
       {pinnedComp.tips.length > 0 && (
-        <div className="mt-2 space-y-0.5 border-t border-amber-500/25 pt-1.5 text-[10px] text-slate-200">
-          {pinnedComp.tips.slice(0, 2).map((t, idx) => (
-            <div key={idx}>
-              <span className="font-bold text-amber-300">{t.stage}: </span>
-              <span>{t.tip}</span>
+        <div className="mt-3 space-y-1.5 border-t border-[#DEDADD] pt-2.5">
+          <div className="text-[11px] font-semibold uppercase tracking-[0.03em] text-[#5A555C]">
+            Gợi ý vận hành theo vòng
+          </div>
+          {pinnedComp.tips.map((t, idx) => (
+            <div key={idx} className="flex items-start gap-2 text-[12px] text-[#29262A]">
+              <span className="ctrl-num shrink-0 rounded-[2px] bg-[#191719] px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                {t.stage}
+              </span>
+              <span className="leading-snug">{t.tip}</span>
             </div>
           ))}
         </div>
       )}
-    </div>
+    </article>
   );
 }
 
-function BoardPortraitGrid({
-  units,
-  championByApi,
+function ReferenceBoardGrid({
+  units, championByApi, itemById,
 }: {
   units: CompUnit[];
   championByApi: Map<string, ChampionInfo>;
+  itemById: Map<string, ItemInfo>;
 }) {
   const bySlot = new Map<number, CompUnit>();
   for (const u of units) {
     if (u.boardIndex !== null && u.boardIndex >= 0 && u.boardIndex < 28) bySlot.set(u.boardIndex, u);
   }
   return (
-    <div className="mt-2 rounded-md border border-amber-400/25 bg-slate-950/85 p-2">
-      <div className="mb-1.5 flex items-center justify-between text-[10px] text-slate-400">
-        <span>BÀN CỜ ĐỘI HÌNH 7x4 (Hàng trên = Tuyến đầu)</span>
-        <span className="text-amber-300">Chấm vàng = Cầm đồ chuẩn</span>
+    <div className="mt-3 rounded-[4px] border border-[#DEDADD] bg-[#F5F3F0] p-2.5">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5A555C]">
+        <span className="font-semibold uppercase tracking-[0.03em] text-[#29262A]">
+          Bàn cờ mẫu 7x4 (Hàng 1–2: Tuyến đầu)
+        </span>
+        <span className="inline-flex items-center gap-2">
+          <span className="inline-flex items-center gap-1">
+            <span className="rounded-[2px] bg-[#B82035] px-1 text-[11px] font-bold text-white">C</span>
+            <span>Chủ lực</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="rounded-[2px] bg-[#191719] px-1 text-[11px] font-bold text-white">T</span>
+            <span>Tuyến đầu</span>
+          </span>
+        </span>
       </div>
       <div className="space-y-1">
         {[0, 1, 2, 3].map((row) => (
           <div key={row} className={`grid grid-cols-7 gap-1 ${row % 2 === 1 ? "pl-3" : "pr-3"}`}>
             {[0, 1, 2, 3, 4, 5, 6].map((col) => {
-              const u = bySlot.get(row * 7 + col);
-              if (!u) return <div key={col} className="h-8 rounded border border-slate-800/80 bg-slate-900/45" />;
-              const champ = championByApi.get(u.apiName.toLowerCase());
-              const tip = `${u.name}${u.items.length > 0 ? ` (${u.items.map((i) => i.name).join(", ")})` : ""}`;
+              const index = row * 7 + col;
+              const u = bySlot.get(index);
+              const champ = u ? championByApi.get(u.apiName.toLowerCase()) : undefined;
+              const isCarry = Boolean(u && u.items.length > 0);
+              const role = u ? (isCarry ? "C" : row <= 1 ? "T" : null) : null;
+              const items = u
+                ? u.items.map((it) => ({ id: it.id, name: it.name, iconUrl: itemById.get(it.id)?.iconUrl }))
+                : [];
               return (
-                <div key={col} title={tip} className="relative flex h-8 items-center justify-center">
-                  <AssetIcon src={champ?.iconUrl} name={tip} cost={u.cost} size="md" className="h-8 w-full" />
-                  {u.items.length > 0 && (
-                    <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full border border-slate-950 bg-amber-300" />
-                  )}
-                </div>
+                <BoardHexCell
+                  key={index}
+                  index={index}
+                  championName={u?.name ?? null}
+                  iconUrl={champ?.iconUrl}
+                  cost={u?.cost ?? null}
+                  stars={u?.stars ?? 0}
+                  items={items}
+                  role={role}
+                  isCarry={isCarry}
+                  occupied={Boolean(u)}
+                />
               );
             })}
           </div>

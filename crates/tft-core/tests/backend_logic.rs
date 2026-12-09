@@ -10,6 +10,7 @@ fn reader_types_can_be_shared_by_background_workers() {
     fn shared<T: Send + Sync>() {}
     shared::<tft_core::TftOcrEngine>();
     shared::<tft_core::RiotLiveApiClient>();
+    shared::<tft_core::RiotApiClient>();
     shared::<tft_core::TftCatalog>();
     shared::<state_cache::StateCache>();
 }

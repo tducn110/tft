@@ -11,9 +11,9 @@ Dự án tham khảo các mẫu triển khai từ GitHub:
 
 ## Tính năng cốt lõi
 
-- **Kiến trúc 2 cửa sổ Tauri v2 (Spatial HUD + Hextech Dock & System Tray)**:
+- **Kiến trúc 2 cửa sổ Tauri v2 (desktop workspace + Spatial HUD)**:
   - **`hud` (Full-Client Spatial Canvas)**: Phủ khít vùng hiển thị của `TFTClient-Win64-Shipping.exe`, luôn xuyên chuột 100% và gắn cờ Win32 `WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE` để không bao giờ chặn click hay cướp focus của game. Đính trực tiếp thẻ Hạng + Độ hợp bài + Tóm tắt công dụng ngay dưới **3 thẻ Lõi nâng cấp**, huy hiệu **MUA** kèm avatar ngay trên **5 ô Shop**, vòng **Ghost Hex** hướng dẫn xếp vị trí tướng trên 28 ô bàn cờ, và khung dây `debug_boxes` căn chỉnh trực tiếp. Mọi nhãn không gian đều đặt ngoài hộp crop để không tự che vùng chụp `BitBlt` ở frame kế tiếp.
-  - **`overlay` (Hextech Control Dock & Drawer)**: Giao diện Hextech tối gọn kèm ảnh icon thật từ Riot DataDragon (`schemaVersion = 3`), hỗ trợ thu gọn thành thanh Top Pill `56px`, bật/tắt xuyên chuột (`F9`) và ẩn/hiện đồng thời cả 2 cửa sổ (`Ctrl+Shift+T`). Dùng chế độ **Borderless** hoặc **Windowed**.
+  - **`overlay` (desktop workspace)**: Cửa sổ Tauri có title bar, mở mặc định ở 1360×680 với điều hướng bên trái và Comp Browser ba vùng (danh sách, chi tiết, thông tin theo trận). Dùng icon thật từ Riot DataDragon (`schemaVersion = 3`); hỗ trợ thu gọn thành thanh `56px`, bật/tắt xuyên chuột (`F9`) và ẩn/hiện đồng thời cả 2 cửa sổ (`Ctrl+Shift+T`).
 - **Thuần Local (Live Client API + PaddleOCR nhúng + Hybrid Board CV)**:
   - Poll `https://127.0.0.1:2999/liveclientdata/allgamedata` (fallback `http://`).
   - Chụp vùng cửa sổ TFT qua Win32 `BitBlt`, nhận diện chữ/số tiếng Việt bằng **PaddleOCR PP-OCRv5 (`oar-ocr` + `latin_pp-ocrv5_mobile_rec`)** nhúng trực tiếp vào binary qua `include_bytes!`, kèm cache hash FNV-1a từng vùng để bỏ qua frame không đổi.
@@ -23,6 +23,7 @@ Dự án tham khảo các mẫu triển khai từ GitHub:
   - Kinh tế & nhịp đẩy cấp/roll (mốc lợi tức 10–50 vàng, tỷ lệ roll tướng 1–5 vàng theo cấp).
   - Tự nhận diện **3 ô Lõi nâng cấp** qua OCR + chấm hạng (`S/A/B/C`) theo TFTAcademy và độ hợp bài đang ghim, hiển thị trực tiếp kèm icon và 2 dòng mô tả công dụng ngay dưới từng thẻ Lõi trong game; không hiển thị winrate/placement Lõi trong trận.
   - Đề xuất tối đa 3 bài trong **53 đội hình Meta Set 19**. Thứ tự ưu tiên dựa trên tộc/hệ đủ mốc ở cột trái và tướng đã nhận diện trên sân hoặc hàng chờ. Shop và Lõi bổ sung điểm khi các bài khớp đội hiện tại ngang nhau. Soi tướng để overlay đọc tên tướng mà phần quét ô chỉ nhận diện được vị trí và cấp sao. Ghim bài để xem bàn cờ avatar 7×4, điều kiện mở khóa tướng, nút copy **Team Code (`02...TFTSet19`)** và nhãn **MUA** trên cửa hàng.
+  - **So sánh hai đội hình**: chọn hai bài trong catalog và đối chiếu core chung/riêng, đồ trên tướng trùng nhau, số lượng tộc/hệ và mốc kích hoạt, tướng giữ máu đầu trận, lõi, điều kiện mở khóa và vị trí board mẫu. Phần này chỉ so sánh cấu trúc, không giả vờ dự đoán matchup hoặc xác suất thắng.
   - Tính mảnh đồ bằng lưới icon trực quan (chọn các mảnh trong túi để xem ngay đồ ghép được và đồ chuẩn bài ghim) + công thức ghép đồ tiếng Việt.
   - Tab **Tinh chỉnh** bật/tắt khung dây OCR/CV trực tiếp lên màn hình game, căn offset/scale, nút **Chụp & đọc thử**, nút **Lưu ảnh mẫu** PNG cục bộ để căn chỉnh thực tế + chế độ **Demo Mock** tích hợp sẵn.
 

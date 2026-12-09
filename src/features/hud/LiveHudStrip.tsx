@@ -1,387 +1,374 @@
-import { ChevronDown, ChevronUp, Eye, EyeOff, Hexagon, Lock, Unlock } from "lucide-react";
-import AssetIcon, { TIER_BADGE, costBorderClass } from "../../components/ui/AssetIcon";
-import type { WidgetKey } from "../calibrate/CalibrateTab";
-import type {
-  AugmentInfo,
-  ChampionInfo,
-  EconomyAdvice,
-  LiveGameState,
-  RollOdds,
-  TraitInfo,
-} from "../../types";
+import { useEffect, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  BookOpen, ChevronDown, ChevronUp, EyeOff, GripVertical, Hexagon,
+  Lock, Radio, RefreshCw, ScanSearch, ShieldCheck, Unlock, User, X,
+} from "lucide-react";
+import { AugmentCard, DataStatusBadge, ErrorState, MetricTile, ShopSlotCard } from "../../components/ui/ControlPrimitives";
+import { formatPlayerRank, PLAYER_SOURCE_LABEL, type NormalizedGameState } from "../../lib/dataState";
+import type { AugmentInfo, OverlaySnapshot } from "../../types";
 
-const ODDS_COLORS = ["text-slate-300", "text-emerald-300", "text-sky-300", "text-fuchsia-300", "text-amber-300"];
+export type AppContext = "live" | "library";
 
-export default function LiveHudStrip({
-  state,
-  economy,
-  rollOdds,
-  clickThrough,
-  debugBoxes,
-  boardGuide,
-  collapsed,
-  statusMsg,
-  hidden,
-  championByApi,
-  augmentByName,
-  traitByName,
-  onToggleBoardGuide,
-  onToggleDebugBoxes,
-  onToggleSourceMode,
-  onToggleClickThrough,
-  onToggleCollapsed,
-  onHideOverlay,
-  onScanAugments,
-  onStepMock,
-}: {
-  state: LiveGameState;
-  economy: EconomyAdvice;
-  rollOdds: RollOdds | null;
-  clickThrough: boolean;
-  debugBoxes: boolean;
-  boardGuide: boolean;
+const CONTEXT_TABS: { id: AppContext; label: string; icon: typeof Radio }[] = [
+  { id: "live", label: "LIVE OVERLAY", icon: Radio },
+  { id: "library", label: "COMP LIBRARY", icon: BookOpen },
+];
+const REGIONS = ["vn2", "sg2", "tw2", "kr", "jp1", "na1", "euw1", "oc1"] as const;
+
+export interface LiveHudStripProps {
+  snapshot: OverlaySnapshot;
+  normalized: NormalizedGameState;
+  context: AppContext;
+  onContextChange: (ctx: AppContext) => void;
   collapsed: boolean;
+  riotPanelOpen: boolean;
+  onToggleRiotPanel: () => void;
+  riotSyncing: boolean;
+  onSaveAndSyncRiot: (riotId: string, region: string, apiKey: string) => void;
+  onSyncRiot: () => void;
   statusMsg: string | null;
-  hidden: WidgetKey[];
-  championByApi: Map<string, ChampionInfo>;
-  augmentByName: Map<string, AugmentInfo>;
-  traitByName: Map<string, TraitInfo>;
+  statusIsError?: boolean;
+  onDismissStatus?: () => void;
   onToggleBoardGuide: () => void;
-  onToggleDebugBoxes: () => void;
-  onToggleSourceMode: () => void;
   onToggleClickThrough: () => void;
   onToggleCollapsed: () => void;
   onHideOverlay: () => void;
+}
+
+export interface LiveTelemetryPanelProps {
+  snapshot: OverlaySnapshot;
+  normalized: NormalizedGameState;
+  augmentByName: Map<string, AugmentInfo>;
   onScanAugments: () => void;
-  onStepMock: () => void;
-}) {
-  const roundLabel = state.round.stage > 0 ? `${state.round.stage}-${state.round.round}` : "--";
-  const board = state.board;
-  const hasBoardInfo =
-    Boolean(board) &&
-    ((board?.occupiedHexes.length ?? 0) > 0 ||
-      (board?.observedTraits.length ?? 0) > 0 ||
-      Boolean(board?.inspectedUnit) ||
-      Boolean(board?.positioning));
+}
+
+export default function LiveHudStrip({
+  snapshot, normalized, context, onContextChange, collapsed,
+  riotPanelOpen, onToggleRiotPanel, riotSyncing, onSaveAndSyncRiot, onSyncRiot,
+  statusMsg, statusIsError = false, onDismissStatus,
+  onToggleBoardGuide, onToggleClickThrough, onToggleCollapsed, onHideOverlay,
+}: LiveHudStripProps) {
+  const { economy, clickThrough, boardGuide = true, pinnedComp } = snapshot;
+  const player = normalized.player;
+  const rankText = formatPlayerRank(player);
+  const sourceTag = PLAYER_SOURCE_LABEL[player.source];
+
+  const [draftRiotId, setDraftRiotId] = useState(player.riotId);
+  const [draftRegion, setDraftRegion] = useState(player.region || "vn2");
+  const [draftApiKey, setDraftApiKey] = useState("");
+
+  useEffect(() => {
+    setDraftRiotId(player.riotId);
+    setDraftRegion(player.region || "vn2");
+  }, [player.riotId, player.region]);
+
+  const iconBtn = (active: boolean) =>
+    `inline-flex h-7 w-7 items-center justify-center rounded-[4px] border text-[11px] transition-colors ${
+      active ? "border-[#B82035] bg-[#B82035] text-white" : "border-[#5A555C] bg-[#29262A] text-[#DEDADD] hover:border-white hover:text-white"
+    }`;
+
+  function handleContextKey(e: KeyboardEvent<HTMLButtonElement>, idx: number) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    onContextChange(CONTEXT_TABS[(idx + (e.key === "ArrowRight" ? 1 : -1) + CONTEXT_TABS.length) % CONTEXT_TABS.length].id);
+  }
+
+  function handleRiotSubmit(e: FormEvent) {
+    e.preventDefault();
+    onSaveAndSyncRiot(draftRiotId.trim(), draftRegion, draftApiKey);
+    setDraftApiKey("");
+  }
 
   return (
-    <>
-      <div
-        data-tauri-drag-region={!clickThrough ? true : undefined}
-        className="hex-header flex items-center justify-between gap-1.5 rounded-t-xl px-2.5 py-2 cursor-move"
-      >
+    <header className="shrink-0">
+      {/* Row 1: Window Bar — drag region strictly isolated from interactive controls */}
+      <div className="ctrl-header flex items-center justify-between gap-2 rounded-t-[5px] px-2.5 py-1.5">
         <div
           data-tauri-drag-region={!clickThrough ? true : undefined}
-          className="flex min-w-0 items-center gap-1.5"
+          className={`flex min-w-0 flex-1 items-center gap-2 py-0.5 ${clickThrough ? "" : "cursor-move select-none"}`}
         >
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${
-              state.source === "mock"
-                ? "bg-cyan-400 shadow-[0_0_8px_#22d3ee]"
-                : state.connected
-                  ? "bg-emerald-400 shadow-[0_0_8px_#34d399]"
-                  : "bg-slate-500"
-            }`}
-          />
-          <span className="truncate text-[11px] font-extrabold tracking-wider text-amber-200">
-            TFT OVERLAY
-          </span>
-          <span className="shrink-0 rounded border border-amber-400/30 bg-slate-950/80 px-1.5 py-0.5 text-[10px] font-semibold text-amber-100">
-            {state.source === "mock"
-              ? `DEMO ${roundLabel}`
-              : state.ocrActive
-                ? `OCR ${state.ocrLatencyMs}ms`
-                : state.liveApiConnected
-                  ? "LIVE API"
-                  : "CHỜ TFT"}
-          </span>
+          <GripVertical size={14} aria-hidden="true" className="shrink-0 text-[#DEDADD]/70" />
+          <span className="truncate text-[12px] font-bold tracking-[0.06em] text-white">TFT OVERLAY</span>
+          <DataStatusBadge status={normalized.globalStatus} label={normalized.sourceLabel} title={normalized.sourceDetail} compact />
           {collapsed && (
-            <span className="truncate text-[10px] font-bold text-cyan-300">
-              {economy.actionLabel}
+            <span className="ctrl-num hidden truncate text-[11px] font-semibold text-[#DEDADD] sm:inline">
+              Vòng {normalized.round.display} · {normalized.gold.display}g · {normalized.hp.display} HP · {economy.actionLabel}
             </span>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1" role="toolbar" aria-label="Điều khiển cửa sổ">
           <button
-            onClick={onToggleBoardGuide}
-            title="Bật/Tắt Ghost Hex hướng dẫn vị trí xếp bài trên sân"
-            className={`rounded border p-1 text-[10px] ${
-              boardGuide
-                ? "border-amber-300/75 bg-amber-500/20 text-amber-100"
-                : "border-slate-700/80 bg-slate-900/90 text-slate-400 hover:text-slate-100"
+            type="button"
+            onClick={onToggleRiotPanel}
+            aria-expanded={riotPanelOpen}
+            aria-label={`Tài khoản Riot ${player.riotId} (${player.region.toUpperCase()}) — cấu hình và đồng bộ Riot API`}
+            title="Cấu hình Riot ID & Đồng bộ Riot Games API"
+            className={`inline-flex h-7 max-w-[215px] items-center gap-1.5 rounded-[4px] border px-2 text-[11px] font-semibold transition-colors ${
+              riotPanelOpen ? "border-[#B82035] bg-[#B82035] text-white" : "border-[#5A555C] bg-[#29262A] text-white hover:border-white"
             }`}
           >
-            <Hexagon size={12} />
+            <User size={12} aria-hidden="true" className="shrink-0" />
+            <span className="truncate">{player.riotId}</span>
+            <span className="hidden rounded-[2px] bg-white/15 px-1 text-[11px] font-bold uppercase sm:inline">{player.region}</span>
+            <span className="hidden text-[11px] text-[#DEDADD] md:inline">· {sourceTag}</span>
+          </button>
+
+          <button type="button" onClick={onToggleBoardGuide} aria-label="Bật/tắt Ghost Hex hướng dẫn vị trí trên sân" aria-pressed={boardGuide} title="Bật/Tắt Ghost Hex hướng dẫn vị trí xếp bài trên sân" className={iconBtn(boardGuide)}>
+            <Hexagon size={13} aria-hidden="true" />
           </button>
           <button
-            onClick={onToggleDebugBoxes}
-            title="Bật/Tắt khung dây OCR/CV trên màn hình Game"
-            className={`rounded border p-1 text-[10px] ${
-              debugBoxes
-                ? "border-cyan-300 bg-cyan-500/25 text-cyan-100"
-                : "border-slate-700/80 bg-slate-900/90 text-slate-400 hover:text-slate-100"
-            }`}
-          >
-            <Eye size={12} />
-          </button>
-          <button
-            onClick={onToggleSourceMode}
-            title="Chuyển chế độ Live / Demo Mock"
-            className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-semibold text-slate-200 hover:border-amber-400/60"
-          >
-            {state.source === "mock" ? "Live" : "Demo"}
-          </button>
-          <button
+            type="button"
             onClick={onToggleClickThrough}
+            aria-label="Bật/tắt xuyên chuột thanh Dock (F9)"
+            aria-pressed={clickThrough}
             title="Bật/Tắt xuyên chuột thanh Dock (F9)"
-            className={`flex items-center gap-0.5 rounded border px-1.5 py-0.5 text-[10px] font-bold ${
-              clickThrough
-                ? "border-amber-300 bg-amber-500/25 text-amber-100"
-                : "border-slate-700/80 bg-slate-900/90 text-slate-200 hover:border-amber-400/50"
+            className={`inline-flex h-7 items-center gap-1 rounded-[4px] border px-2 text-[11px] font-bold transition-colors ${
+              clickThrough ? "border-[#B82035] bg-[#B82035] text-white" : "border-[#5A555C] bg-[#29262A] text-white hover:border-white"
             }`}
           >
-            {clickThrough ? <Lock size={11} /> : <Unlock size={11} />}
+            {clickThrough ? <Lock size={11} aria-hidden="true" /> : <Unlock size={11} aria-hidden="true" />}
             <span>F9</span>
           </button>
-          <button
-            onClick={onToggleCollapsed}
-            title="Thu gọn thành thanh Top Pill / Mở rộng Drawer"
-            className="rounded border border-slate-700/80 bg-slate-900/90 p-1 text-slate-300 hover:text-amber-200"
-          >
-            {collapsed ? <ChevronDown size={13} /> : <ChevronUp size={13} />}
+          <button type="button" onClick={onToggleCollapsed} aria-label={collapsed ? "Mở rộng cửa sổ Overlay" : "Thu gọn thành thanh trên cùng"} aria-expanded={!collapsed} title="Thu gọn / Mở rộng" className={iconBtn(false)}>
+            {collapsed ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
           </button>
+          <span aria-hidden="true" className="mx-0.5 h-4 w-px bg-[#5A555C]" />
           <button
+            type="button"
             onClick={onHideOverlay}
+            aria-label="Ẩn toàn bộ Overlay (Ctrl+Shift+T)"
             title="Ẩn toàn bộ Overlay (Ctrl+Shift+T)"
-            className="rounded border border-slate-700/80 bg-slate-900/90 p-1 text-slate-400 hover:text-rose-200"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-[4px] border border-[#5A555C] bg-[#29262A] text-[#DEDADD] hover:border-[#B82035] hover:bg-[#B82035] hover:text-white"
           >
-            <EyeOff size={12} />
+            <EyeOff size={13} aria-hidden="true" />
           </button>
         </div>
       </div>
 
-      {statusMsg && (
-        <p role="status" className="border-b border-slate-800 px-2.5 py-1 text-[10px] text-amber-200">
-          {statusMsg}
-        </p>
-      )}
-
-      {!collapsed && (
-        <>
-          <div
-            hidden={hidden.includes("stats") && hidden.includes("economy") && (hidden.includes("odds") || !rollOdds)}
-            className="border-b border-slate-800/85 px-2.5 py-2"
-          >
-            {!hidden.includes("stats") && (
-              <div className="grid grid-cols-4 gap-1.5 text-center">
-                <StatPill label="VÒNG" value={roundLabel} accent="text-cyan-300" />
-                <StatPill label="CẤP" value={`${state.level ?? "--"}`} accent="text-indigo-300" />
-                <StatPill label="VÀNG" value={`${state.gold ?? "--"}`} accent="text-amber-300" />
-                <StatPill label="MÁU" value={`${state.hp ?? "--"}`} accent="text-emerald-300" />
-              </div>
-            )}
-
-            {!hidden.includes("economy") && (
-              <div className="hex-card-gold mt-2 rounded-lg px-2.5 py-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-extrabold text-amber-200">
-                    {economy.actionLabel}
-                  </span>
-                  {economy.nextInterestThreshold > 0 && (
-                    <span className="text-[10px] font-semibold text-amber-100/85">
-                      Mốc {economy.nextInterestThreshold}g
-                      {economy.goldToInterest > 0 ? ` (-${economy.goldToInterest})` : " (Max)"}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-[10px] leading-snug text-slate-200">{economy.reason}</p>
-                {economy.tempoNote && (
-                  <p className="mt-0.5 text-[10px] font-medium text-cyan-300">{economy.tempoNote}</p>
-                )}
-              </div>
-            )}
-
-            {rollOdds && !hidden.includes("odds") && (
-              <div className="mt-1.5 flex items-center justify-between rounded border border-slate-800 bg-slate-950/80 px-2 py-1 text-[10px]">
-                <span className="font-semibold text-slate-400">Tỷ lệ Cấp {rollOdds.level}:</span>
-                <div className="flex items-center gap-2 font-mono font-bold">
-                  {rollOdds.odds.map((pct, i) => (
-                    <span key={i} className={ODDS_COLORS[i]}>
-                      {i + 1}v:{pct}%
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {hasBoardInfo && board && (
-              <div className="hex-card-cyan mt-1.5 rounded-md px-2 py-1.5 text-[10px]">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="font-bold text-cyan-200">
-                    BÀN CỜ: {board.occupiedHexes.length} tướng trên sân
-                    {board.benchSlots.length > 0 ? ` · ${board.benchSlots.length} hàng chờ` : ""}
-                  </span>
-                  {board.inspectedUnit && (
-                    <span className="inline-flex items-center gap-1 rounded border border-amber-400/40 bg-slate-950/80 px-1.5 py-0.5 text-amber-100">
-                      <AssetIcon
-                        src={
-                          board.inspectedUnit.iconUrl ||
-                          championByApi.get(board.inspectedUnit.apiName.toLowerCase())?.iconUrl
-                        }
-                        name={board.inspectedUnit.name}
-                        cost={board.inspectedUnit.cost}
-                        size="xs"
-                      />
-                      <span>Soi: {board.inspectedUnit.name}</span>
-                    </span>
-                  )}
-                </div>
-                {board.observedTraits.length > 0 && (
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {board.observedTraits.slice(0, 5).map((tr) => (
-                      <span
-                        key={tr.id}
-                        className="inline-flex items-center gap-1 rounded border border-slate-700/80 bg-slate-950/75 px-1.5 py-0.5 text-[9px] text-slate-200"
-                      >
-                        <AssetIcon
-                          src={tr.iconUrl || traitByName.get(tr.name)?.iconUrl}
-                          name={tr.name}
-                          size="xs"
-                          rounded="sm"
-                        />
-                        <span>
-                          {tr.count ? `${tr.count} ` : ""}
-                          {tr.name}
-                        </span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-                {board.positioning && (
-                  <div className="mt-1 truncate text-[10px] font-semibold text-amber-200">
-                    {board.positioning.summary}
-                  </div>
-                )}
-              </div>
-            )}
+      {/* Expandable Riot Player & Official Riot Games API Panel */}
+      {!collapsed && riotPanelOpen && (
+        <section aria-label="Cấu hình Riot ID và Riot API" className="border-b border-[#191719] bg-[#F5F3F0] px-3 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-[12px]">
+              <strong className="text-[#191719]">{player.riotId}</strong>
+              <span className="rounded-[2px] border border-[#191719] bg-[#191719] px-1.5 py-0.5 text-[11px] font-bold uppercase leading-none text-white">{player.region}</span>
+              <DataStatusBadge status={player.source === "pinned_default" ? "manual" : "recognized"} label={sourceTag} compact />
+              {rankText && <span className="ctrl-num font-semibold text-[#191719]">{rankText}</span>}
+              {player.wins != null && player.losses != null && (
+                <span className="ctrl-num text-[11px] text-[#5A555C]">({player.wins}T – {player.losses}B)</span>
+              )}
+              {player.inActiveGame != null && (
+                <span className={`rounded-[4px] border px-1.5 py-0.5 text-[11px] font-semibold ${player.inActiveGame ? "border-[#BFD8C8] bg-[#EDF5F0] text-[#2C563D]" : "border-[#DEDADD] bg-white text-[#5A555C]"}`}>
+                  {player.inActiveGame ? "Đang trong trận" : "Ngoài trận"}
+                </span>
+              )}
+            </div>
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-[#5A555C]">
+              <ShieldCheck size={12} aria-hidden="true" />
+              <span>{player.apiKeyConfigured ? "Đã cấu hình Riot API Key" : "Chưa có Riot API Key"}</span>
+            </span>
           </div>
 
-          <div
-            hidden={state.source === "live" && hidden.includes("shop") && hidden.includes("augments")}
-            className="border-b border-slate-800/85 px-2.5 py-2"
-          >
-            <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold text-slate-400">
-              <span>{hidden.includes("shop") ? "" : "CỬA HÀNG (OCR)"}</span>
-              <div className="flex items-center gap-1">
-                {state.source === "live" && !hidden.includes("augments") && (
-                  <button
-                    onClick={onScanAugments}
-                    title="Quét và đính thông tin lên 3 thẻ Lõi giữa màn hình ngay"
-                    className="rounded border border-fuchsia-400/50 bg-fuchsia-500/20 px-2 py-0.5 text-[10px] font-bold text-fuchsia-200 hover:bg-fuchsia-500/35"
-                  >
-                    Quét 3 Lõi
-                  </button>
-                )}
-                {state.source === "mock" && (
-                  <button
-                    onClick={onStepMock}
-                    className="rounded border border-cyan-400/50 bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold text-cyan-100 hover:bg-cyan-500/35"
-                  >
-                    Đổi vòng Demo
-                  </button>
-                )}
-              </div>
+          {player.statusMessage && <p className="mt-1 text-[11px] text-[#29262A]">{player.statusMessage}</p>}
+
+          <form onSubmit={handleRiotSubmit} className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-[1.2fr_0.65fr_1.3fr_auto]">
+            <label htmlFor="riot-player-id" className="flex flex-col gap-0.5 text-[11px] font-medium text-[#29262A]">
+              <span>Riot ID (Tên#Tag)</span>
+              <input id="riot-player-id" name="riotId" type="text" autoComplete="off" value={draftRiotId} onChange={(e) => setDraftRiotId(e.target.value)} placeholder="tducn#2111" className="ctrl-input min-h-[28px] text-[12px]" />
+            </label>
+            <label htmlFor="riot-player-region" className="flex flex-col gap-0.5 text-[11px] font-medium text-[#29262A]">
+              <span>Máy chủ</span>
+              <select id="riot-player-region" name="riotRegion" autoComplete="off" value={draftRegion} onChange={(e) => setDraftRegion(e.target.value)} className="ctrl-input min-h-[28px] text-[12px] uppercase">
+                {REGIONS.map((r) => <option key={r} value={r}>{r.toUpperCase()}</option>)}
+              </select>
+            </label>
+            <label htmlFor="riot-api-key" className="flex flex-col gap-0.5 text-[11px] font-medium text-[#29262A]">
+              <span>Riot API Key (lưu cục bộ)</span>
+              <input id="riot-api-key" name="apiKey" type="password" autoComplete="off" value={draftApiKey} onChange={(e) => setDraftApiKey(e.target.value)} placeholder={player.apiKeyConfigured ? "Để trống để giữ key đã lưu" : "RGAPI-..."} className="ctrl-input min-h-[28px] text-[12px]" />
+            </label>
+            <div className="flex items-end gap-1.5">
+              <button type="submit" disabled={riotSyncing} className="ctrl-btn ctrl-btn-primary min-h-[30px] px-2.5 text-[11px]">
+                <RefreshCw size={12} aria-hidden="true" className={riotSyncing ? "animate-spin" : ""} />
+                <span>{riotSyncing ? "Đang đồng bộ..." : "Lưu & Đồng bộ"}</span>
+              </button>
+              <button type="button" disabled={riotSyncing} onClick={onSyncRiot} className="ctrl-btn min-h-[30px] px-2.5 text-[11px]">Đồng bộ lại</button>
+            </div>
+          </form>
+        </section>
+      )}
+
+      {/* Row 2: Top-Level Context Switcher (LIVE OVERLAY | COMP LIBRARY) */}
+      {!collapsed && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEDADD] bg-white px-2.5 py-1.5">
+          <nav role="tablist" aria-label="Điều hướng chính" className="flex flex-wrap items-center gap-1">
+            {CONTEXT_TABS.map((tab, idx) => {
+              const Icon = tab.icon;
+              const active = context === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => onContextChange(tab.id)}
+                  onKeyDown={(e) => handleContextKey(e, idx)}
+                  className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-[4px] border px-2.5 py-1 text-[11px] font-bold tracking-[0.03em] transition-colors ${
+                    active ? "border-[#B82035] bg-[#B82035] text-white" : "border-transparent text-[#29262A] hover:border-[#DEDADD] hover:bg-[#F5F3F0]"
+                  }`}
+                >
+                  <Icon size={13} aria-hidden="true" />
+                  <span>{tab.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2 text-[11px]">
+            {rankText && <span className="ctrl-num hidden rounded-[4px] border border-[#DEDADD] bg-[#F5F3F0] px-2 py-0.5 font-semibold text-[#191719] sm:inline">{rankText}</span>}
+            {pinnedComp && (
+              <span className="hidden max-w-[180px] truncate rounded-[4px] border border-[#E6B3BC] bg-[#FBEAEC] px-2 py-0.5 font-semibold text-[#821629] md:inline">
+                Ghim: {pinnedComp.title}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Status / Error Banner */}
+      {statusMsg && (
+        <div className="border-b border-[#DEDADD] bg-[#F5F3F0] px-2.5 py-1.5">
+          {statusIsError ? (
+            <div className="relative">
+              <ErrorState title="Thông báo lỗi thao tác" message={statusMsg} className="py-1.5 pr-9" />
+              {onDismissStatus && (
+                <button type="button" onClick={onDismissStatus} aria-label="Đóng thông báo lỗi" className="absolute right-2 top-1.5 inline-flex h-7 w-7 items-center justify-center rounded-[4px] text-[#8F2222] hover:bg-[#EAB9B9]/40">
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          ) : (
+            <div role="status" className="flex items-center justify-between gap-2 rounded-[4px] border border-[#C1D3E3] bg-[#EDF3F8] px-2.5 py-1 text-[12px] font-medium text-[#32506D]">
+              <span className="min-w-0 truncate">{statusMsg}</span>
+              {onDismissStatus && (
+                <button type="button" onClick={onDismissStatus} aria-label="Đóng thông báo" className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[4px] text-[#32506D] hover:bg-[#C1D3E3]/40">
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Compact single-line live strip while in COMP LIBRARY */}
+      {!collapsed && context === "library" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DEDADD] bg-[#EFEEEC] px-3 py-1 text-[11px]">
+          <div className="ctrl-num flex flex-wrap items-center gap-3 font-semibold text-[#191719]">
+            <span>VÒNG {normalized.round.display}</span>
+            <span>CẤP {normalized.level.display}</span>
+            <span>VÀNG {normalized.gold.display}</span>
+            <span>MÁU {normalized.hp.display}</span>
+            <span className="font-bold text-[#B82035]">{economy.actionLabel}</span>
+          </div>
+          <button type="button" onClick={() => onContextChange("live")} className="inline-flex min-h-[28px] items-center rounded-[4px] px-2 font-semibold text-[#B82035] hover:bg-white hover:underline">
+            Mở Live Overlay →
+          </button>
+        </div>
+      )}
+    </header>
+  );
+}
+
+export function LiveTelemetryPanel({ snapshot, normalized, augmentByName, onScanAugments }: LiveTelemetryPanelProps) {
+  const [shopExpanded, setShopExpanded] = useState(true);
+  const { economy, rollOdds } = snapshot;
+  const isLowHp = normalized.hp.value !== null && normalized.hp.value <= 28;
+  const isUrgentEcon = economy.action === "stabilize" || isLowHp;
+
+  return (
+    <section aria-label="Thanh chỉ số trực tiếp" className="border-b border-[#DEDADD] bg-[#F5F3F0]">
+      <div className="space-y-1.5 border-b border-[#DEDADD] px-3 py-2">
+        <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-[repeat(4,minmax(0,1fr))_minmax(220px,1.5fr)]">
+          <MetricTile label="VÒNG" value={normalized.round.value ? normalized.round.display : null} status={normalized.round.status} className="py-1.5" />
+          <MetricTile label="CẤP" value={normalized.level.value} status={normalized.level.status} className="py-1.5" />
+          <MetricTile
+            label="VÀNG"
+            value={normalized.gold.value}
+            status={normalized.gold.status}
+            subtext={economy.nextInterestThreshold > 0 ? `Mốc ${economy.nextInterestThreshold}g${economy.goldToInterest > 0 ? ` (-${economy.goldToInterest})` : " (Max)"}` : undefined}
+            className="py-1.5"
+          />
+          <MetricTile label="MÁU" value={normalized.hp.value} status={normalized.hp.status} emphasis={isLowHp ? "error" : "default"} className="py-1.5" />
+
+          <div className={`col-span-2 flex flex-col justify-center rounded-[4px] border bg-white px-2.5 py-1.5 sm:col-span-4 lg:col-span-1 ${isUrgentEcon ? "border-[#E6B3BC] border-l-[3px] border-l-[#B82035]" : "border-[#DEDADD] border-l-[3px] border-l-[#191719]"}`}>
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <span className="text-[12px] font-bold text-[#191719]">{economy.actionLabel}</span>
+              {economy.tempoNote && <span className="text-[11px] font-medium text-[#5A555C]">{economy.tempoNote}</span>}
+            </div>
+            <p className="mt-0.5 text-[12px] leading-snug text-[#29262A]">{economy.reason}</p>
+          </div>
+        </div>
+
+        {rollOdds && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[4px] border border-[#DEDADD] bg-white px-2.5 py-1 text-[11px]">
+            <span className="font-semibold text-[#5A555C]">Tỷ lệ Cấp {rollOdds.level}:</span>
+            <div className="ctrl-num flex flex-wrap items-center gap-2 font-bold text-[#191719]">
+              {rollOdds.odds.map((pct, i) => <span key={i}><span className="text-[#5A555C]">{i + 1}v:</span>{pct}%</span>)}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="px-3 py-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#5A555C]">CỬA HÀNG (OCR)</span>
+            <DataStatusBadge status={normalized.shop.status} compact />
+          </div>
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={onScanAugments} title="Quét và đính thông tin lên 3 thẻ Lõi giữa màn hình ngay" className="ctrl-btn ctrl-btn-primary min-h-[28px] px-2 py-0.5 text-[11px]">
+              <ScanSearch size={12} aria-hidden="true" />
+              <span>Quét 3 Lõi</span>
+            </button>
+            <button type="button" aria-expanded={shopExpanded} onClick={() => setShopExpanded((v) => !v)} className="ctrl-btn min-h-[28px] px-2 py-0.5 text-[11px]">
+              {shopExpanded ? "Thu gọn" : "Hiện Cửa hàng"}
+            </button>
+          </div>
+        </div>
+
+        {shopExpanded && (
+          <div className="mt-1.5 space-y-2">
+            <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-5">
+              {normalized.shop.items.length > 0 ? (
+                normalized.shop.items.map((slot) => (
+                  <ShopSlotCard key={slot.slot} slot={slot.slot} name={slot.championName} rawText={slot.rawText} iconUrl={slot.iconUrl} cost={slot.cost} traits={slot.traits} shouldBuy={slot.shouldBuy} highlightReason={slot.highlightReason} status={slot.status} />
+                ))
+              ) : (
+                <div className="col-span-full rounded-[4px] border border-dashed border-[#C5BFC4] bg-[#EFEEEC]/70 px-2.5 py-1.5 text-center text-[11px] text-[#5A555C]">
+                  {normalized.shop.detail}
+                </div>
+              )}
             </div>
 
-            {!hidden.includes("shop") && (
-              <div className="grid grid-cols-5 gap-1">
-                {state.shop.map((slot) => {
-                  const label = slot.matchedChampion || slot.rawText || "--";
-                  const champ = slot.matchedApiName ? championByApi.get(slot.matchedApiName.toLowerCase()) : undefined;
-                  return (
-                    <div
-                      key={slot.slot}
-                      title={slot.highlightReason ?? label}
-                      className={`flex flex-col items-center gap-0.5 rounded-md border px-1 py-1 text-center ${
-                        slot.shouldBuy
-                          ? "border-amber-300 bg-amber-500/20 text-amber-100 shadow-[0_0_12px_rgba(200,155,60,0.35)]"
-                          : `bg-slate-950/75 ${costBorderClass(slot.cost)}`
-                      }`}
-                    >
-                      {slot.matchedChampion ? (
-                        <AssetIcon src={slot.iconUrl || champ?.iconUrl} name={label} cost={slot.cost} size="sm" />
-                      ) : (
-                        <span className="flex h-5 w-5 items-center justify-center rounded border border-slate-800 bg-slate-900 text-[9px] text-slate-500">-</span>
-                      )}
-                      <span className="w-full truncate text-[10px] font-bold">{label}</span>
-                      <span className="text-[9px] font-semibold opacity-90">{slot.shouldBuy ? "MUA" : slot.cost ? `${slot.cost}v` : "-"}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {!hidden.includes("augments") && state.augments.length > 0 && (
-              <div className="mt-2 border-t border-slate-800/80 pt-1.5">
-                <div className="mb-1 flex items-center justify-between text-[10px] font-bold text-cyan-300">
-                  <span>3 LÕI ĐANG HIỆN TRÊN MÀN HÌNH</span>
-                  <span className="text-[9px] text-amber-200/80">Đã neo lên Spatial HUD</span>
+            {normalized.augments.items.length > 0 && (
+              <div className="border-t border-[#DEDADD] pt-1.5">
+                <div className="mb-1 flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-bold uppercase tracking-[0.04em] text-[#191719]">3 Lõi công nghệ đang chọn</span>
+                  <span className="font-medium text-[#5A555C]">Đã neo lên Spatial HUD</span>
                 </div>
-                <div className="grid grid-cols-3 gap-1">
-                  {state.augments.map((aug) => {
-                    const title = aug.matchedAugment || aug.rawText || "--";
+                <div className="grid grid-cols-1 gap-1.5 md:grid-cols-3">
+                  {normalized.augments.items.map((aug) => {
+                    const title = aug.name || aug.rawText || "--";
                     return (
-                      <div
-                        key={aug.slot}
-                        title={aug.description || title}
-                        className={`rounded-md border p-1.5 text-left ${
-                          aug.recommended
-                            ? "border-amber-300 bg-amber-500/20 ring-1 ring-amber-300/50"
-                            : "border-slate-800 bg-slate-950/80"
-                        }`}
-                      >
-                        <div className="flex items-center gap-1">
-                          <AssetIcon
-                            src={aug.iconUrl || augmentByName.get(title)?.iconUrl}
-                            name={title}
-                            size="xs"
-                            rounded="sm"
-                          />
-                          <span className="min-w-0 flex-1 truncate text-[10px] font-bold text-slate-100">
-                            {title}
-                          </span>
-                          {aug.tier && (
-                            <span
-                              className={`shrink-0 rounded border px-1 text-[9px] font-extrabold ${
-                                TIER_BADGE[aug.tier] ?? "border-slate-700 text-slate-300"
-                              }`}
-                            >
-                              {aug.tier}
-                            </span>
-                          )}
-                        </div>
-                        <div className="mt-0.5 truncate text-[9px] font-semibold text-amber-200/90">
-                          {aug.recommended ? "NÊN CHỌN" : aug.reason || aug.rarity || "-"}
-                        </div>
-                      </div>
+                      <AugmentCard key={aug.slot} name={aug.name} rawText={aug.rawText} iconUrl={aug.iconUrl || augmentByName.get(title)?.iconUrl} tier={aug.tier} rarity={aug.rarity} description={aug.description} recommended={aug.recommended} reason={aug.reason} status={aug.status} />
                     );
                   })}
                 </div>
               </div>
             )}
           </div>
-        </>
-      )}
-    </>
-  );
-}
-
-function StatPill({ label, value, accent }: { label: string; value: string; accent: string }) {
-  return (
-    <div className="hex-card rounded-md px-1.5 py-1">
-      <div className="text-[9px] font-bold tracking-wider text-slate-400">{label}</div>
-      <div className={`text-xs font-extrabold ${accent}`}>{value}</div>
-    </div>
+        )}
+      </div>
+    </section>
   );
 }

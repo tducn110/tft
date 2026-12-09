@@ -10,6 +10,73 @@ pub enum DataSourceMode {
     Mock,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayerIdentitySource {
+    LiveClientApi,
+    LcuLockfile,
+    RiotApi,
+    PinnedDefault,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerIdentity {
+    pub riot_id: String,
+    pub game_name: String,
+    pub tag_line: String,
+    pub region: String,
+    pub source: PlayerIdentitySource,
+    pub puuid: Option<String>,
+    pub tier: Option<String>,
+    pub rank: Option<String>,
+    pub league_points: Option<u32>,
+    pub wins: Option<u32>,
+    pub losses: Option<u32>,
+    pub in_active_game: Option<bool>,
+    pub active_game_id: Option<u64>,
+    pub api_key_configured: bool,
+    pub status_message: Option<String>,
+}
+
+impl PlayerIdentity {
+    pub fn pinned_default() -> Self {
+        Self {
+            riot_id: "tducn#2111".to_string(),
+            game_name: "tducn".to_string(),
+            tag_line: "2111".to_string(),
+            region: "vn2".to_string(),
+            source: PlayerIdentitySource::PinnedDefault,
+            puuid: None,
+            tier: None,
+            rank: None,
+            league_points: None,
+            wins: None,
+            losses: None,
+            in_active_game: None,
+            active_game_id: None,
+            api_key_configured: false,
+            status_message: None,
+        }
+    }
+}
+
+impl Default for PlayerIdentity {
+    fn default() -> Self {
+        Self::pinned_default()
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct LobbyPlayer {
+    pub riot_id: String,
+    pub is_self: bool,
+    pub is_dead: bool,
+    pub level: Option<u8>,
+    pub source: String,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct RoundInfo {
     pub stage: u8,
@@ -146,6 +213,10 @@ pub struct LiveGameState {
     #[serde(default)]
     pub board: BoardState,
     pub ocr_latency_ms: u64,
+    #[serde(default)]
+    pub player: PlayerIdentity,
+    #[serde(default)]
+    pub lobby_players: Vec<LobbyPlayer>,
 }
 
 impl LiveGameState {
@@ -160,6 +231,8 @@ impl LiveGameState {
                 matched_api_name: None, icon_url: String::new(), cost: None, should_buy: false, highlight_reason: None,
             }).collect(),
             augments: Vec::new(), board: BoardState::default(), ocr_latency_ms: 0,
+            player: PlayerIdentity::pinned_default(),
+            lobby_players: Vec::new(),
         }
     }
 }
@@ -286,7 +359,7 @@ pub fn default_trait_panel() -> NormalizedRect {
 }
 
 pub fn default_inspect_panel() -> NormalizedRect {
-    NormalizedRect::new(1624.0 / 1920.0, 192.0 / 1080.0, 272.0 / 1920.0, 48.0 / 1080.0)
+    NormalizedRect::new(1680.0 / 1920.0, 188.0 / 1080.0, 224.0 / 1920.0, 596.0 / 1080.0)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

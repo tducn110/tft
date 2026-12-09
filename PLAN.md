@@ -78,7 +78,7 @@ Kế hoạch này nâng cấp dự án từ một hộp panel tĩnh `380x480` �
 
 ---
 
-## 4. Schedule (4 milestones)
+## 4. Schedule (4 milestones + 1 proposed feature)
 
 ### Milestone 1: Spatial In-Game HUD Architecture (2-Window Tauri + Neo tọa độ Lõi & Shop)
 **Build**
@@ -128,6 +128,31 @@ Kế hoạch này nâng cấp dự án từ một hộp panel tĩnh `380x480` �
 
 ---
 
+### Feature 1: Full-window Comp Browser theo ảnh tham chiếu
+**Goal**: Đưa màn tra cứu đội hình thành một workspace desktop rộng, giúp người chơi lọc/chọn bài và xem đội hình, trang bị, tộc hệ, chỉ số của bài trong cùng màn hình. Ảnh người dùng gửi là nguồn chuẩn cho bố cục; dùng dữ liệu TFT và asset đang có trong dự án.
+
+**Decisions / boundary**
+- Mặc định tái cấu trúc tab Đội hình hiện có trong `DockApp`; giữ `SpatialHudApp` là cửa sổ HUD riêng cho trong trận.
+- Tái sử dụng `CatalogSummary`, `MetaComp`, `AssetIcon`, `catalogSelectors`, bài ghim, yêu thích, so sánh và team code hiện có; không thêm backend, dataset hay persistence mới.
+- Bố cục mục tiêu: điều hướng trái, danh sách bài có thể lọc, vùng chi tiết bài được chọn, cột thông tin ngữ cảnh bên phải; ở viewport hẹp thì chuyển thành các vùng xếp dọc thay vì ép ba cột.
+- User approved 2026-12-09: cửa sổ Dock chính mở rộng thành workspace này; `SpatialHudApp` vẫn là cửa sổ HUD riêng.
+
+**Build**
+- Tách/rework `src/features/comps/CompsTab.tsx` thành bố cục danh sách + chi tiết, dùng component nhỏ trong `src/features/comps/` khi ownership rõ; không viết lại advisor/data layer.
+- Cập nhật `src/windows/DockApp.tsx` và tab/navigation để đưa workspace vào luồng desktop mà không làm mất Bàn cờ, Ghép đồ, Tra cứu, Tinh chỉnh hoặc HUD.
+- Làm hoạt động các thao tác thuộc màn chính: tìm/lọc/xếp hạng bài, chọn bài để xem chi tiết, ghim/yêu thích, so sánh và sao chép team code/tóm tắt.
+
+**Measure**
+- Cập nhật `tests/ui.test.cjs` kiểm chứng danh sách, bộ lọc, lựa chọn bài, chi tiết và các thao tác hiện có.
+- Chạy `npm test` và `npm run build`; chụp/đối chiếu cửa sổ Tauri với ảnh tham chiếu ở viewport desktop 1440x900 và 1280x720.
+
+**Write**
+- Cập nhật `LAYOUT.md` và README nếu trách nhiệm component hoặc cách mở workspace thay đổi.
+
+**Exit criteria**: Màn tra cứu đội hình dùng được ở kích thước desktop, nội dung comp được chọn hiển thị cùng đội hình/đồ/tộc hệ, các thao tác tìm-lọc-ghim-so sánh-sao chép hoạt động; tab hiện có và HUD riêng vẫn dùng được; test/build pass và có đối chiếu Tauri ở hai viewport.
+
+---
+
 ### Milestone 4: Real Windows TFT VN Fixture Verification & Release Packaging
 **Build**
 - Bổ sung công cụ lưu frame chụp chẩn đoán ẩn danh (tùy chọn của người dùng trong tab Tinh chỉnh) để thu mẫu ảnh thực tế 1080p/1440p từ TFT Client Tiếng Việt cho 3 tình huống: vòng chọn 3 Lõi, Shop roll, và bàn cờ pha chuẩn bị.
@@ -158,3 +183,5 @@ Kế hoạch này nâng cấp dự án từ một hộp panel tĩnh `380x480` �
 ## 6. Deviations
 
 <!-- Dated, user-approved changes to this plan: `- YYYY-MM-DD: change, reason`. The sections above are never rewritten to record progress. -->
+
+- 2026-12-09: Thêm Feature 1 trước Milestone 4 theo yêu cầu ưu tiên UI comp browser; user duyệt workspace rộng trong Dock và giữ HUD thành cửa sổ riêng.

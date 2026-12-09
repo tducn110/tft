@@ -1,6 +1,6 @@
 use crate::types::{
     AugmentChoiceState, BoardState, DataSourceMode, InspectedUnit, LiveGameState, ObservedTrait,
-    OccupiedSlot, RoundInfo, ShopSlotState,
+    OccupiedSlot, PlayerIdentity, RoundInfo, ShopSlotState,
 };
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -183,6 +183,8 @@ fn scenario(
             positioning: None,
         },
         ocr_latency_ms: 0,
+        player: PlayerIdentity::pinned_default(),
+        lobby_players: Vec::new(),
     }
 }
 

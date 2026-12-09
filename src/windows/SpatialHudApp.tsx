@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { Check, Star } from "lucide-react";
 import AssetIcon, { TIER_BADGE } from "../components/ui/AssetIcon";
 import {
   adjustNormalizedRect,
   augmentOverlayStyle,
   boardHexOverlayStyle,
   defaultBoardHexRect,
+  defaultInspectPanelRect,
   rectToPercentStyle,
   shopOverlayStyle,
 } from "../coords";
@@ -17,66 +19,68 @@ import type {
   TargetHexMarker,
 } from "../types";
 
-function rarityFrame(rarity: string, recommended: boolean): string {
-  if (recommended) {
-    return "border-amber-300/95 bg-[#080c15]/95 shadow-[0_8px_28px_rgba(200,155,60,0.45)] ring-1 ring-amber-300/65";
-  }
-  if (rarity === "Kim Cương") {
-    return "border-fuchsia-300/80 bg-[#080c15]/93 shadow-[0_6px_20px_rgba(217,70,239,0.28)]";
-  }
-  if (rarity === "Vàng") {
-    return "border-amber-500/70 bg-[#080c15]/93";
-  }
-  return "border-slate-500/75 bg-[#080c15]/93";
-}
-
 function isTauriRuntime(): boolean {
   return typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 }
 
 export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | null }) {
   if (!snapshot) {
-    return <div className="pointer-events-none h-screen w-screen overflow-hidden" />;
+    return <div className="spatial-hud-root pointer-events-none h-screen w-screen overflow-hidden" />;
   }
 
   const { state, calibration, debugBoxes, pinnedComp, boardGuide = true } = snapshot;
   const activeBuys = state.shop.filter((s) => s.shouldBuy);
   const positioning = state.board?.positioning;
-  const showGhostHexes =
-    Boolean(boardGuide && pinnedComp && positioning && state.augments.length === 0);
+  const showGhostHexes = Boolean(
+    boardGuide && pinnedComp && positioning && state.augments.length === 0,
+  );
 
   return (
     <div
       aria-label="TFT Spatial HUD"
-      className="pointer-events-none relative h-screen w-screen overflow-hidden select-none"
+      className="spatial-hud-root pointer-events-none relative h-screen w-screen overflow-hidden select-none"
     >
       {/* Ghost Hex Board Positioning Markers (hidden while 3-Augment modal is open) */}
       {showGhostHexes &&
         positioning?.markers.map((marker: TargetHexMarker) => {
           const pos = boardHexOverlayStyle(marker.boardIndex, calibration);
+          const markerStyle = marker.occupied
+            ? "border-[#477B5C] bg-[#EDF5F0]/95 text-[#2C563D]"
+            : marker.isCarry
+              ? "spatial-hud-card-priority text-[#191719]"
+              : "spatial-hud-card text-[#191719]";
+
           return (
             <div
               key={`hex-${marker.boardIndex}`}
               data-spatial-hex={marker.boardIndex}
               style={pos}
-              className={`absolute -translate-x-1/2 flex items-center gap-1 rounded-full border px-1.5 py-0.5 backdrop-blur-sm ${
-                marker.occupied
-                  ? "border-emerald-400/75 bg-emerald-950/75 text-emerald-200 opacity-75"
-                  : marker.isCarry
-                    ? "border-amber-300 bg-[#080c15]/92 text-amber-100 shadow-[0_0_14px_rgba(200,155,60,0.45)]"
-                    : "border-cyan-400/75 bg-[#080c15]/88 text-cyan-100"
-              }`}
+              className={`absolute -translate-x-1/2 flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 ${markerStyle}`}
             >
               <AssetIcon
                 src={marker.iconUrl}
                 name={marker.name}
                 cost={marker.cost}
                 size="xs"
-                rounded="full"
+                rounded="sm"
               />
-              <span className="max-w-16 truncate text-[10px] font-bold">
-                {marker.occupied ? "OK" : marker.name}
-              </span>
+              {marker.occupied ? (
+                <span className="inline-flex items-center gap-0.5 text-[11px] font-bold">
+                  <Check size={11} aria-hidden="true" />
+                  <span>OK</span>
+                </span>
+              ) : (
+                <>
+                  {marker.isCarry && (
+                    <span className="rounded-[2px] bg-[#B82035] px-1 py-0.25 text-[11px] font-bold leading-none text-white">
+                      C
+                    </span>
+                  )}
+                  <span className="max-w-[80px] truncate text-[11px] font-bold">
+                    {marker.name}
+                  </span>
+                </>
+              )}
             </div>
           );
         })}
@@ -92,12 +96,11 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
             key={`aug-${aug.slot}`}
             data-spatial-augment={aug.slot}
             style={pos}
-            className={`absolute rounded-lg border px-3 py-2 text-left backdrop-blur-md ${rarityFrame(
-              aug.rarity,
-              aug.recommended,
-            )}`}
+            className={`absolute px-3 py-2 text-left ${
+              aug.recommended ? "spatial-hud-card-priority" : "spatial-hud-card"
+            }`}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
                 <AssetIcon
                   src={aug.iconUrl}
@@ -109,68 +112,73 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
                   <div className="flex items-center gap-1.5">
                     {aug.tier && (
                       <span
-                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-extrabold ${
-                          TIER_BADGE[aug.tier] ?? "border-slate-500 text-slate-200"
+                        className={`shrink-0 rounded-[2px] border px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                          TIER_BADGE[aug.tier] ?? "border-[#C5BFC4] bg-[#EFEEEC] text-[#29262A]"
                         }`}
                       >
                         {aug.tier}
                       </span>
                     )}
-                    <span className="truncate text-[12px] font-bold text-amber-50">
+                    <span className="truncate text-[12px] font-bold text-[#191719]">
                       {title}
                     </span>
                   </div>
-                  <div className="truncate text-[10px] font-semibold text-cyan-300">
+                  <div className="mt-0.5 truncate text-[11px] font-medium text-[#5A555C]">
                     {aug.reason || (aug.rarity ? `Bậc ${aug.rarity}` : "Đã nhận diện")}
                   </div>
                 </div>
               </div>
               {aug.recommended && (
-                <span className="shrink-0 rounded border border-amber-300/70 bg-amber-400/25 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wider text-amber-100">
-                  NÊN CHỌN
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-[2px] bg-[#B82035] px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-white">
+                  <Star size={11} aria-hidden="true" />
+                  <span>NÊN CHỌN</span>
                 </span>
               )}
             </div>
 
             {aug.description && (
-              <p className="mt-1.5 line-clamp-2 border-t border-slate-700/70 pt-1 text-[11px] leading-snug text-slate-200">
+              <p className="mt-1.5 line-clamp-2 border-t border-[#DEDADD] pt-1.5 text-[11px] leading-snug text-[#29262A]">
                 {aug.description.replace(/\n+/g, " · ")}
               </p>
             )}
             {pinnedComp && (
-              <div className="mt-1 truncate text-[10px] text-amber-200/80">
-                Bài ghim: {pinnedComp.title}
+              <div className="mt-1 truncate text-[11px] font-semibold text-[#5A555C]">
+                Bài ghim: <span className="text-[#191719]">{pinnedComp.title}</span>
               </div>
             )}
           </div>
         );
       })}
 
-      {/* 5 In-Game Shop Buy Highlights — anchored above shop portrait cards */}
+      {/* 5 In-Game Shop Buy Highlights — anchored strictly above shop portrait cards */}
       {activeBuys.map((slot: ShopSlotState) => {
         const slotRect = calibration.shopSlots[slot.slot];
         if (!slotRect) return null;
         const pos = shopOverlayStyle(slotRect, calibration);
-        const isCore = slot.highlightReason?.includes("chủ lực");
+        const isCore = Boolean(slot.highlightReason?.includes("chủ lực"));
         const champName = slot.matchedChampion || slot.rawText || "--";
         return (
           <div
             key={`shop-${slot.slot}`}
             data-spatial-shop={slot.slot}
             style={pos}
-            className={`absolute flex items-center gap-1.5 rounded-lg border px-2 py-1 text-left backdrop-blur-md ${
-              isCore
-                ? "border-amber-300 bg-[#080c15]/95 text-amber-100 shadow-[0_6px_20px_rgba(200,155,60,0.5)]"
-                : "border-cyan-300 bg-[#080c15]/93 text-cyan-100 shadow-[0_6px_16px_rgba(10,200,185,0.4)]"
+            className={`absolute flex items-center gap-1.5 px-2 py-1 text-left ${
+              isCore ? "spatial-hud-card-priority" : "spatial-hud-card"
             }`}
           >
             <AssetIcon src={slot.iconUrl} name={champName} cost={slot.cost} size="sm" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1 text-[11px] font-extrabold">
-                <span className="text-amber-300">MUA</span>
-                <span className="truncate">{champName}</span>
+              <div className="flex items-center gap-1 text-[11px] font-bold">
+                <span
+                  className={`shrink-0 rounded-[2px] px-1 py-0.25 text-[11px] font-bold leading-none text-white ${
+                    isCore ? "bg-[#B82035]" : "bg-[#191719]"
+                  }`}
+                >
+                  MUA
+                </span>
+                <span className="truncate text-[#191719]">{champName}</span>
               </div>
-              <div className="truncate text-[9px] text-slate-300">
+              <div className="truncate text-[11px] text-[#5A555C]">
                 {slot.highlightReason ?? "Khớp bài đang ghim"}
               </div>
             </div>
@@ -182,29 +190,26 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
       {debugBoxes && (
         <div data-spatial-debug="true" className="absolute inset-0">
           {[
-            { r: calibration.stage, label: "VÒNG", color: "outline-sky-400 text-sky-300" },
-            { r: calibration.gold, label: "VÀNG", color: "outline-amber-400 text-amber-300" },
-            { r: calibration.level, label: "CẤP", color: "outline-indigo-400 text-indigo-300" },
+            { r: calibration.stage, label: "VÒNG", color: "outline-[#52779B]" },
+            { r: calibration.gold, label: "VÀNG", color: "outline-[#B27B28]" },
+            { r: calibration.level, label: "CẤP", color: "outline-[#191719]" },
             ...(calibration.traitPanel
-              ? [{ r: calibration.traitPanel, label: "TỘC/HỆ", color: "outline-cyan-400 text-cyan-300" }]
-              : []),
-            ...(calibration.inspectPanel
-              ? [{ r: calibration.inspectPanel, label: "SOI TƯỚNG", color: "outline-rose-400 text-rose-300" }]
+              ? [{ r: calibration.traitPanel, label: "TỘC/HỆ", color: "outline-[#477B5C]" }]
               : []),
             ...calibration.augmentSlots.map((r, i) => ({
               r,
               label: `LÕI ${i + 1}`,
-              color: "outline-fuchsia-400 text-fuchsia-300",
+              color: "outline-[#B82035]",
             })),
             ...calibration.shopSlots.map((r, i) => ({
               r,
               label: `SHOP ${i + 1}`,
-              color: "outline-emerald-400 text-emerald-300",
+              color: "outline-[#477B5C]",
             })),
             ...Array.from({ length: 28 }, (_, i) => ({
               r: calibration.boardHexes?.[i] ?? defaultBoardHexRect(i),
               label: `H${i + 1}`,
-              color: "outline-amber-400/55 text-amber-200/80",
+              color: "outline-[#B27B28]/80",
             })),
           ].map((box, idx) => {
             const adj = adjustNormalizedRect(box.r, calibration);
@@ -212,14 +217,36 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
               <div
                 key={`dbg-${idx}`}
                 style={rectToPercentStyle(adj)}
-                className={`absolute bg-transparent outline-1 outline-offset-1 ${box.color}`}
+                className={`absolute bg-transparent outline-2 outline-offset-1 ${box.color}`}
               >
-                <span className="absolute -top-3.5 left-0 rounded bg-slate-950/90 px-1 text-[8px] font-bold">
+                <span className="spatial-hud-chip absolute -top-4 left-0 px-1 text-[9px] font-bold leading-tight">
                   {box.label}
                 </span>
               </div>
             );
           })}
+          {/* Tall right-side 8-player lobby inspect column */}
+          <div
+            data-spatial-inspect="8-players"
+            style={rectToPercentStyle(
+              adjustNormalizedRect(calibration.inspectPanel ?? defaultInspectPanelRect(), calibration),
+            )}
+            className="absolute bg-transparent outline-2 outline-offset-1 outline-[#B82035]"
+          >
+            <span className="spatial-hud-chip absolute -top-4 left-0 border-[#B82035] bg-[#B82035] px-1 text-[9px] font-bold leading-tight text-white">
+              SOI 8 NHÀ
+            </span>
+            <div className="grid h-full w-full grid-rows-8 divide-y divide-[#B82035]/70">
+              {Array.from({ length: 8 }, (_, idx) => (
+                <span
+                  key={idx}
+                  className="ctrl-num flex items-center pl-1 text-[10px] font-bold leading-none text-white drop-shadow-[0_1px_2px_rgba(25,23,25,0.95)]"
+                >
+                  P{idx + 1}
+                </span>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
@@ -244,7 +271,7 @@ export default function SpatialHudApp() {
         });
         if (disposed) unlisten();
       } catch {
-        // Spatial HUD stays silent on IPC startup race.
+        // Spatial HUD is non-interactive; DockApp surfaces IPC startup errors.
       }
     })();
 

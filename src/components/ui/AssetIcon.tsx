@@ -1,24 +1,32 @@
 export function costBorderClass(cost?: number | null): string {
-  if (!cost || cost <= 1) return "border-slate-500/75 text-slate-200";
-  if (cost === 2) return "border-emerald-400/80 text-emerald-200";
-  if (cost === 3) return "border-sky-400/85 text-sky-200";
-  if (cost === 4) return "border-fuchsia-400/85 text-fuchsia-200";
-  return "border-amber-300/90 text-amber-200";
+  if (!cost || cost <= 1) return "border-[#8C878E] text-[#29262A]";
+  if (cost === 2) return "border-[#477B5C] text-[#2C563D]";
+  if (cost === 3) return "border-[#52779B] text-[#32506D]";
+  if (cost === 4) return "border-[#7E4D8B] text-[#5B3166]";
+  return "border-[#B27B28] text-[#7D5415]";
 }
 
 export function costTileClass(cost?: number | null): string {
-  if (!cost || cost <= 1) return "border-slate-500/70 bg-slate-800/90 text-slate-100";
-  if (cost === 2) return "border-emerald-400/80 bg-emerald-950/75 text-emerald-100";
-  if (cost === 3) return "border-sky-400/80 bg-sky-950/75 text-sky-100";
-  if (cost === 4) return "border-fuchsia-400/85 bg-fuchsia-950/75 text-fuchsia-100";
-  return "border-amber-300/90 bg-amber-950/75 text-amber-100";
+  if (!cost || cost <= 1) return "border-[#8C878E] bg-[#EFEEEC] text-[#191719]";
+  if (cost === 2) return "border-[#477B5C] bg-[#EDF5F0] text-[#2C563D]";
+  if (cost === 3) return "border-[#52779B] bg-[#EDF3F8] text-[#32506D]";
+  if (cost === 4) return "border-[#7E4D8B] bg-[#F5EEF7] text-[#5B3166]";
+  return "border-[#B27B28] bg-[#FAF3E6] text-[#7D5415]";
+}
+
+export function costBarClass(cost?: number | null): string {
+  if (!cost || cost <= 1) return "bg-[#8C878E]";
+  if (cost === 2) return "bg-[#477B5C]";
+  if (cost === 3) return "bg-[#52779B]";
+  if (cost === 4) return "bg-[#7E4D8B]";
+  return "bg-[#B27B28]";
 }
 
 export const TIER_BADGE: Record<string, string> = {
-  S: "border-amber-300/75 bg-amber-500/25 text-amber-200",
-  A: "border-cyan-300/70 bg-cyan-500/20 text-cyan-100",
-  B: "border-emerald-400/65 bg-emerald-500/20 text-emerald-200",
-  C: "border-slate-500/60 bg-slate-700/45 text-slate-200",
+  S: "border-[#B82035] bg-[#B82035] text-white",
+  A: "border-[#191719] bg-[#191719] text-white",
+  B: "border-[#477B5C] bg-[#EDF5F0] text-[#2C563D]",
+  C: "border-[#C5BFC4] bg-[#EFEEEC] text-[#29262A]",
 };
 
 const SIZE_MAP = {
@@ -39,8 +47,8 @@ function monogram(name: string): string {
 }
 
 /**
- * Hook-free Hextech icon tile: renders the real DataDragon asset on top of a
- * cost-colored monogram frame so offline/CDN errors degrade cleanly without
+ * Hook-free CONTROL asset icon tile: renders DataDragon artwork on top of a
+ * cost-framed monogram fallback so offline/CDN failures degrade cleanly without
  * changing React hook counts.
  */
 export default function AssetIcon({
@@ -48,7 +56,7 @@ export default function AssetIcon({
   name,
   cost,
   size = "md",
-  rounded = "md",
+  rounded = "sm",
   className = "",
 }: {
   src?: string | null;
@@ -59,7 +67,7 @@ export default function AssetIcon({
   className?: string;
 }) {
   const radius =
-    rounded === "full" ? "rounded-full" : rounded === "sm" ? "rounded" : "rounded-md";
+    rounded === "full" ? "rounded-full" : rounded === "md" ? "rounded-[6px]" : "rounded-[4px]";
   return (
     <span
       title={name}
@@ -67,7 +75,7 @@ export default function AssetIcon({
         SIZE_MAP[size]
       } ${costTileClass(cost)} ${className}`}
     >
-      <span aria-hidden="true" className="leading-none opacity-90">
+      <span aria-hidden="true" className="leading-none">
         {monogram(name)}
       </span>
       {src && (

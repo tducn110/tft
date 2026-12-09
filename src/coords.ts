@@ -78,6 +78,15 @@ export function shopOverlayStyle(
   };
 }
 
+export function defaultInspectPanelRect(): NormalizedRect {
+  return {
+    x: 1680 / 1920,
+    y: 188 / 1080,
+    w: 224 / 1920,
+    h: 596 / 1080,
+  };
+}
+
 export function defaultBoardHexRect(index: number): NormalizedRect {
   const row = Math.floor(index / 7);
   const col = index % 7;

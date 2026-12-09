@@ -74,6 +74,56 @@ export interface BoardState {
   positioning: BoardPositioningAdvice | null;
 }
 
+export type PlayerIdentitySource =
+  | "live_client_api"
+  | "lcu_lockfile"
+  | "riot_api"
+  | "pinned_default";
+
+export interface PlayerIdentity {
+  riotId: string;
+  gameName: string;
+  tagLine: string;
+  region: string;
+  source: PlayerIdentitySource;
+  puuid?: string | null;
+  tier?: string | null;
+  rank?: string | null;
+  leaguePoints?: number | null;
+  wins?: number | null;
+  losses?: number | null;
+  inActiveGame?: boolean | null;
+  activeGameId?: number | null;
+  apiKeyConfigured: boolean;
+  statusMessage?: string | null;
+}
+
+export interface LobbyPlayer {
+  riotId: string;
+  isSelf: boolean;
+  isDead: boolean;
+  level?: number | null;
+  source: string;
+}
+
+export const DEFAULT_PLAYER_IDENTITY: PlayerIdentity = {
+  riotId: "tducn#2111",
+  gameName: "tducn",
+  tagLine: "2111",
+  region: "vn2",
+  source: "pinned_default",
+  puuid: null,
+  tier: null,
+  rank: null,
+  leaguePoints: null,
+  wins: null,
+  losses: null,
+  inActiveGame: null,
+  activeGameId: null,
+  apiKeyConfigured: false,
+  statusMessage: null,
+};
+
 export interface LiveGameState {
   source: DataSourceMode;
   connected: boolean;
@@ -90,6 +140,8 @@ export interface LiveGameState {
   augments: AugmentChoiceState[];
   board?: BoardState;
   ocrLatencyMs: number;
+  player?: PlayerIdentity;
+  lobbyPlayers?: LobbyPlayer[];
 }
 
 export type EconomyAction = "save" | "level_up" | "roll" | "stabilize";
@@ -265,4 +317,64 @@ export interface OcrDiagnostic {
   shopTexts: string[];
   augmentTexts: string[];
   message: string;
+}
+
+export interface MatchUnitRecord {
+  characterId: string;
+  tier: number;
+  rarity: number;
+  itemNames: string[];
+}
+
+export interface MatchTraitRecord {
+  name: string;
+  numUnits: number;
+  style: number;
+  tierCurrent: number;
+  tierTotal: number;
+}
+
+export interface MatchParticipantRecord {
+  puuid: string;
+  riotId: string;
+  placement: number;
+  level: number;
+  goldLeft: number;
+  lastRound: number;
+  timeEliminated: number;
+  totalDamageToPlayers: number;
+  playersEliminated: number;
+  win: boolean;
+  augments: string[];
+  traits: MatchTraitRecord[];
+  units: MatchUnitRecord[];
+}
+
+export interface MatchRecord {
+  matchId: string;
+  gameDatetime: number;
+  gameLengthSecs: number;
+  queueId: number;
+  tftSetNumber: number;
+  tftGameType: string;
+  participants: MatchParticipantRecord[];
+}
+
+export interface MatchHistoryPayload {
+  riotId: string;
+  region: string;
+  puuid: string | null;
+  matches: MatchRecord[];
+  lastSyncedMs: number | null;
+  statusMessage: string | null;
+}
+
+export interface LobbyScoutBoard {
+  playerId: string;
+  riotId: string;
+  units: string[];
+  traits: string[];
+  lastUpdatedRound: string | null;
+  contested?: boolean;
+  note?: string;
 }

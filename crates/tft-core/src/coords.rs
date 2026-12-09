@@ -129,12 +129,22 @@ mod tests {
             cal.augment_slots[0],
             cal.augment_slots[1],
             cal.augment_slots[2],
+            cal.trait_panel,
+            cal.inspect_panel,
         ];
         for r in rects {
             let (x, y, w, h) = r.to_pixel_rect(1920, 1080).expect("valid 1080p rect");
             assert!(x + w <= 1920);
             assert!(y + h <= 1080);
             assert!(w > 20 && h >= 20);
+        }
+        // Right-side 8-player inspect column must stay clear of board, bench, and shop crops.
+        let (ix, iy, iw, ih) = cal.inspect_panel.to_pixel_rect(1920, 1080).unwrap();
+        assert_eq!((ix, iy, iw, ih), (1680, 188, 224, 596));
+        for other in cal.board_hexes.iter().chain(&cal.bench_slots).chain(&cal.shop_slots) {
+            let (ox, oy, ow, oh) = other.to_pixel_rect(1920, 1080).unwrap();
+            let overlaps = ix < ox + ow && ox < ix + iw && iy < oy + oh && oy < iy + ih;
+            assert!(!overlaps, "inspect_panel must not overlap {:?}", (ox, oy, ow, oh));
         }
     }
 

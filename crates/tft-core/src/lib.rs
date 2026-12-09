@@ -6,6 +6,7 @@ pub mod live_api;
 pub mod mock_reader;
 pub mod ocr;
 pub mod persistence;
+pub mod riot_api;
 pub mod types;
 
 pub use advisor::{
@@ -22,6 +23,12 @@ pub use live_api::{
 };
 pub use mock_reader::MockReader;
 pub use persistence::save_json_atomic;
+pub use riot_api::{
+    DEFAULT_PLATFORM, DEFAULT_RIOT_ID, LcuDetectedPlayer, LcuLockfile, MatchHistoryPayload,
+    MatchParticipantRecord, MatchRecord, MatchTraitRecord, MatchUnitRecord, RiotApiClient,
+    RiotApiSyncResult, detect_lcu_player, match_regional_host_for_platform, normalize_platform,
+    parse_match_v1_json, parse_riot_id, regional_host_for_platform,
+};
 pub use ocr::{
     HudOcrResult, TftOcrEngine, build_augment_slots, build_shop_slots, parse_stage_text,
     parse_uint_text,

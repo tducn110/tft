@@ -9,7 +9,7 @@ Phạm vi đã chốt là tool Windows cá nhân. Web, Android, tài khoản d�
 | Đội hình theo patch, ghim bài, đội hình đầu/cuối, vị trí, trang bị, Lõi và hướng dẫn theo vòng | Có theo dữ liệu bundle và Sync cùng set. Cần rà độ đầy đủ của bản dịch, các mốc giữa trận và cập nhật qua set mới. |
 | Lọc AD/AP, Fast 8/9, Reroll, tier và tìm đội hình | Có tier, Fast 8/9, Reroll và tìm kiếm. Thiếu bộ lọc AD/AP có nguồn phân loại rõ. |
 | Copy Team Code vào Team Planner | Có nút và kiểm tra mã theo dataset. Cần thử dán vào client TFT hiện tại. |
-| Tier list tướng, đồ và Lõi, tra kỹ năng, tộc/hệ, mở khóa | Có danh mục và một số nội dung trong bài ghim. Chưa có màn tra cứu đầy đủ và tier riêng cho từng nhóm. |
+| Tier list tướng, đồ và Lõi, tra kỹ năng, tộc/hệ, mở khóa | Có tab Tra cứu tướng, mốc tộc/hệ và lõi theo dữ liệu của bản vá. Tướng hiện giá, tộc/hệ và điều kiện mở khóa nếu có; lõi hiện tier theo nguồn. Chưa có tier riêng cho tướng/đồ hoặc mô tả kỹ năng đầy đủ. |
 | Gợi ý xoay bài theo đồ, Lõi và tướng đầu trận | Có luồng nhập tay từ tướng, đồ đã ghép và Lõi. Kết quả ghi rõ từng điểm khớp và cho ghim bài. Công thức từ mảnh đồ nằm trong tab Ghép đồ. |
 | Tự dựng và lưu bàn cờ | Có tab dựng bàn 7×4, đổi vị trí, chỉnh cấp sao và trang bị, lưu nhiều bàn theo set và xuất Team Code. Cần thử clipboard, lưu lại sau khi đóng app và nhập mã trên Windows. |
 | Overlay Windows, nội dung tham khảo trong trận và tùy chọn từng phần | Có kiến trúc 2 cửa sổ (Spatial HUD neo trực tiếp 3 Lõi, 5 ô Shop, Ghost Hex bàn cờ + thanh Hextech Dock/Drawer có icon DataDragon), Hybrid CV+OCR đọc 28 ô bàn cờ/9 ô hàng chờ/cột Tộc Hệ/khung Soi tướng, phím tắt và cài đặt ẩn/hiện lưu trên máy. Cần kiểm chứng tọa độ DPI thực tế, click-through và hành vi với Vanguard trên Windows. |

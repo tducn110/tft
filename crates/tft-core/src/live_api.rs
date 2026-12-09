@@ -1,6 +1,6 @@
-use crate::types::{RoundInfo, MAX_LEVEL};
+use crate::types::{LobbyPlayer, RoundInfo, MAX_LEVEL};
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 const LIVE_API_URLS: [&str; 2] = [
     "https://127.0.0.1:2999/liveclientdata/allgamedata",
@@ -16,6 +16,8 @@ pub struct LiveApiSnapshot {
     pub hp: Option<u8>,
     pub active_player_name: String,
     pub alive_players: usize,
+    #[serde(default)]
+    pub lobby_players: Vec<LobbyPlayer>,
 }
 
 pub enum LiveApiPoll {
@@ -116,6 +118,29 @@ pub fn game_time_to_stage_round(secs: f64) -> RoundInfo {
     round
 }
 
+fn non_empty_str(obj: &Map<String, Value>, key: &str) -> Option<String> {
+    obj.get(key)
+        .and_then(Value::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+}
+
+fn extract_player_name(obj: &Map<String, Value>) -> String {
+    if let Some(riot_id) = non_empty_str(obj, "riotId") {
+        return riot_id;
+    }
+    if let (Some(game), Some(tag)) = (
+        non_empty_str(obj, "riotIdGameName"),
+        non_empty_str(obj, "riotIdTagLine"),
+    ) {
+        return format!("{game}#{tag}");
+    }
+    non_empty_str(obj, "summonerName")
+        .or_else(|| non_empty_str(obj, "riotIdGameName"))
+        .unwrap_or_default()
+}
+
 /// Parse Riot Live Client Data `/liveclientdata/allgamedata` JSON payload.
 pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
     let active = raw
@@ -147,11 +172,7 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
 
     anyhow::ensure!(gold.is_some() || level.is_some() || hp.is_some(), "Live API contains no usable player data");
 
-    let active_player_name = active
-        .get("summonerName")
-        .and_then(|v| v.as_str())
-        .unwrap_or_default()
-        .to_string();
+    let active_player_name = extract_player_name(active);
 
     let game_time_secs = raw
         .get("gameData")
@@ -160,15 +181,35 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
         .filter(|t| t.is_finite() && *t >= 0.0)
         .ok_or_else(|| anyhow::anyhow!("missing or invalid gameTime"))?;
 
-    let alive_players = raw
-        .get("allPlayers")
-        .and_then(|a| a.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter(|p| !p.get("isDead").and_then(|d| d.as_bool()).unwrap_or(false))
-                .count()
-        })
-        .unwrap_or(0);
+    let mut alive_players = 0usize;
+    let mut lobby_players = Vec::new();
+    if let Some(arr) = raw.get("allPlayers").and_then(Value::as_array) {
+        for entry in arr {
+            let Some(obj) = entry.as_object() else { continue };
+            let is_dead = obj.get("isDead").and_then(Value::as_bool).unwrap_or(false);
+            if !is_dead {
+                alive_players += 1;
+            }
+            let riot_id = extract_player_name(obj);
+            if riot_id.is_empty() {
+                continue;
+            }
+            let player_level = obj
+                .get("level")
+                .and_then(Value::as_u64)
+                .filter(|v| (1..=u64::from(MAX_LEVEL)).contains(v))
+                .map(|v| v as u8);
+            let is_self = !active_player_name.is_empty()
+                && riot_id.eq_ignore_ascii_case(&active_player_name);
+            lobby_players.push(LobbyPlayer {
+                riot_id,
+                is_self,
+                is_dead,
+                level: player_level,
+                source: "live_api".to_string(),
+            });
+        }
+    }
 
     Ok(LiveApiSnapshot {
         game_time_secs,
@@ -178,6 +219,7 @@ pub fn parse_allgamedata_json(raw: &Value) -> anyhow::Result<LiveApiSnapshot> {
         hp,
         active_player_name,
         alive_players,
+        lobby_players,
     })
 }
 
@@ -224,5 +266,54 @@ mod tests {
         assert_eq!(snap.hp, Some(78));
         assert_eq!(snap.estimated_round, RoundInfo { stage: 3, round: 2 });
         assert_eq!(snap.alive_players, 2);
+        assert_eq!(snap.active_player_name, "ProPlayerVN");
+        assert_eq!(snap.lobby_players.len(), 3);
+    }
+
+    #[test]
+    fn parses_riot_id_variants_and_lobby_players() {
+        let sample = serde_json::json!({
+            "activePlayer": {
+                "riotId": "tducn#2111",
+                "summonerName": "OldName",
+                "currentGold": 32.0,
+                "level": 7,
+                "championStats": { "currentHealth": 64.0 }
+            },
+            "allPlayers": [
+                { "riotIdGameName": "TDUCN", "riotIdTagLine": "2111", "isDead": false, "level": 7 },
+                { "riotId": "RivalOne#VN2", "isDead": false, "level": 8 },
+                { "summonerName": "EliminatedGuy", "isDead": true, "level": 5 }
+            ],
+            "gameData": { "gameTime": 620.0, "gameMode": "TFT" }
+        });
+
+        let snap = parse_allgamedata_json(&sample).expect("parse riotId payload");
+        assert_eq!(snap.active_player_name, "tducn#2111");
+        assert_eq!(snap.alive_players, 2);
+        assert_eq!(snap.lobby_players.len(), 3);
+        assert_eq!(snap.lobby_players[0], LobbyPlayer {
+            riot_id: "TDUCN#2111".to_string(),
+            is_self: true,
+            is_dead: false,
+            level: Some(7),
+            source: "live_api".to_string(),
+        });
+        assert!(!snap.lobby_players[1].is_self);
+        assert_eq!(snap.lobby_players[1].riot_id, "RivalOne#VN2");
+        assert!(snap.lobby_players[2].is_dead);
+        assert_eq!(snap.lobby_players[2].riot_id, "EliminatedGuy");
+
+        // Verify riotIdGameName + riotIdTagLine fallback on activePlayer when riotId is absent
+        let split_sample = serde_json::json!({
+            "activePlayer": {
+                "riotIdGameName": "tducn",
+                "riotIdTagLine": "2111",
+                "level": 5
+            },
+            "gameData": { "gameTime": 200.0 }
+        });
+        let split_snap = parse_allgamedata_json(&split_sample).expect("parse split riotId");
+        assert_eq!(split_snap.active_player_name, "tducn#2111");
     }
 }

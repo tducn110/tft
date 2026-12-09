@@ -104,6 +104,8 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
         augments,
         board: Default::default(),
         ocr_latency_ms: ocr.latency_ms,
+        player: Default::default(),
+        lobby_players: Vec::new(),
     };
 
     let suggestions = suggest_comps(&state, &catalog, 3);
