@@ -1,9 +1,9 @@
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use tft_core::{
-    DEFAULT_PLATFORM, DEFAULT_RIOT_ID, LcuDetectedPlayer, LiveGameState, LobbyPlayer,
-    MatchHistoryPayload, PlayerIdentity, PlayerIdentitySource, RiotApiSyncResult,
-    normalize_platform, parse_riot_id, resolve_riot_proxy_url,
+    normalize_platform, parse_riot_id, resolve_riot_proxy_url, LcuDetectedPlayer, LiveGameState,
+    LobbyPlayer, MatchHistoryPayload, PlayerIdentity, PlayerIdentitySource, RiotApiSyncResult,
+    DEFAULT_PLATFORM, DEFAULT_RIOT_ID,
 };
 
 fn default_riot_id_string() -> String {

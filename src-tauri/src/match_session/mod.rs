@@ -8,7 +8,7 @@ use tft_core::{
 mod fusion;
 mod ocr_plan;
 
-pub use fusion::{ObservationInputs, resolve_self_hp};
+pub use fusion::{resolve_self_hp, ObservationInputs};
 pub use ocr_plan::plan_live_ocr_phase;
 
 pub fn now_epoch_ms() -> u64 {

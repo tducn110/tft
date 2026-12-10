@@ -1,5 +1,5 @@
 use crate::riot_state::data_dir;
-use crate::{AppState, publish_snapshot, win_overlay};
+use crate::{publish_snapshot, win_overlay, AppState};
 use std::sync::atomic::Ordering;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -18,7 +18,11 @@ pub fn log_window_error(context: &str, err: impl std::fmt::Display) {
     if std::fs::metadata(&path).is_ok_and(|m| m.len() > 256 * 1024) {
         let _ = std::fs::remove_file(&path);
     }
-    if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+    if let Ok(mut file) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+    {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map(|d| d.as_secs())
@@ -156,7 +160,11 @@ pub fn sync_spatial_hud(
     }
 }
 
-pub fn apply_click_through(app: &AppHandle, state: &AppState, enabled: bool) -> Result<bool, String> {
+pub fn apply_click_through(
+    app: &AppHandle,
+    state: &AppState,
+    enabled: bool,
+) -> Result<bool, String> {
     let window = app
         .get_webview_window("overlay")
         .ok_or_else(|| "Overlay window not found".to_string())?;
@@ -242,7 +250,10 @@ pub fn setup_tray_and_shortcuts(app: &AppHandle) -> anyhow::Result<()> {
         None::<&str>,
     )?;
     let quit = MenuItem::with_id(app, "quit", "Thoát", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&toggle_vis, &scan_augments, &toggle_lock, &reset_pos, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[&toggle_vis, &scan_augments, &toggle_lock, &reset_pos, &quit],
+    )?;
 
     let mut tray_builder = TrayIconBuilder::new()
         .menu(&menu)
