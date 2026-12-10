@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "TFT Overlay VN",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "identifier": "com.tftoverlay.vn",
   "build": {
     "beforeDevCommand": "npm run dev",
