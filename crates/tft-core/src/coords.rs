@@ -159,8 +159,8 @@ impl HudCalibration {
 }
 
 impl Default for HudCalibration {
-    /// Default normalized HUD regions derived from 1920x1080 TFT layout
-    /// (reference: `jfd02/TFT-OCR-BOT/screen_coords.py` + VN client labels).
+    /// Default normalized HUD regions for the 1920x1080 TFT Set 19 layout (VN client),
+    /// measured on real captures (see ROADMAP Maintenance: ROI Set 19).
     fn default() -> Self {
         const W: f32 = 1920.0;
         const H: f32 = 1080.0;
@@ -170,16 +170,18 @@ impl Default for HudCalibration {
             scale_x: 1.0,
             scale_y: 1.0,
             stage: NormalizedRect::new(742.0 / W, 8.0 / H, 150.0 / W, 32.0 / H),
-            gold: NormalizedRect::new(864.0 / W, 880.0 / H, 76.0 / W, 32.0 / H),
-            level: NormalizedRect::new(260.0 / W, 880.0 / H, 96.0 / W, 32.0 / H),
+            // Set 19 layout measured on real 1080p captures: gold pill sits right of centre, level/XP share the shop-bar header.
+            gold: NormalizedRect::new(1011.0 / W, 890.0 / H, 54.0 / W, 29.0 / H),
+            level: NormalizedRect::new(342.0 / W, 885.0 / H, 70.0 / W, 32.0 / H),
             xp: default_xp_rect(),
             round_timer: default_round_timer_rect(),
+            // Name row of each card: starts 4 px inside the card (pitch 202.5) and stops before the cost icon.
             shop_slots: [
-                NormalizedRect::new(482.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
-                NormalizedRect::new(683.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
-                NormalizedRect::new(886.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
-                NormalizedRect::new(1087.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
-                NormalizedRect::new(1287.0 / W, 1039.0 / H, 134.0 / W, 29.0 / H),
+                NormalizedRect::new(556.0 / W, 1039.0 / H, 146.0 / W, 29.0 / H),
+                NormalizedRect::new(758.5 / W, 1039.0 / H, 146.0 / W, 29.0 / H),
+                NormalizedRect::new(961.0 / W, 1039.0 / H, 146.0 / W, 29.0 / H),
+                NormalizedRect::new(1163.5 / W, 1039.0 / H, 146.0 / W, 29.0 / H),
+                NormalizedRect::new(1366.0 / W, 1039.0 / H, 146.0 / W, 29.0 / H),
             ],
             augment_slots: default_augment_slots(),
             board_hexes: default_board_hexes(),
@@ -245,7 +247,7 @@ mod tests {
         }
         // Right-side 8-player inspect column must stay clear of board, bench, and shop crops.
         let (ix, iy, iw, ih) = cal.inspect_panel.to_pixel_rect(1920, 1080).unwrap();
-        assert_eq!((ix, iy, iw, ih), (1680, 188, 224, 596));
+        assert_eq!((ix, iy, iw, ih), (1680, 165, 224, 645));
         for other in cal
             .board_hexes
             .iter()
@@ -338,12 +340,12 @@ mod tests {
             .to_pixel_rect_anchored(1024, 768, HudAnchor::Center)
             .unwrap();
         assert!(
-            x_lvl_43.abs_diff(14) <= 2 && y_lvl_43.abs_diff(626) <= 2 && w_lvl_43.abs_diff(68) <= 2
+            x_lvl_43.abs_diff(73) <= 2 && y_lvl_43.abs_diff(629) <= 2 && w_lvl_43.abs_diff(50) <= 2
         );
         let (x_s0_1610, _, w_s0_1610, _) = cal.shop_slots[0]
             .to_pixel_rect_anchored(1440, 900, HudAnchor::Center)
             .unwrap();
-        assert!(x_s0_1610.abs_diff(322) <= 2 && w_s0_1610.abs_diff(112) <= 2);
+        assert!(x_s0_1610.abs_diff(383) <= 2 && w_s0_1610.abs_diff(122) <= 2);
 
         // 21:9 (2560x1080, scale = 1.0): centered HUD keeps 1080p widths and shifts right by +320px; left/right stay pinned to edges.
         let (x_s0_219, y_s0_219, w_s0_219, h_s0_219) = cal.shop_slots[0]
@@ -351,13 +353,13 @@ mod tests {
             .unwrap();
         assert_eq!(
             (x_s0_219, y_s0_219, w_s0_219, h_s0_219),
-            (802, 1039, 134, 29)
+            (876, 1039, 146, 29)
         );
         let (x_tr_219, _, w_tr_219, _) = cal
             .trait_panel
             .to_pixel_rect_anchored(2560, 1080, HudAnchor::Left)
             .unwrap();
-        assert_eq!((x_tr_219, w_tr_219), (18, 184));
+        assert_eq!((x_tr_219, w_tr_219), (60, 200));
         let (x_ins_219, _, w_ins_219, _) = cal
             .inspect_panel
             .to_pixel_rect_anchored(2560, 1080, HudAnchor::Right)

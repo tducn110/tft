@@ -88,19 +88,19 @@ pub fn default_bench_slots() -> [NormalizedRect; 9] {
 
 pub fn default_trait_panel() -> NormalizedRect {
     NormalizedRect::new(
-        18.0 / 1920.0,
-        220.0 / 1080.0,
-        184.0 / 1920.0,
-        440.0 / 1080.0,
+        60.0 / 1920.0,
+        258.0 / 1080.0,
+        200.0 / 1920.0,
+        520.0 / 1080.0,
     )
 }
 
 pub fn default_inspect_panel() -> NormalizedRect {
     NormalizedRect::new(
         1680.0 / 1920.0,
-        188.0 / 1080.0,
+        165.0 / 1080.0,
         224.0 / 1920.0,
-        596.0 / 1080.0,
+        645.0 / 1080.0,
     )
 }
 
@@ -115,23 +115,22 @@ pub fn default_unit_inspect_panel() -> NormalizedRect {
 }
 
 pub fn default_xp_rect() -> NormalizedRect {
-    NormalizedRect::new(360.0 / 1920.0, 880.0 / 1080.0, 88.0 / 1920.0, 32.0 / 1080.0)
+    NormalizedRect::new(465.0 / 1920.0, 888.0 / 1080.0, 57.0 / 1920.0, 26.0 / 1080.0)
 }
 
 pub fn default_round_timer_rect() -> NormalizedRect {
     NormalizedRect::new(1136.0 / 1920.0, 8.0 / 1080.0, 62.0 / 1920.0, 32.0 / 1080.0)
 }
 
-// shortcut: 1080p item bench slots estimated for standard 16:9 TFT left shelf, calibrate on real VN screenshots in Milestone 4
+// Set 19: 10 item slots form one column on the far left edge (x 10..54), one per trait row (pitch ~53.9px); measured on 1080p captures.
 pub fn default_item_bench_slots() -> [NormalizedRect; 10] {
     const W: f32 = 1920.0;
     const H: f32 = 1080.0;
     let mut out = [NormalizedRect::new(0.0, 0.0, 0.02, 0.02); 10];
     let mut i = 0usize;
     while i < 10 {
-        let x = (314.0 - i as f32 * 5.5) / W;
-        let y = (548.0 + i as f32 * 26.0) / H;
-        out[i] = NormalizedRect::new(x, y, 36.0 / W, 24.0 / H);
+        let y = (262.0 + i as f32 * 53.9) / H;
+        out[i] = NormalizedRect::new(10.0 / W, y, 44.0 / W, 42.0 / H);
         i += 1;
     }
     out

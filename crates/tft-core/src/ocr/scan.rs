@@ -1,4 +1,9 @@
 use super::*;
+use std::sync::atomic::Ordering;
+
+// shortcut: only the two bottom-bar offsets seen on real frames (centred, and 102 px left); upgrade to
+// detecting the bar from a wide OCR strip when a third offset shows up. Tracked in ROADMAP.md.
+const BOTTOM_BAR_DX_PX: [i32; 2] = [0, -102];
 
 impl TftOcrEngine {
     /// Read Stage, Gold, Level, 5 Shop cards, and 3 Augment titles from a captured TFT window frame.
@@ -149,7 +154,31 @@ impl TftOcrEngine {
         self.scan_frame_resolved(frame, &layout, include_augments)
     }
 
+    /// Scans with the last known bottom-bar offset; if level/xp stay unreadable, retries the other
+    /// known offsets and remembers the one that reads. The bar sits at different x in different clients/frames.
     pub fn scan_with_request(
+        &self,
+        frame: &RgbaImage,
+        layout: &ResolvedLayout,
+        req: OcrScanRequest,
+    ) -> anyhow::Result<HudOcrResult> {
+        let known = self.bottom_dx_px.load(Ordering::Relaxed);
+        let first = self.scan_once(frame, &layout.with_bottom_dx_px(known), req)?;
+        let wants_bar = req.include_base && (req.include_level || req.include_xp);
+        if !wants_bar || first.level.is_some() || first.xp.is_some() {
+            return Ok(first);
+        }
+        for dx in BOTTOM_BAR_DX_PX.into_iter().filter(|&dx| dx != known) {
+            let alt = self.scan_once(frame, &layout.with_bottom_dx_px(dx), req)?;
+            if alt.level.is_some() || alt.xp.is_some() {
+                self.bottom_dx_px.store(dx, Ordering::Relaxed);
+                return Ok(alt);
+            }
+        }
+        Ok(first)
+    }
+
+    fn scan_once(
         &self,
         frame: &RgbaImage,
         layout: &ResolvedLayout,

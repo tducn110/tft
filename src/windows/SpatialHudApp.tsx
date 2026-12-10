@@ -273,7 +273,7 @@ export function SpatialHudCanvas({ snapshot }: { snapshot: OverlaySnapshot | nul
               r: resolvedLayout?.itemBenchSlots?.[i] ?? calibration.itemBenchSlots?.[i] ?? defaultItemBenchSlotRect(i),
               label: `ĐỒ ${i + 1}`,
               color: "outline-[#52779B]/85",
-              anchor: "center" as HudAnchor,
+              anchor: "left" as HudAnchor,
               pre: Boolean(resolvedLayout?.itemBenchSlots?.[i]),
             })),
           ].map((box, idx) => {

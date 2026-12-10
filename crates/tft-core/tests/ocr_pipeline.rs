@@ -4,7 +4,7 @@ use tft_core::{
     DataSourceMode, HudCalibration, LiveGameState, RoundInfo, TftCatalog, TftOcrEngine,
     advise_economy, annotate_augments, annotate_shop, build_augment_slots, build_board_state,
     build_shop_slots, detect_augment_modal_cv, evaluate_board_positioning, scan_board_and_bench_cv,
-    suggest_comps,
+    suggest_comps, scan_item_bench_slots_cv,
 };
 
 #[test]
@@ -203,4 +203,65 @@ fn end_to_end_vietnamese_hud_ocr_and_comp_advisor() {
     let pos = evaluate_board_positioning(&board, pinned, &catalog);
     assert_eq!(pos.matched_count, 3);
     assert_eq!(pos.target_count, 8);
+}
+
+/// Real Set 19 VN client frame (photo of a live match, rectified to 1080p). The synthetic mock above
+/// is drawn at the default ROIs, so only this frame can detect ROIs drifting off the real HUD text.
+#[test]
+fn default_rois_read_gold_level_xp_on_real_set19_frame() {
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/hud_vn_set19_1080p.png");
+    let frame = image::open(&path).expect("load real Set 19 fixture").to_rgba8();
+    let engine = TftOcrEngine::new().expect("init embedded PaddleOCR");
+    let ocr = engine
+        .scan_frame(&frame, &HudCalibration::default())
+        .expect("scan real fixture");
+
+    assert_eq!(ocr.round, Some(RoundInfo { stage: 2, round: 3 }));
+    assert_eq!(ocr.gold, Some(30));
+    assert_eq!(ocr.level, Some(4));
+    assert_eq!(ocr.xp, Some((0, 10)));
+
+    // Photo fixture: its warped name row sits a few px low, so only the first three cards read cleanly.
+    let catalog = TftCatalog::load_bundled().expect("catalog");
+    let shop = build_shop_slots(&ocr.shop_texts, &catalog);
+    let names: Vec<_> = shop.iter().take(3).map(|s| s.matched_champion.as_deref()).collect();
+    assert_eq!(names, [Some("Bard"), Some("Elise"), Some("Katarina")]);
+    assert!(ocr.shop_texts[3..].iter().all(|t| t.starts_with("Tar")));
+}
+
+/// Second real Set 19 frame (Lvl. 7, 6 items on the left column), not used to derive the ROIs.
+/// Source: official Set 19 reveal footage, upscaled 1200x675 -> 1920x1080 (blurry but HUD-accurate).
+#[test]
+fn default_rois_read_level7_frame_and_detect_six_items() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/hud_vn_set19_lvl7_items_1080p.png");
+    let frame = image::open(&path).expect("load fixture").to_rgba8();
+    let cal = HudCalibration::default();
+    let ocr = TftOcrEngine::new()
+        .expect("init embedded PaddleOCR")
+        .scan_frame(&frame, &cal)
+        .expect("scan fixture");
+    assert_eq!((ocr.gold, ocr.level, ocr.xp), (Some(99), Some(7), Some((17, 60))));
+
+    let layout = tft_core::ResolvedLayout::from_prior((1920, 1080), &cal).unwrap();
+    assert_eq!(scan_item_bench_slots_cv(&frame, &layout), vec![0, 1, 2, 3, 4, 5]);
+}
+
+/// Real Set 19 screenshot where the whole bottom bar sits ~102 px left of the other frames:
+/// the engine must find the offset itself and keep it for the next scan.
+#[test]
+fn bottom_bar_offset_is_detected_on_shifted_layout() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/hud_vn_set19_shifted_bar_1080p.png");
+    let frame = image::open(&path).expect("load fixture").to_rgba8();
+    let engine = TftOcrEngine::new().expect("init embedded PaddleOCR");
+    let cal = HudCalibration::default();
+    let first = engine.scan_frame(&frame, &cal).expect("scan");
+    assert_eq!((first.gold, first.level, first.xp), (Some(74), Some(8), Some((10, 68))));
+    assert_eq!(first.shop_texts[0], "LeBlanc");
+    assert_eq!(first.shop_texts[3], "Leona");
+    // Known offset is reused: a second scan of the same frame reads the same without retrying.
+    let again = engine.scan_frame(&frame, &cal).expect("rescan");
+    assert_eq!((again.gold, again.level, again.xp), (first.gold, first.level, first.xp));
 }

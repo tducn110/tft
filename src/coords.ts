@@ -119,9 +119,9 @@ export function shopOverlayStyle(
 export function defaultInspectPanelRect(): NormalizedRect {
   return {
     x: 1680 / 1920,
-    y: 188 / 1080,
+    y: 165 / 1080,
     w: 224 / 1920,
-    h: 596 / 1080,
+    h: 645 / 1080,
   };
 }
 
@@ -136,10 +136,10 @@ export function defaultUnitInspectPanelRect(): NormalizedRect {
 
 export function defaultItemBenchSlotRect(index: number): NormalizedRect {
   return {
-    x: (314 - index * 5.5) / 1920,
-    y: (548 + index * 26) / 1080,
-    w: 36 / 1920,
-    h: 24 / 1080,
+    x: 10 / 1920,
+    y: (262 + index * 53.9) / 1080,
+    w: 44 / 1920,
+    h: 42 / 1080,
   };
 }
 

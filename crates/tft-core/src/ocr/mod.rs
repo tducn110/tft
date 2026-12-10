@@ -12,6 +12,7 @@ use oar_ocr::oarocr::{OAROCR, OAROCRBuilder};
 use oar_ocr::processors::LimitType;
 use std::collections::HashMap;
 use std::sync::Mutex;
+use std::sync::atomic::AtomicI32;
 use std::time::Instant;
 
 mod cache;
@@ -99,6 +100,8 @@ pub struct TftOcrEngine {
     vram_profile: OcrVramProfile,
     cache: Mutex<HashMap<&'static str, (CropFingerprint, String)>>,
     cross_cache: Mutex<HashMap<&'static str, Vec<(CropFingerprint, String)>>>,
+    /// Last horizontal offset (px at 1080p) of the bottom HUD bar that produced a readable level/xp.
+    bottom_dx_px: AtomicI32,
 }
 
 impl TftOcrEngine {
@@ -147,6 +150,7 @@ impl TftOcrEngine {
             vram_profile,
             cache: Mutex::new(HashMap::new()),
             cross_cache: Mutex::new(HashMap::new()),
+            bottom_dx_px: AtomicI32::new(0),
         })
     }
 

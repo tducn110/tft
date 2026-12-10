@@ -55,7 +55,7 @@ impl ResolvedLayout {
         }
         let mut item_bench_slots = [cal.item_bench_slots[0]; 10];
         for (i, dst) in item_bench_slots.iter_mut().enumerate() {
-            *dst = project(cal.item_bench_slots[i], HudAnchor::Center)?;
+            *dst = project(cal.item_bench_slots[i], HudAnchor::Left)?; // item column is pinned to the left screen edge
         }
 
         Some(Self {
@@ -94,6 +94,18 @@ impl ResolvedLayout {
     ) -> Option<SubImage<&'a RgbaImage>> {
         let (x, y, w, h) = rect.to_pixel_rect(frame.width(), frame.height())?;
         Some(imageops::crop_imm(frame, x, y, w, h))
+    }
+
+    /// Copy with the bottom HUD bar (gold/level/xp + shop) moved by `px_1080` pixels at 1080p scale.
+    pub fn with_bottom_dx_px(&self, px_1080: i32) -> Self {
+        let mut out = self.clone();
+        if px_1080 != 0 {
+            let (w, h) = self.window_size;
+            let dx = px_1080 as f32 * (h as f32 / 1080.0) / w as f32;
+            out.shift_group(CalibrationGroup::Economy, dx, 0.0);
+            out.shift_group(CalibrationGroup::Shop, dx, 0.0);
+        }
+        out
     }
 
     pub(super) fn shift_group(&mut self, group: CalibrationGroup, dx: f32, dy: f32) {
