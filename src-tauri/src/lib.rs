@@ -1,6 +1,7 @@
 mod commands;
 mod diagnostics;
 mod frame_scan;
+mod gep_server;
 mod match_session;
 mod poll;
 mod riot_state;
@@ -27,11 +28,11 @@ use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, LogicalSize, Manager, State};
 use tft_core::{
     AugmentChoiceState, AugmentInfo, BoardIdentityContext, BoardOwner, BoardScanStatus, BoardState,
-    ChampionInfo, DEFAULT_RIOT_ID, DataSourceMode, FramePerformance, HudCalibration, ItemInfo,
-    LcuDetectedPlayer, LiveApiPoll, LiveGameState, MatchHistoryPayload, MetaComp, OcrScanRequest,
-    OverlaySnapshot, PlayerIdentity, PlayerIdentitySource, ResolvedLayout, RiotApiClient,
-    RiotApiSyncResult, RiotLiveApiClient, SceneKind, ShopSlotState, TftCatalog, TftOcrEngine,
-    TraitInfo, Tuning, VisualCalibrator, advise_economy, annotate_augments,
+    ChampionInfo, DEFAULT_RIOT_ID, DataSourceMode, FramePerformance, GepSnapshot, HudCalibration,
+    ItemInfo, LcuDetectedPlayer, LiveApiPoll, LiveGameState, MatchHistoryPayload, MetaComp,
+    OcrScanRequest, OverlaySnapshot, PlayerIdentity, PlayerIdentitySource, ResolvedLayout,
+    RiotApiClient, RiotApiSyncResult, RiotLiveApiClient, SceneKind, ShopSlotState, TftCatalog,
+    TftOcrEngine, TraitInfo, Tuning, VisualCalibrator, advise_economy, annotate_augments,
     annotate_shop_with_copies, build_augment_slots, build_board_state_with_identity,
     build_shop_slots, classify_scene, detect_augment_modal_cv_resolved, detect_lcu_player,
     evaluate_board_positioning, is_usable_game_frame, load_anchor_templates, normalize_platform,
@@ -91,6 +92,8 @@ pub struct AppState {
     pub(crate) capture_excluded: AtomicBool,
     pub(crate) force_augment_scan: AtomicBool,
     pub(crate) poll_wake: Arc<tokio::sync::Notify>,
+    /// Latest GEP snapshot pushed by the Overwolf bridge plugin (127.0.0.1 ingest).
+    pub(crate) gep: Arc<Mutex<GepSnapshot>>,
 }
 
 impl AppState {
@@ -147,6 +150,7 @@ impl AppState {
             capture_excluded: AtomicBool::new(false),
             force_augment_scan: AtomicBool::new(false),
             poll_wake: Arc::new(tokio::sync::Notify::new()),
+            gep: Arc::new(Mutex::new(GepSnapshot::new())),
         }
     }
 
@@ -319,6 +323,10 @@ pub fn run() {
             spawn_live_api_worker(Arc::clone(&app.state::<AppState>().latest_live_api));
             spawn_polling_loop(app.handle().clone());
             spawn_initial_riot_sync(app.handle().clone());
+            let gep_state = Arc::clone(&app.state::<AppState>().gep);
+            if let Err(err) = gep_server::spawn_gep_server(gep_state) {
+                window_manager::log_window_error("gep_server_bind", err);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {

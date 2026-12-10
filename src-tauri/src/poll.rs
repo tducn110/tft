@@ -48,6 +48,14 @@ impl AppState {
         };
         let live_api_ms = live_started.elapsed().as_millis() as u64;
 
+        // Fresh GEP snapshot from the Overwolf bridge outranks live API + OCR for
+        // shop/board/bench/augments/vitals/lobby until it goes stale (~5s).
+        let gep = {
+            let g = self.gep.lock().unwrap_or_else(|e| e.into_inner());
+            (g.is_fresh(now_ms, tft_core::GEP_SNAPSHOT_MAX_AGE_MS) && g.match_state != Some(false))
+                .then(|| g.clone())
+        };
+
         let cal = &self.calibration;
         let session_snap = self
             .match_session
@@ -69,9 +77,17 @@ impl AppState {
 
         let mut scan = FrameScan::default();
         let capture_excluded = self.capture_excluded.load(Ordering::Relaxed);
-        let live_gold = live_snap.as_ref().and_then(|s| s.gold);
-        let live_level = live_snap.as_ref().and_then(|s| s.level);
-        let live_hp = live_snap.as_ref().and_then(|s| s.hp);
+        // GEP vitals win over the Riot live API when the bridge snapshot is fresh.
+        let gep_me = gep.as_ref().map(|g| &g.me);
+        let live_gold = gep_me
+            .and_then(|m| m.gold)
+            .or_else(|| live_snap.as_ref().and_then(|s| s.gold));
+        let live_level = gep_me
+            .and_then(|m| m.level)
+            .or_else(|| live_snap.as_ref().and_then(|s| s.level));
+        let live_hp = gep_me
+            .and_then(|m| m.hp)
+            .or_else(|| live_snap.as_ref().and_then(|s| s.hp));
         let live_round = live_snap
             .as_ref()
             .map(|s| s.estimated_round)
@@ -135,7 +151,7 @@ impl AppState {
 
         let fusion_started = Instant::now();
         let live_connected = live_snap.is_some();
-        let connected = live_connected || ocr_active;
+        let connected = live_connected || ocr_active || gep.is_some();
         let game_time_secs = live_snap.as_ref().map(|s| s.game_time_secs).unwrap_or(0.0);
 
         let mut player = PlayerIdentity::pinned_default();
@@ -151,6 +167,13 @@ impl AppState {
             player.riot_id.as_str()
         };
         merge_ocr_sidebar_lobby(&mut lobby_players, &sidebar_players, self_riot_id);
+        // GEP roster reports all 8 players with health+level — more reliable than OCR sidebar.
+        if let Some(g) = &gep {
+            let gep_lobby = g.lobby_players();
+            if !gep_lobby.is_empty() {
+                lobby_players = gep_lobby;
+            }
+        }
 
         let (self_hp, self_hp_source) =
             resolve_self_hp(live_hp, &lobby_players, &sidebar_players, self_riot_id);
@@ -174,7 +197,7 @@ impl AppState {
         }
 
         let round_timer_secs = session.round_timer_secs(round_timer_secs, effective_round, now_ms);
-        let observations = session.fuse_observations(&ObservationInputs {
+        let mut observations = session.fuse_observations(&ObservationInputs {
             now_ms,
             live_round,
             ocr_round,
@@ -190,6 +213,18 @@ impl AppState {
             self_hp,
             self_hp_source,
         });
+        // GEP `me.xp` is the only channel reporting XP progress; OCR cannot read it.
+        if let Some(g) = &gep {
+            if let (Some(cur), Some(max)) = (g.me.xp_current, g.me.xp_needed) {
+                observations.xp = tft_core::Observation::observed(
+                    (cur, max),
+                    tft_core::ObservationSource::LiveClientApi,
+                    Some(1.0),
+                    now_ms,
+                    frame_id,
+                );
+            }
+        }
         let round = observations.round.value.unwrap_or_default();
         let gold = observations.gold.value;
         let level = observations.level.value;
@@ -200,7 +235,38 @@ impl AppState {
         let same_round =
             !is_new_match && round.is_valid() && session.last_valid_round == Some(round);
         let catalog = self.catalog.read().unwrap_or_else(|e| e.into_inner());
-        let mut board = if frame_usable {
+        // GEP slots carry exact DA_* identities resolved via the catalog — prefer
+        // them over OCR text matching and CV-only occupancy when the feed is fresh.
+        let (cv_hexes, cv_bench) = match &gep {
+            Some(g) => (
+                if g.seen_keys.contains("board.board_pieces") {
+                    g.board_hexes(&catalog)
+                } else {
+                    cv_hexes
+                },
+                if g.seen_keys.contains("bench.bench_pieces") {
+                    g.bench_slots(&catalog)
+                } else {
+                    cv_bench
+                },
+            ),
+            None => (cv_hexes, cv_bench),
+        };
+        let shop_slots = gep
+            .as_ref()
+            .and_then(|g| g.shop_slots(&catalog))
+            .unwrap_or(shop_slots);
+        let augments = gep
+            .as_ref()
+            .and_then(|g| g.augment_slots(&catalog))
+            .unwrap_or(augments);
+        // GEP board data is independent of frame capture — build from it even on
+        // unusable/loading frames instead of carrying the previous board over.
+        let gep_board = gep.as_ref().is_some_and(|g| {
+            g.seen_keys.contains("board.board_pieces")
+                || g.seen_keys.contains("bench.bench_pieces")
+        });
+        let mut board = if frame_usable || gep_board {
             let prev_board_opt = if is_new_match {
                 None
             } else {
@@ -245,6 +311,13 @@ impl AppState {
         } else {
             session.last_self_board.clone()
         };
+
+        if let Some(g) = &gep {
+            if g.self_item_owner().is_some() {
+                board.item_bench_count = g.self_item_bench_count();
+            }
+            g.merge_observed_items(&catalog, &mut board.observed_items);
+        }
 
         if !connected && board.owner == BoardOwner::Unknown {
             board.scan_status = BoardScanStatus::Unknown;
@@ -449,6 +522,93 @@ mod tests {
         assert_ne!(
             after_error.observations.gold.status,
             ObservationStatus::Observed
+        );
+    }
+
+    fn push_gep_snapshot(state: &AppState) {
+        state
+            .gep
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .apply_post_body(&serde_json::json!({
+                "snapshot": {
+                    "store": {"shop_pieces": "{\"slot_1\":{\"name\":\"DA_Ekko19\"},\"slot_2\":{\"name\":\"DA_Gnar19\"}}"},
+                    "board": {"board_pieces": "{\"cell_1\":{\"name\":\"DA_Annie19\",\"level\":\"2\"}}"},
+                    "bench": {"bench_pieces": "{\"cell_1\":{\"name\":\"DA_Bard19\",\"level\":\"1\"}}"},
+                    "me": {
+                        "summoner_name": "GepTestDummy",
+                        "gold": "77",
+                        "health": "55",
+                        "xp": "{\"level\":8,\"current_xp\":10,\"xp_max\":68}"
+                    },
+                    "match_info": {"match_state": "true"},
+                    "roster": {"player_status": "{\"GepTestDummy\":{\"index\":0,\"health\":55,\"xp\":8,\"localplayer\":true,\"tag_line\":\"T1\"}}"}
+                }
+            }));
+    }
+
+    #[test]
+    fn fresh_gep_snapshot_overrides_shop_board_vitals_and_lobby() {
+        let state = AppState::new();
+        push_gep_snapshot(&state);
+        let frame = fixture_without_augment_modal();
+        let out = tick(&state, Some(&frame));
+
+        assert!(out.connected);
+        assert_eq!(
+            out.shop[0].matched_api_name.as_deref(),
+            Some("DA_Ekko19")
+        );
+        assert_eq!(
+            out.shop[1].matched_api_name.as_deref(),
+            Some("DA_Gnar19")
+        );
+        assert!(out.shop[2].matched_champion.is_none());
+        assert_eq!(out.gold, Some(77));
+        assert_eq!(out.hp, Some(55));
+        assert_eq!(out.level, Some(8));
+        assert_eq!((out.xp_current, out.xp_needed), (Some(10), Some(68)));
+        assert!(
+            out.board
+                .occupied_hexes
+                .iter()
+                .any(|s| s.index == 0 && s.stars == 2)
+        );
+        assert!(out.board.bench_slots.iter().any(|s| s.index == 0));
+        assert!(
+            out.lobby_players
+                .iter()
+                .any(|p| p.is_self && p.riot_id.contains("GepTestDummy") && p.hp == Some(55))
+        );
+    }
+
+    #[test]
+    fn stale_gep_snapshot_is_ignored() {
+        let state = AppState::new();
+        push_gep_snapshot(&state);
+        state
+            .gep
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .received_at_ms = 0;
+        let frame = fixture_without_augment_modal();
+        let out = tick(&state, Some(&frame));
+
+        assert_ne!(out.gold, Some(77));
+        assert!(
+            out.lobby_players
+                .iter()
+                .all(|p| !p.riot_id.contains("GepTestDummy"))
+        );
+        assert!(
+            out.board
+                .occupied_hexes
+                .iter()
+                .all(|s| s
+                    .unit
+                    .as_ref()
+                    .map(|u| u.source)
+                    != Some(tft_core::HexIdentitySource::GameEvents))
         );
     }
 

@@ -26,6 +26,7 @@ const IDENTITY_SOURCE_LABEL: Record<HexIdentitySource, string> = {
   drag_move_track: "Theo dõi kéo thả",
   trait_solver: "Giải tộc/hệ",
   visual_classifier: "Nhận diện hình ảnh",
+  game_events: "Dữ liệu game (GEP)",
 };
 
 export interface BoardWorkspaceProps {

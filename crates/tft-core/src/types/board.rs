@@ -8,6 +8,7 @@ pub enum HexIdentitySource {
     DragMoveTrack,
     TraitSolver,
     VisualClassifier,
+    GameEvents,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

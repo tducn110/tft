@@ -89,6 +89,31 @@ impl TftCatalog {
         }
     }
 
+    /// Exact `DA_*` api id lookup (GEP feed, board state). Case-insensitive.
+    pub fn find_champion_by_id(&self, id: &str) -> Option<&ChampionInfo> {
+        let id = id.trim();
+        self.dataset
+            .champions
+            .iter()
+            .find(|c| c.id.eq_ignore_ascii_case(id))
+    }
+
+    pub fn find_augment_by_id(&self, id: &str) -> Option<&AugmentInfo> {
+        let id = id.trim();
+        self.dataset
+            .augments
+            .iter()
+            .find(|a| a.id.eq_ignore_ascii_case(id))
+    }
+
+    pub fn find_item_by_id(&self, id: &str) -> Option<&ItemInfo> {
+        let id = id.trim();
+        self.dataset
+            .items
+            .iter()
+            .find(|i| i.id.eq_ignore_ascii_case(id))
+    }
+
     /// Fuzzy match an OCR shop nameplate against Vietnamese/English champion names.
     pub fn match_champion(&self, raw_ocr: &str) -> Option<ChampionMatch> {
         let cleaned = clean_shop_champion_text(raw_ocr);

@@ -134,7 +134,8 @@ export type HexIdentitySource =
   | "shop_buy_track"
   | "drag_move_track"
   | "trait_solver"
-  | "visual_classifier";
+  | "visual_classifier"
+  | "game_events";
 
 export interface SlotIdentity {
   apiName: string;

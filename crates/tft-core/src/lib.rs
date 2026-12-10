@@ -4,6 +4,7 @@ pub mod calibration;
 pub mod coords;
 pub mod data;
 pub mod diagnostics;
+pub mod gep;
 pub mod live_api;
 pub mod mock_reader;
 pub mod observation;
@@ -35,6 +36,10 @@ pub use calibration::{
 pub use coords::{HudAnchor, crop_region, crop_region_anchored};
 pub use data::{TftCatalog, normalize_vi_text, sync_latest_dataset};
 pub use diagnostics::{RecognitionReport, ValidationReport, write_diagnostic_bundle};
+pub use gep::{
+    GEP_INGEST_PORT, GEP_SNAPSHOT_MAX_AGE_MS, GEP_TFT_GAME_ID, GepItemOwner, GepItemStack,
+    GepRosterPlayer, GepSnapshot, GepUnit, GepVitals,
+};
 pub use live_api::{
     LiveApiPoll, LiveApiSnapshot, RiotLiveApiClient, game_time_to_stage_round,
     parse_allgamedata_json,
